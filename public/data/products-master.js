@@ -1294,6 +1294,111 @@
         'public/images/products/drive/fusoroi-sample.jpg'
       ]
     },
+    /* ===== 訳ありステーキ 3枚セット 3本（P093 / P094 / P095）=====
+       2026-11-29 田崎さん価格決裁。12/2(水)18:30 の配信で出し、12/6(日)17:30 の
+       最終案内を経て 12/6 いっぱいで終了する。
+
+       会期: 12/02 18:30 発売 → 12/06 23:59 販売停止 → 12/07 12:00 表示終了
+
+       🔴 名前は products シート(本番DB)の name と1文字も変えない。
+          decrementStockAfterOrder / validateStockBeforeCheckout は
+          商品名の完全一致でしか動かない。
+       🔴 本番 products シートに同じ内容の3行を足すこと（承認後）。
+          未登録だと在庫チェックが fail-open で売り越す。
+          components は S列にも入れる（入れないと決済前の在庫チェックも
+          決済後の在庫減算も効かない）。
+       🔴 listPrice は入れていない。product.html の renderPrice は
+          listPrice > price のとき「商品名の無い取り消し線」を出すだけで、
+          訳あり品はその価格で売られていたことが一度も無いため
+          「この商品が値下げされた」と読めて二重価格表示になる
+          （public/js/wakeari-compare.js の冒頭に同じ注意がある）。
+          通常品との比較を出したいなら compareToId を使う仕組みがあるが、
+          内容量が違う相手（単品 1枚 vs セット 3枚）では出ない仕様。
+          ＝今回は取り消し線・「◯%OFF」を一切出さない。
+       🔴 limitedTotal は【田崎さんの確定待ち】。下の値は仮。
+          表示の分母にしか使われないが、0 だと limited-stock.js の対象外に
+          なり期間制御（発売前・販売停止・表示終了）が一切効かない。
+       🔴 残数（残り◯セット）は出さない。data-limited-left は使わない。
+       🖼 画像は【田崎さんが後から差し替え】。1枚目は商品ごとの
+          wakeari-*-3set.jpg（いまは通常品のカットを置いた仮画像）。
+          このファイルを差し替えるだけで、商品ページ（この images）と
+          shop.html / products.html のカード（CSS の data-label が同じ
+          パスを指している）の両方が同時に変わる。
+          🔴 本物の3枚の写真が入ったら、説明文の
+             「1枚目の写真は1枚のときのもので、実際は3枚でお届けします。」
+             の一文を消すこと。
+       ⚠️ 赤身ステーキの原価は【ウチモモ前提】（ロット台帳 2026/11/02 ¥1,276/枚）。
+          ランプ（¥1,097/枚）で作る場合、価格 ¥6,590 のままなら利益率が
+          22.9% → 31.7% に上がる。コード上の変更は不要（原価は台帳側）。 */
+    {
+      productId: 'P093', variantId: 'WAKEARI-AKAMI-STEAK3', sku: 'EDA-WAKEARI-AKAMI-STEAK3-600',
+      stripePriceId: '',
+      name: '訳あり赤身ステーキ 3枚セット', variant: '赤身ステーキ200g×3 計600g',
+      /* price / stock は GAS(products シート)のライブ値で上書きされる。ここはフォールバック */
+      price: 6590, weight: 600, stock: 5, temp: '冷凍',
+      /* 🔴 構成品は訳あり単品（P081）。正規品 P002 ではない。
+          訳あり品は正規品と別枠在庫という決め（2026-11-15）に合わせる。
+          ⚠️ セット1つで訳あり単品の在庫が3枚減る。P081 の在庫が3枚未満だと
+             セットが買えない（validateStockBeforeCheckout で止まる）。 */
+      components: [
+        { name: '訳あり赤身ステーキ', qty: 3 }
+      ],
+      limitedTotal: 5,                        /* 🔴 仮値・田崎さんの確定待ち */
+      limitedStartAt:   '2026/12/02 18:29',   /* parseUntil が秒を :59 で補うので 18:30:00 から買える */
+      limitedSoldOutAt: '2026/12/06 23:59',   /* 12/07 00:00 ちょうどに販売停止 */
+      limitedUntil:     '2026/12/07 12:00',   /* 12/7 昼まで「完売しました」を残す */
+      limitedUnit: 'セット',
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Lean Steak Trio',
+      description: 'ウチモモ・ランプから取った赤身のステーキを3枚にまとめました。1枚200g、3枚で計600g。切り分けのときに形や厚みがそろわなかったもの、冷凍する過程で表面の色が濃く変わった部分があるものを集めた訳あり品です。中身は通常の江田和牛と同じものです。1枚目の写真は1枚のときのもので、実際は3枚でお届けします。2枚目の写真は、色が変わった状態の見本です。写っているのは切り落としのパックで、この商品そのものではありません。冷凍便でお届けします。',
+      images: [
+        'public/images/products/drive/wakeari-akami-steak-3set.jpg',
+        'public/images/products/drive/fusoroi-sample.jpg'
+      ]
+    },
+    {
+      productId: 'P094', variantId: 'WAKEARI-SIRLOIN3', sku: 'EDA-WAKEARI-SIRLOIN3-600',
+      stripePriceId: '',
+      name: '訳ありサーロインステーキ 3枚セット', variant: 'サーロインステーキ200g×3 計600g',
+      price: 7770, weight: 600, stock: 2, temp: '冷凍',
+      /* ⚠️ セット1つで P082 の在庫が3枚減る。P082 の在庫は 2026-11-29 時点で 2 枚。 */
+      components: [
+        { name: '訳ありサーロインステーキ', qty: 3 }
+      ],
+      limitedTotal: 2,                        /* 🔴 仮値・田崎さんの確定待ち */
+      limitedStartAt:   '2026/12/02 18:29',
+      limitedSoldOutAt: '2026/12/06 23:59',
+      limitedUntil:     '2026/12/07 12:00',
+      limitedUnit: 'セット',
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Sirloin Steak Trio',
+      description: '背中の芯の部分から取った、サシの入ったステーキを3枚にまとめました。1枚200g、3枚で計600g。切り分けのときに形や厚みがそろわなかったもの、冷凍する過程で表面の色が濃く変わった部分があるものを集めた訳あり品です。中身は通常の江田和牛と同じものです。1枚目の写真は1枚のときのもので、実際は3枚でお届けします。2枚目の写真は、色が変わった状態の見本です。写っているのは切り落としのパックで、この商品そのものではありません。冷凍便でお届けします。',
+      images: [
+        'public/images/products/drive/wakeari-sirloin-3set.jpg',
+        'public/images/products/drive/fusoroi-sample.jpg'
+      ]
+    },
+    {
+      productId: 'P095', variantId: 'WAKEARI-MISUJI3', sku: 'EDA-WAKEARI-MISUJI3-450',
+      stripePriceId: '',
+      name: '訳ありミスジステーキ 3枚セット', variant: 'ミスジステーキ150g×3 計450g',
+      /* 🔴 ミスジだけ 150g 規格。3枚で 450g（他の2本は 600g）。
+          2026-11-29 田崎さん決裁で「450g のまま・4枚600gにはしない」。 */
+      price: 8400, weight: 450, stock: 2, temp: '冷凍',
+      /* ⚠️ セット1つで P083 の在庫が3枚減る。P083 の在庫は 2026-11-29 時点で 2 枚。 */
+      components: [
+        { name: '訳ありミスジステーキ', qty: 3 }
+      ],
+      limitedTotal: 2,                        /* 🔴 仮値・田崎さんの確定待ち */
+      limitedStartAt:   '2026/12/02 18:29',
+      limitedSoldOutAt: '2026/12/06 23:59',
+      limitedUntil:     '2026/12/07 12:00',
+      limitedUnit: 'セット',
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Misuji Steak Trio',
+      description: '肩甲骨の内側にある、一頭からわずかしか取れない希少部位を3枚にまとめました。1枚150g、3枚で計450g。切り分けのときに形や厚みがそろわなかったもの、冷凍する過程で表面の色が濃く変わった部分があるものを集めた訳あり品です。中身は通常の江田和牛と同じものです。1枚目の写真は1枚のときのもので、実際は3枚でお届けします。2枚目の写真は、色が変わった状態の見本です。写っているのは切り落としのパックで、この商品そのものではありません。冷凍便でお届けします。',
+      images: [
+        'public/images/products/drive/wakeari-misuji-3set.jpg',
+        'public/images/products/drive/fusoroi-sample.jpg'
+      ]
+    },
     /* ===== 訳あり切り落とし（会員限定ページ line-members-wakeari.html の商品）=====
        🔴 訳あり・不揃い品は images の2枚目に必ず fusoroi-sample.jpg（実物の一例）を入れる。
           説明文と実物写真はカードではなく【この商品詳細ページ】に置く（2026-09-02 ryotaro指示）。
