@@ -189,12 +189,18 @@
     return out;
   }
 
-  /* 「◯月◯日（曜）◯:◯◯」表記（発売予定の告知に使う） */
+  /* 「◯月◯日（曜）◯:◯◯」表記（発売予定の告知に使う）
+     🔴 parseUntil は秒を必ず :59 に補うので、実際に買えるようになるのは
+        「指定時刻＋1秒」＝次の分の 00 秒。渡された時刻をそのまま出すと
+        18:29 と書いて 18:30 に開く、のように1分ずれた告知になる
+        （2026-11-29 実測: P095 の発売前ノートが「18:29 発売予定」と出た）。
+        ここで1秒足してから整形し、画面には実際に開く時刻を出す。 */
   function fmtDateTime(d) {
     if (!d) return '';
-    return (d.getMonth() + 1) + '月' + d.getDate() + '日'
-      + '（' + '日月火水木金土'.charAt(d.getDay()) + '）'
-      + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+    var t = new Date(d.getTime() + 1000);
+    return (t.getMonth() + 1) + '月' + t.getDate() + '日'
+      + '（' + '日月火水木金土'.charAt(t.getDay()) + '）'
+      + t.getHours() + ':' + ('0' + t.getMinutes()).slice(-2);
   }
 
   /* 「◯/◯（曜）」短縮表記（カードの予告リボン用） */
@@ -471,6 +477,31 @@
   /* ④ 商品詳細ページの帯（P027 のようなベタ書きを不要にする） */
   function applyPdp(active, ended, upcoming) {
     var cur = window.__pdpProduct;
+    /* 🔴 products シートにまだ行が無い商品は、GAS のライブ取得が届いた時点で
+       products-loader.js の `EDA_PRODUCTS_MASTER.products = normalized` に
+       まるごと差し替えられて配列から消える。すると upcomingLimited() /
+       endedLimited() が空になり、発売前なのに商品ページの購入導線が開いたままになる
+       （2026-11-29 実測: product.html?id=P095 が発売前に ¥8,400 で購入可能だった）。
+       商品ページが見ている window.__pdpProduct は同梱マスターの行をそのまま
+       持っているので、配列に居ないときはこの行だけで直接判定する。
+       判定に使うのは既存の notStarted / soldOutAtOf / parseUntil そのままで、
+       新しい規則は増やしていない。 */
+    if (cur && cur.name && Number(cur.limitedTotal) > 0) {
+      var inList = false;
+      products().forEach(function (q) { if (q && q.name === cur.name) inList = true; });
+      if (!inList) {
+        if (notStarted(cur)) {
+          closePdpSales({ upcoming: true, startLabel: fmtDateTime(startAtOf(cur)) });
+        } else {
+          var curSold = soldOutAtOf(cur);
+          var curUntil = parseUntil(cur.limitedUntil);
+          var nowD = new Date();
+          if (curSold && nowD > curSold) {
+            closePdpSales({ hidden: !!(curUntil && nowD > curUntil) });
+          }
+        }
+      }
+    }
     /* 渡すのは商品そのものではなく endedLimited() の判定（hidden を見るため）。
        商品を渡すと state.hidden が常に undefined＝表示終了後も「完売しました」のままになる */
     if (cur && cur.name && upcoming && upcoming[cur.name]) {
