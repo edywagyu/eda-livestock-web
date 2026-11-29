@@ -633,10 +633,10 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 .pdp-ing-src { margin: 0; font-size: 11.5px; color: var(--color-ink-muted); }
 
 /* ============ 部位・調理・併買（2026-09-02 追加） ============ */
-/* 🍚 お米の「12月1日から ¥◯」。価格の直下に独立したブロックで出す。
+/* 🍚 お米の「1月1日から ¥◯」。価格の直下に独立したブロックで出す。
    🔴 取り消し線は使わない。「通常価格」「定価」「○○%OFF」も使わない。
       販売実績ゼロで8週間ルールを満たさないため、過去価格としての二重価格表示は不当表示。
-      将来価格（12月1日から ¥◯）の形だけが使える。
+      将来価格（1月1日から ¥◯）の形だけが使える。
    色は既存トークン(forest / gold / cream)だけで組む。新しい色は作らない。
    2026-10-26 田崎さん選定: クリーム地＋金枠。 */
 .rice-price-notice { display: block; margin: 14px 0 4px; padding: 14px 16px; border-radius: 10px;
@@ -1371,7 +1371,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 </div>
 
 <!-- ============ SCRIPTS ============ -->
-<script src="public/data/products-master.js?v=2026-11-29-469-wakeari-3sets-photos-prestart"></script>
+<script src="public/data/products-master.js?v=2026-11-29-470-rice-price-date-0101"></script>
 <script src="public/data/pdp-content.js?v=2026-11-04-p076"></script>
 <script src="public/js/cut-map.js?v=2026-10-01c"></script>
 <script src="public/js/wakeari-compare.js?v=004"></script>
@@ -1486,10 +1486,10 @@ details[open] .pdp-detail-summary::after { content: '−'; }
   }
   /* 価格: listPrice が売価より高ければ併記する。
      🔴 お米(category='rice')だけは取り消し線を使わない。
-        お米の listPrice は「12月1日からの価格」で、過去に売っていた通常価格ではない。
+        お米の listPrice は「1月1日からの価格」で、過去に売っていた通常価格ではない。
         販売実績ゼロで消費者庁の8週間ルール（過去8週間の過半かつ通算2週間以上）を
         満たさないため、取り消し線で「通常価格からの値引き」に見せると不当表示になる。
-        将来価格との比較として「12月1日から ¥◯」と書く。
+        将来価格との比較として「1月1日から ¥◯」と書く。
         「通常価格」「定価」「○○%OFF」は使わない。 */
   /* 🛒 override を渡すと、その金額で描き直す（パック数の選択肢を切り替えたとき用）。
      compare = { total, label } を渡すと、1袋と同じ見た目（取り消し線の旧価格＋赤の売価）で
@@ -1526,9 +1526,9 @@ details[open] .pdp-detail-summary::after { content: '−'; }
       el.innerHTML =
         '<span style="color:var(--color-red)">¥' + price.toLocaleString() + '</span>' +
         '<span class="rice-price-notice">' +
-          '<span class="rice-pn-badge">11月30日（月）まで</span>' +
+          '<span class="rice-pn-badge">12月31日（木）まで</span>' +
           '<span class="rice-pn-main">この価格でお求めいただけます</span>' +
-          '<span class="rice-pn-future">12月1日から <b>¥' + listPrice.toLocaleString() + '</b>（税込）</span>' +
+          '<span class="rice-pn-future">1月1日から <b>¥' + listPrice.toLocaleString() + '</b>（税込）</span>' +
         '</span>';
     } else if (listPrice > price) {
       el.innerHTML = wasLabel + wasHtml(listPrice) + nowHtml(price);
@@ -2602,7 +2602,7 @@ function giftThisProduct() {
 </script>
 <script src="public/js/sale-close.js?v=002"></script>
 <script src="public/js/preorder.js?v=005"></script>
-<script src="public/js/products-loader.js?v=010" defer></script>
+<script src="public/js/products-loader.js?v=011" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>
