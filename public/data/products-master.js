@@ -365,9 +365,14 @@
        値引き率は「5〜7%まで」が実績（6.5%オフの肉の日セットだけが売れ、10%以上は0〜1個）。
        まとめ買いは Shopify 時代に鶏の全商品で「2つ5%オフ / 3つ10%オフ」が効いていたので同じ形。
        🧩 components(BOM) 必須。無いとセットが売れてもモモ/ムネの在庫が減らない。
-       🔴 2026-09 時点で鶏は全て在庫0（熊本の災害で供給停止）。入荷までは
-          published:false / stock:0 で伏せる。入荷したら products シートの
-          published を TRUE にして stock を入れるだけで店頭に出る。
+       🔴 2026-11-29 時点の実値（本番DB products / GAS public_catalog で確認）:
+          平飼い鶏は供給が戻っていて販売中。ムネ(P011) stock 26・モモ(P012) stock 12・
+          ミンチ(P013) stock 0、3品とも published=TRUE。モモは 2026-11-29 まで毎週売れている。
+          このセット(P048)だけが published=FALSE / stock 0 で伏せたまま＝セットとして
+          出す判断が未了なだけで、供給の問題ではない。
+          出すときは products シートの published を TRUE にして stock を入れるだけ。
+          （以前ここに書いてあった「2026-09 熊本の災害で鶏の供給停止」は解消済み。
+            そもそも平飼い鶏の産地は大分県。）
        画像は 2026-09-20 に田崎さんからもらったもの（chicken-set.jpg）。 */
     {
       productId: 'P048', variantId: 'CHK-SET', sku: 'EDA-CHK-SET',
@@ -388,7 +393,8 @@
     /* ===== 鶏肉 オーガニック（プレミアム）— 200g パック ===== */
     {
       productId: 'P014', variantId: 'ORG-CHK-BREAST', sku: 'EDA-ORG-CHK-BREAST-200',
-      /* 🚫 予約を受けない: 入荷未定（熊本の災害で鶏の供給が停止中・2026-09） */
+      /* 🚫 予約を受けない: 入荷未定（有機JAS鶏は 2026-11-29 時点でも stock 0 / published=FALSE。
+         平飼い鶏の供給は戻っているが、有機ラインの入荷は未定） */
       noPreorder: 'TRUE',
       stripePriceId: 'price_1Tccv8GSkhU1UEciIJRR3EgR',
       name: 'オーガニックチキン ムネ', variant: '1袋 200g',
@@ -400,7 +406,8 @@
     },
     {
       productId: 'P015', variantId: 'ORG-CHK-THIGH', sku: 'EDA-ORG-CHK-THIGH-200',
-      /* 🚫 予約を受けない: 入荷未定（熊本の災害で鶏の供給が停止中・2026-09） */
+      /* 🚫 予約を受けない: 入荷未定（有機JAS鶏は 2026-11-29 時点でも stock 0 / published=FALSE。
+         平飼い鶏の供給は戻っているが、有機ラインの入荷は未定） */
       noPreorder: 'TRUE',
       stripePriceId: 'price_1TccvFGSkhU1UEcieBG9ameg',
       name: 'オーガニックチキン モモ', variant: '1袋 200g',
@@ -412,7 +419,8 @@
     },
     {
       productId: 'P016', variantId: 'ORG-CHK-MINCED', sku: 'EDA-ORG-CHK-MINCED-200',
-      /* 🚫 予約を受けない: 入荷未定（熊本の災害で鶏の供給が停止中・2026-09） */
+      /* 🚫 予約を受けない: 入荷未定（有機JAS鶏は 2026-11-29 時点でも stock 0 / published=FALSE。
+         平飼い鶏の供給は戻っているが、有機ラインの入荷は未定） */
       noPreorder: 'TRUE',
       stripePriceId: 'price_1TccvLGSkhU1UEciMdkgzxet',
       name: 'オーガニックチキン ミンチ', variant: '1袋 200g',
