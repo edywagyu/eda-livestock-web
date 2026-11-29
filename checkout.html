@@ -2077,6 +2077,15 @@ function isRiceItem(it) {
       （sauceCollabState を見て sauceAddonHtml が切り替える）
    🍚 お米は常温便で別口。お米しか入っていないカートには出さない
       （ソースを足すと冷凍便 ¥1,100 が新たに乗って事故る）
+   🎁 ギフト(P017〜P019)も対象。2026-11-29 田崎さん判断でギフトも対象にした。
+      ただし ここ(checkout.html)は元からギフトを除外していない＝コードの変更は無い。
+      この日に直したのは product.html の商品ページ側だけ。
+      ギフトでも送料は増えない: toggleSauce がソースを「1点目の商品と同じ
+      お届け先」に付けるので、ギフト注文ではギフトのお届け先に入り、
+      renderSummary の _selfSubtotal（自宅分の小計）にも
+      gas/Code.gs の _selfSubtotal にも乗らない＝送料は ¥0 のまま。
+      のしは お届け先ごと(dest.noshi) なので品物が増えても変わらない。
+      化粧箱に入れるか別添えにするかを決める処理はコードに無い＝現場の作業。
    ============================================================ */
 var SAUCE_TITLE      = 'YAIBA JAPANESE EXPERIENCE SAUCE';
 var SAUCE_PRICE      = 3240;
