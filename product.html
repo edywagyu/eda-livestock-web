@@ -953,7 +953,10 @@ details[open] .pdp-detail-summary::after { content: '−'; }
       </div>
 
       <!-- 🫙 刃ソースのアドオン（2026-11-22 田崎さん指示・承認待ち）
-           お米(常温便)・ギフト専用・ソース本体(P091)では出さない。
+           お米(常温便)・ソース本体(P091)では出さない。
+           🎁 2026-11-29 田崎さん判断でギフトも対象にした（除外から gift を外した）。
+              除外していた理由はコードにもコミットにも残っていなかった。
+              送料・のしへの影響は無い（下の pdpSauceAddon のコメントに根拠を書いた）。
            🔴 P049 / P050（刃コラボ）でも出す（2026-11-22 田崎さん指示で方針変更）。
               ただし同梱済みなので、見出しと説明だけ「もう1本追加」の文言に差し替える。
               文言の差し替えは下の pdpSauceAddon が #pdpSauceHead / #pdpSauceDesc に入れる。 -->
@@ -2187,7 +2190,24 @@ details[open] .pdp-detail-summary::after { content: '−'; }
         ただし この2つは刃ソースが1本同梱済み。「もつける」と出すと
         同梱分を知らない人が「付いていないのか」と誤解するので、
         見出しと説明を「もう1本追加」の文言に差し替える
-     🍚 お米は常温便で同梱できないので除外。ソース本体(P091)も除外 */
+     🍚 お米は常温便で同梱できないので除外。ソース本体(P091)も除外
+     🎁 ギフト(category='gift' / P017・P018・P019)も対象にした
+        — 2026-11-29 田崎さん判断。除外していた理由はコードにもコミットにも
+        書かれていなかった。実物で確かめた影響は次の3点:
+        ・送料: ギフトは「ギフトのお届け先」に紐づくので送料 ¥0。
+          ソースも toggleSauce が同じお届け先に付けるため自宅送料は発生しない。
+          checkout.html renderSummary / gas/Code.gs の _selfSubtotal は
+          どちらもギフト分を小計から除くので、表示と請求の両方で ¥0 のまま
+        ・のし: のしは「お届け先ごと」(dest.noshi) で品物ごとではない。
+          品物が1つ増えても のし は変わらない
+        ・化粧箱: 梱包の中身を決める処理はコードに無い（＝現場の作業）。
+          化粧箱に入れるのか別添えにするのかは運用で決めること
+        🔴 ただし現状、ギフト商品(P017〜P019)の商品ページへのリンクは
+           サイト内に1本も無い（shop/products/gift.html の
+           「贈答用に注文する」は orderGift() で直接 checkout?mode=gift へ飛ぶ）。
+           ギフトのお客様が実際にソースを見るのは checkout.html 側で、
+           そちらは元からギフトを除外していない。この除外解除は
+           product.html?id=P017 を直接開いた場合に効く */
   (function pdpSauceAddon() {
     var SAUCE_TITLE = 'YAIBA JAPANESE EXPERIENCE SAUCE';
     var SAUCE_PRICE = 3240;
@@ -2199,7 +2219,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
     var btn = document.getElementById('pdpSauceBtn');
     if (!box || !btn || !product) return;
     if (product.comingSoon) return;
-    if (product.category === 'rice' || product.category === 'gift') return;
+    if (product.category === 'rice') return;   /* 🎁 gift は 2026-11-29 に除外から外した（上のコメント参照） */
     if (product.name === SAUCE_TITLE) return;
     /* 🫙 刃コラボ(P049/P050)は既にソース1本が同梱されている。
        枠は出すが、「すでに1本入っている」ことが必ず分かる文言に差し替える。 */
