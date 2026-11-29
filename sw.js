@@ -3,7 +3,7 @@
    - Strategy: network-first for HTML/JS/CSS, cache-first for images & fonts
    - Version bump invalidates old cache
    ============================================================ */
-const CACHE_VERSION = 'eda-v2026-11-29-469-wakeari-3sets-photos-prestart';
+const CACHE_VERSION = 'eda-v2026-11-29-470-rice-price-date-0101';
 const CORE_ASSETS = [
   './',
   'index.html',
