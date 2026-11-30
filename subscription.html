@@ -8,7 +8,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>無投薬和牛の専門定期便｜江田畜産 — 国産和牛＋平飼い鶏を月1回</title>
-<meta name="description" content="無投薬専門の定期便。抗生物質・ホルモン剤を一切使わない国産和牛＋平飼い鶏を月1回。2026年に日本初の有機JAS認証定期便を公開予定。初月50%OFF。">
+<meta name="description" content="無投薬専門の定期便。抗生物質・ホルモン剤を一切使わない国産和牛＋平飼い鶏を月1回。2026年に日本初の有機JAS認証定期便を公開予定。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="無投薬和牛の専門定期便｜江田畜産">
 <meta property="og:description" content="抗生物質・ホルモン剤フリーの国産和牛＋平飼い鶏を月1回。無投薬専門の定期便。2026 有機JAS解禁予定。">
@@ -2196,7 +2196,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 <link rel="stylesheet" href="public/css/mobile-modern.css?v=20260812k">
 <script src="public/js/geo-restrict.js" defer></script>
 <!-- 定期便プランの正本(subscription_plans シート)を読む部品。直書きしないための要 -->
-<script src="public/js/eda-plans.js?v=002"></script>
+<script src="public/js/eda-plans.js?v=003"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400..700&display=swap">
@@ -2586,7 +2586,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 <section style="background:var(--color-cream);padding:20px 0;border-top:1px solid rgba(15,61,46,0.07);">
  <div class="container">
  <p style="text-align:center;font-size:11px;color:#999;line-height:1.7;font-style:italic;margin:0;max-width:760px;margin:0 auto;">
- ※ 年間お得額は目安です。お届け内容（部位の組み合わせ・容量・カスタマイズ）や時期によって変動します。初月50%OFF を含めた定期便1年継続時のおおよその差額。
+ ※ 年間お得額は目安です。お届け内容（部位の組み合わせ・容量・カスタマイズ）や時期によって変動します。定期便1年継続時のおおよその差額。
  </p>
  </div>
 </section>
@@ -2812,9 +2812,9 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  <span id="summaryPlanName">ライト定期便</span>
  <strong id="summaryRegular">¥12,300/月</strong>
  </div>
- <div class="checkout-summary-row discount">
- <span>5月入会 50%OFF</span>
- <strong id="summaryDiscount">−¥6,150</strong>
+ <div class="checkout-summary-row discount" id="summaryDiscountRow" style="display:none">
+ <span id="summaryDiscountLabel">初月50%OFF</span>
+ <strong id="summaryDiscount">−¥0</strong>
  </div>
  <div class="checkout-summary-row discount" id="summaryCouponRow" style="display:none">
  <span id="summaryCouponLabel">テストクーポン</span>
@@ -3433,7 +3433,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  <details class="faq-item">
  <summary class="faq-q">2回目以降の金額は？</summary>
  <div class="faq-a">
- <strong>2回目以降は通常価格</strong>でお届けします。<span class="js-plan-price-list">ミニ ¥9,280 / ライト ¥12,300 / ファミリー ¥21,800</span>（すべて税込・送料込）。初月50%OFFは初回ご利用の方限定でございます。<br>※北海道は +1,000円、沖縄は +700円 の追加送料を頂戴します。
+ <strong>2回目以降は通常価格</strong>でお届けします。<span class="js-plan-price-list">ミニ ¥9,280 / ライト ¥12,300 / ファミリー ¥21,800</span>（すべて税込・送料込）。<br>※北海道は +1,000円、沖縄は +700円 の追加送料を頂戴します。
  </div>
  </details>
 
@@ -3459,8 +3459,8 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 <!-- ========= FOOTER CTA ========= -->
 <section class="sub-foot-cta">
  <div class="container">
- <h2>今月入会で 50%OFF。<br/>家族の冷凍庫に、安心を。</h2>
- <p>※ 月末までのお申込み限定 · いつでもスキップ可・解約は3回継続後</p>
+ <h2>家族の冷凍庫に、安心を。</h2>
+ <p>※ いつでもスキップ可・解約は3回継続後</p>
  <a href="#plans" class="btn btn-gold">プランを選び直す ↑</a>
  </div>
 </section>
@@ -3497,9 +3497,9 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  ヤマト運輸クール宅急便でお届けします。長期不在予定の場合は、お届け5日前までにスキップ手続きをお願いいたします。
  </dd>
 
- <dt style="font-weight:600;margin-top:18px;">初月割引について</dt>
+ <dt style="font-weight:600;margin-top:18px;">お届け価格について</dt>
  <dd style="margin:6px 0 0 0;padding-left:1em;border-left:2px solid rgba(15,61,46,0.15);color:#3A3A3A;">
- 初月50%OFFは、はじめてご利用の方限定です。2回目以降は通常価格（<span class="js-plan-price-list">ミニ ¥9,280 / ライト ¥12,300 / ファミリー ¥21,800</span>・税込・送料込）でのお届けとなります。北海道は +1,000円、沖縄は +700円 の追加送料を頂戴します。
+ お届け価格は（<span class="js-plan-price-list">ミニ ¥9,280 / ライト ¥12,300 / ファミリー ¥21,800</span>・税込・送料込）です。北海道は +1,000円、沖縄は +700円 の追加送料を頂戴します。
  </dd>
  </dl>
 
@@ -3645,7 +3645,7 @@ function renderPlanCards(rows) {
    '<span class="sub-plan-yearly-amount">およそ' + yen(Math.floor(p.yearlySavings / 1000) * 1000) + '<small>お得</small></span></div>'
  : '';
 
- const halfLine = p.half
+ const halfLine = p.hasHalf
  ? '<div class="sub-plan-price">' + yen(p.half) + '<small>/初月</small></div>' +
    '<div class="sub-plan-savings">🎁 初月50%OFF + 送料無料<span style="display:block;font-size:10px;font-weight:400;opacity:.75;margin-top:3px;">※北海道 +1,000円／沖縄 +700円</span></div>'
  : '<div class="sub-plan-price">' + yen(p.price) + '<small>/月</small></div>' +
@@ -3661,7 +3661,7 @@ function renderPlanCards(rows) {
  '<div class="sub-plan-summary"><div class="sub-plan-summary-total">' + esc(p.weight) +
    '<small>/ 全' + p.productCount + '品</small></div>' + splitHtml + '</div>' +
  '<div class="sub-plan-pricing">' +
-   '<div class="sub-plan-old-price">通常 ' + yen(p.price) + '</div>' +
+   (p.hasHalf ? '<div class="sub-plan-old-price">通常 ' + yen(p.price) + '</div>' : '') +
    halfLine +
    '<div class="sub-plan-note">2ヶ月目以降 ' + yen(p.price) + '/月 · 最低継続3ヶ月 · <a href="#terms">規約</a></div>' +
  '</div>' +
@@ -3801,7 +3801,11 @@ function selectPlan(planKey, fromUser) {
  // チェックアウトサマリー
  document.getElementById('summaryPlanName').textContent = plan.name + '定期便';
  document.getElementById('summaryRegular').textContent = '¥' + plan.regular.toLocaleString() + '/月';
- document.getElementById('summaryDiscount').textContent = '−¥' + plan.half.toLocaleString();
+ /* 初月半額を止めているときは割引行そのものを出さない（plan.hasHalf=false）。 */
+ const discRow = document.getElementById('summaryDiscountRow');
+ if (discRow) discRow.style.display = plan.hasHalf ? '' : 'none';
+ document.getElementById('summaryDiscount').textContent =
+   '−¥' + (plan.hasHalf ? (plan.regular - plan.half) : 0).toLocaleString();
  // アドオンを含めた最終金額に更新
  if (typeof updateCheckoutSummary === 'function') updateCheckoutSummary();
 }
@@ -3992,7 +3996,7 @@ function updateCheckoutSummary() {
  if (!plan) return;
  const addonsTotal = getAddonsTotal();
  const addonCount = addedAddons.length;
- let total = plan.half + addonsTotal;
+ let total = plan.firstMonth + addonsTotal;
 
  const row = document.getElementById('summaryAddonRow');
  const cnt = document.getElementById('summaryAddonCount');
@@ -4179,7 +4183,7 @@ async function handleSubmit(e) {
  name: customer.name,
  phone: customer.phone,
  address: customer.address,
- total: (PLANS[currentPlan] ? PLANS[currentPlan].half : 0) + getAddonsTotal(),
+ total: (PLANS[currentPlan] ? PLANS[currentPlan].firstMonth : 0) + getAddonsTotal(),
  date: new Date().toISOString()
  }));
  window.location.href = result.url;
@@ -4310,7 +4314,7 @@ EdaPlans.load().then(rows => {
 <!-- モバイル下部スティッキーCTA + 月末カウントダウン関連は Tom 指示で削除済（2026-05-26） -->
 <!-- 追従「プランを選ぶ」CTA: 2026-07-03 Tom承認で再設置（カウントダウン無しの簡素版・プランセクション表示中は非表示） -->
 <div id="subStickyCta" style="position:fixed;left:0;right:0;bottom:0;z-index:900;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(15,61,46,.97);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,.25)">
- <div style="color:#fff;line-height:1.4"><div style="font-size:12px;color:#E5B547;font-weight:700">初月50%OFF + 送料無料</div><div style="font-size:13px;opacity:.85">定期便は3プランから</div></div>
+ <div style="color:#fff;line-height:1.4"><div style="font-size:12px;color:#E5B547;font-weight:700">送料無料</div><div style="font-size:13px;opacity:.85">定期便は3プランから</div></div>
  <a href="#plans" style="background:var(--color-gold,#D4A93B);color:#0F3D2E;font-weight:700;font-size:14px;padding:13px 24px;border-radius:999px;text-decoration:none;white-space:nowrap">プランを選ぶ</a>
 </div>
 <script>(function(){var bar=document.getElementById('subStickyCta'),plans=document.getElementById('plans');if(!bar||!plans)return;var t;function u(){var r=plans.getBoundingClientRect();var show=window.scrollY>500&&(r.top>window.innerHeight*0.7||r.bottom<120);bar.style.display=show?'flex':'none';}window.addEventListener('scroll',function(){if(t)return;t=requestAnimationFrame(function(){u();t=null;});},{passive:true});u();})();</script>

@@ -2977,6 +2977,10 @@ button:focus-visible, a:focus-visible {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400..700&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400..700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<!-- 50OFF-PAUSE 2026-11-30: 初月50%OFF を止めている間、半額の販促表示を出さない。
+     再開するときは下の false を true に戻すだけ（金額の正本はシート subscription_plans）。 -->
+<script>window.EDA_HALFOFF=false;try{document.documentElement.classList.toggle('halfoff-on',!!window.EDA_HALFOFF);}catch(e){}</script>
+<style>html:not(.halfoff-on) .halfoff-only{display:none !important}html.halfoff-on .halfoff-off-only{display:none !important}</style>
 </head>
 <body>
 <a href="#main" class="skip-link">本文へスキップ</a>
@@ -3158,10 +3162,11 @@ button:focus-visible, a:focus-visible {
       既に適用されているので、割引そのものは切り替え専用ではない。 -->
  <div class="switch-offer" id="switchOffer" style="display:none;">
  <p class="switch-offer-eyebrow">定期便をご利用のお客様へ</p>
- <h2 class="switch-offer-title">新しい定期便へ、<strong>初回半額</strong>で移れます</h2>
+ <h2 class="switch-offer-title halfoff-only">新しい定期便へ、<strong>初回半額</strong>で移れます</h2>
+ <h2 class="switch-offer-title halfoff-off-only">新しい定期便へ、お移りいただけます</h2>
  <p class="switch-offer-body" id="switchOfferBody"></p>
  <ul class="switch-offer-list">
-  <li>最初のお届けが <strong>半額</strong>になります</li>
+  <li class="halfoff-only">最初のお届けが <strong>半額</strong>になります</li>
   <li>お届け日の変更・お休み・解約が、このマイページからできます</li>
   <li>切り替えが終わるまで、<strong>今のお届けはそのまま</strong>続きます</li>
  </ul>
@@ -3212,7 +3217,7 @@ button:focus-visible, a:focus-visible {
  <!-- ③ 「いいえ」→ 定期便のご案内 -->
  <div id="subCheckOffer" style="display:none;">
   <h2 class="subcheck-title">毎月おいしいところが届く、<strong>定期便</strong>はいかがですか</h2>
-  <p class="subcheck-text">その月にいちばん良いお肉を、江田畜産が選んでお届けします。<strong>最初のお届けは半額</strong>でお試しいただけます。お休みも解約も、このマイページからいつでもできます。</p>
+  <p class="subcheck-text">その月にいちばん良いお肉を、江田畜産が選んでお届けします。<span class="halfoff-only"><strong>最初のお届けは半額</strong>でお試しいただけます。</span>お休みも解約も、このマイページからいつでもできます。</p>
   <div class="subcheck-actions">
   <a class="subcheck-btn subcheck-btn--yes" href="subscription.html" onclick="subCheckRemember('no_clicked')">定期便を見る</a>
   <button type="button" class="subcheck-btn subcheck-btn--no" onclick="subCheckClose()">とじる</button>

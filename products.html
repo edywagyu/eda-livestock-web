@@ -9762,7 +9762,7 @@ body.is-member .product-card--organic .org-chk-lock {
 }
 </style>
 <!-- 定期便プランの正本(subscription_plans シート)を読む部品 -->
-<script src="public/js/eda-plans.js?v=002"></script>
+<script src="public/js/eda-plans.js?v=003"></script>
 <style>
 /* 「今だけ超お得」— 商品画像の右上に置く赤字（2026-11-21 田崎さん指示。左上の無投薬の下から変更）。
    ボタンにはしない。.badge を付けていないのは、.product-card-img .badge が
@@ -9802,6 +9802,10 @@ body.is-member .product-card--organic .org-chk-lock {
   font-weight: inherit; opacity: 0.85;
 }
 </style>
+<!-- 50OFF-PAUSE 2026-11-30: 初月50%OFF を止めている間、半額の販促表示を出さない。
+     再開するときは下の false を true に戻すだけ（金額の正本はシート subscription_plans）。 -->
+<script>window.EDA_HALFOFF=false;try{document.documentElement.classList.toggle('halfoff-on',!!window.EDA_HALFOFF);}catch(e){}</script>
+<style>html:not(.halfoff-on) .halfoff-only{display:none !important}html.halfoff-on .halfoff-off-only{display:none !important}</style>
 </head>
 <body data-popular-sort="on">
 <a href="#main" class="skip-link" data-en="Skip to main content">本文へスキップ</a>
@@ -12069,7 +12073,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
        ＝プランが増えても対応表を直さなくて済む。 */
     function sizeCard(p, i) {
       const tier = TIER[Math.min(i, 2)];
-      const savings = p.savings || (p.price - p.half);
+      const savings = p.hasHalf ? (p.savings || (p.price - p.half)) : 0;
       /* 毎月同じ中身でも、月替わりの選出型でも、見た目は同じ箇条書きに揃える。
          選出型だけ一行添える。文言はシートの書き方に依らず
          「候補の数」と「プランの品数」から組み立てる（「毎月」が重複しない）。 */
@@ -12100,8 +12104,8 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
         + '<span class="sub-plan-target-spec">' + esc(p.spec) + '</span></div>'
         + itemsHtml + perkHtml
         + '<div class="sub-plan-pricing">'
-        + '  <div class="sub-plan-old-price">' + yen(p.price) + '</div>'
-        + (p.half
+        + (p.hasHalf ? '  <div class="sub-plan-old-price">' + yen(p.price) + '</div>' : '')
+        + (p.hasHalf
             ? '  <div class="sub-plan-price">' + yen(p.half) + '<small>/初月</small></div>'
             : '  <div class="sub-plan-price">' + yen(p.price) + '<small>/月</small></div>')
         + (savings ? '  <div class="sub-plan-savings">−' + yen(savings) + ' OFF</div>' : '')
@@ -13115,7 +13119,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  </p>
 
  <!-- 🎁 今月入会で50%OFF プレゼントバナー（赤バージョン・価格 before/after） -->
- <div class="quiz-gift-banner">
+ <div class="quiz-gift-banner halfoff-only">
  <div class="quiz-gift-ribbon">
  <span class="quiz-gift-ribbon-month">${_m}月</span>
  <span class="quiz-gift-ribbon-label">限定</span>

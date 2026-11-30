@@ -1150,7 +1150,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
     <h2 class="pdp-bundle-lead">続けて召し上がるなら、定期便が安くなります。</h2>
     <div class="pdp-sub-wrap">
       <div id="pdpSubscriptionUpsell" class="pdp-sub-upsell" style="display:none;margin-top:18px;padding:18px 18px 16px;background:linear-gradient(135deg,#0F3D2E 0%,#061410 100%);color:#fff;border-radius:14px;border:1.5px solid var(--color-gold);position:relative;overflow:hidden">
-        <div style="position:absolute;top:0;right:0;background:var(--color-gold);color:var(--color-forest-deep);font-size: 12px;font-weight:800;letter-spacing:0.12em;padding:4px 14px;border-bottom-left-radius:10px">初月50%OFF</div>
+        <div id="pdpSubHalfBadge" style="position:absolute;top:0;right:0;background:var(--color-gold);color:var(--color-forest-deep);font-size: 12px;font-weight:800;letter-spacing:0.12em;padding:4px 14px;border-bottom-left-radius:10px">初月50%OFF</div>
         <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--color-gold);letter-spacing:0.1em;margin-bottom:6px;margin-top:2px">
           <span>📅</span><span>SAVE MORE — 定期便ならお得</span>
         </div>
@@ -1160,7 +1160,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
           <div>
             <div style="font-size:11px;color:rgba(255,255,255,0.55);text-decoration:line-through" id="pdpSubOldPrice">—</div>
             <div style="font-size:22px;font-weight:800;color:var(--color-gold);line-height:1" id="pdpSubFirstPrice">—</div>
-            <div style="font-size: 12px;color:rgba(255,255,255,0.6);margin-top:2px">初月価格 (税込)</div>
+            <div id="pdpSubFirstLabel" style="font-size: 12px;color:rgba(255,255,255,0.6);margin-top:2px">初月価格 (税込)</div>
           </div>
           <div style="flex:1"></div>
           <div style="text-align:right">
@@ -2377,10 +2377,20 @@ async function loadSubscriptionUpsell(product) {
   document.getElementById('pdpSubItems').innerHTML = '含まれる: ' + (itemsHtml || '—');
   const oldP = Number(plan.oldPrice) || 0;
   const firstP = Number(plan.firstMonthPrice) || 0;
+  /* 初月半額が効いているか（止めているときは firstMonthPrice に通常価格が入る）。
+     効いていなければ「通常◯◯」「初月価格」「50%OFF」の表示はすべて出さない。 */
+  const hasHalf = firstP > 0 && firstP < oldP;
+  const savings = hasHalf ? (oldP - firstP) : 0;
   document.getElementById('pdpSubOldPrice').textContent = '通常 ¥' + oldP.toLocaleString();
-  document.getElementById('pdpSubFirstPrice').textContent = '¥' + firstP.toLocaleString();
-  const savings = oldP - firstP;
-  document.getElementById('pdpSubSavings').textContent = savings > 0 ? '−¥' + savings.toLocaleString() + ' お得' : '50%OFF';
+  document.getElementById('pdpSubOldPrice').style.display = hasHalf ? '' : 'none';
+  document.getElementById('pdpSubFirstPrice').textContent = '¥' + (hasHalf ? firstP : oldP).toLocaleString();
+  const firstLabel = document.getElementById('pdpSubFirstLabel');
+  if (firstLabel) firstLabel.textContent = hasHalf ? '初月価格 (税込)' : '月額 (税込)';
+  const halfBadge = document.getElementById('pdpSubHalfBadge');
+  if (halfBadge) halfBadge.style.display = hasHalf ? '' : 'none';
+  const savEl = document.getElementById('pdpSubSavings');
+  savEl.textContent = savings > 0 ? '−¥' + savings.toLocaleString() + ' お得' : '';
+  savEl.style.display = savings > 0 ? '' : 'none';
   document.getElementById('pdpSubCta').href = 'subscription.html?plan=' + (plan.planId || '');
   document.getElementById('pdpSubCta').textContent = (plan.name || '定期便') + 'で申し込む →';
   el.style.display = 'block';
