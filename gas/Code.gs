@@ -1061,6 +1061,125 @@ function setupBankReminderTrigger() {
    ・配送: 月初(1日)に運用側で発送（Stripe 関与なし）
    ・Tom 指示「翌月の決済は二十日になる。当月は日を問わない。あなたが決済した日」を実装
    ============================================================ */
+/* ============================================================
+   定期便プラン1件をシート(subscription_plans)から引く  ★2026-11-30
+   ------------------------------------------------------------
+   プランの名前・価格・Stripeのprice は「シートが正本」。
+   コード側に対応表を持つと、プランを足したときに決済だけ取り残される
+   （2026-10-05に足した6プランが Invalid plan で買えなかった）。
+   地域ぶんの列（stripePriceIdHokkaido / stripePriceIdOkinawa）は
+   無くてもよい。あればそれを優先して使う。
+   ============================================================ */
+function subscriptionPlanRow_(planId) {
+  if (!planId) return null;
+  try {
+    const sh = ss().getSheetByName('subscription_plans');
+    if (!sh) return null;
+    const data = sh.getDataRange().getValues();
+    if (data.length < 2) return null;
+    const H = data[0];
+    const c = function (name) { return H.indexOf(name); };
+    const cId = c('planId');
+    if (cId < 0) return null;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][cId] || '').trim() !== String(planId).trim()) continue;
+      const pick = function (name) {
+        const idx = c(name);
+        return idx >= 0 ? String(data[i][idx] || '').trim() : '';
+      };
+      return {
+        planId: planId,
+        name: pick('name'),
+        spec: pick('spec'),
+        price: Number(pick('oldPrice')) || 0,
+        priceId: pick('stripePriceId'),
+        priceIdHokkaido: pick('stripePriceIdHokkaido'),
+        priceIdOkinawa: pick('stripePriceIdOkinawa'),
+        published: /^true$/i.test(pick('published'))
+      };
+    }
+  } catch (e) {
+    log('subscription_plan_row_failed', { plan: planId, error: e.message });
+  }
+  return null;
+}
+
+/* ============================================================
+   北海道・沖縄ぶんの Stripe price を作る（1回だけ手で実行）  ★2026-11-30
+   ------------------------------------------------------------
+   サイトは「北海道 +1,000円 / 沖縄 +700円」と書いているが、
+   2026-10-05 に足した9プランは本州ぶんの price しか作っていない。
+   そのため北海道・沖縄のお客様から追加送料を取れていない。
+   この関数は subscription_plans の公開中プランを見て、
+   足りない地域ぶんの price を Stripe に作り、シートの
+   stripePriceIdHokkaido / stripePriceIdOkinawa 列に書き戻す。
+   ・列が無ければ作る
+   ・すでに price_ で始まるIDが入っていれば飛ばす（何度押しても二重に作らない）
+   ・金額は oldPrice + 1,000（北海道）／ + 700（沖縄）
+   ============================================================ */
+function ensureRegionSubscriptionPrices() {
+  const STRIPE = cfg('STRIPE_SECRET_KEY');
+  if (!STRIPE) throw new Error('Stripe not configured');
+  const sh = ss().getSheetByName('subscription_plans');
+  if (!sh) throw new Error('subscription_plans タブがありません');
+  const data = sh.getDataRange().getValues();
+  const H = data[0];
+  const REGIONS = [
+    { col: 'stripePriceIdHokkaido', add: 1000, label: '北海道' },
+    { col: 'stripePriceIdOkinawa',  add:  700, label: '沖縄' }
+  ];
+  REGIONS.forEach(function (r) {
+    if (H.indexOf(r.col) < 0) { H.push(r.col); sh.getRange(1, H.length).setValue(r.col); }
+  });
+  const cId = H.indexOf('planId'), cName = H.indexOf('name'),
+        cPrice = H.indexOf('oldPrice'), cBase = H.indexOf('stripePriceId'),
+        cPub = H.indexOf('published');
+  const out = [];
+  for (let i = 1; i < data.length; i++) {
+    const planId = String(data[i][cId] || '').trim();
+    if (!planId) continue;
+    if (cPub >= 0 && !/^true$/i.test(String(data[i][cPub] || ''))) continue;
+    const base = Number(data[i][cPrice]) || 0;
+    const basePriceId = String(data[i][cBase] || '').trim();
+    if (!base || basePriceId.indexOf('price_') !== 0) { out.push(planId + ': 基準価格が無いので飛ばす'); continue; }
+
+    /* 同じ商品(product)にぶら下げる。product は基準priceから引く。 */
+    let productId = '';
+    try {
+      const pr = UrlFetchApp.fetch('https://api.stripe.com/v1/prices/' + basePriceId, {
+        method: 'get', headers: { 'Authorization': 'Bearer ' + STRIPE }, muteHttpExceptions: true
+      });
+      productId = (JSON.parse(pr.getContentText()) || {}).product || '';
+    } catch (e) {}
+    if (!productId) { out.push(planId + ': product が引けないので飛ばす'); continue; }
+
+    REGIONS.forEach(function (r) {
+      const col = H.indexOf(r.col);
+      const cur = String(data[i][col] || '').trim();
+      if (cur.indexOf('price_') === 0) { out.push(planId + ' ' + r.label + ': すでにある'); return; }
+      const amount = base + r.add;
+      const payload = {
+        'currency': 'jpy',
+        'product': productId,
+        'unit_amount': String(amount),            /* ⚠ 数値で渡すと 10600.0 になって弾かれる */
+        'recurring[interval]': 'month',
+        'nickname': (data[i][cName] || planId) + ' ' + r.label
+      };
+      const res = UrlFetchApp.fetch('https://api.stripe.com/v1/prices', {
+        method: 'post', payload: payload,
+        headers: { 'Authorization': 'Bearer ' + STRIPE }, muteHttpExceptions: true
+      });
+      const obj = JSON.parse(res.getContentText());
+      if (obj.error) { out.push(planId + ' ' + r.label + ': 失敗 ' + obj.error.message); return; }
+      sh.getRange(i + 1, col + 1).setValue(obj.id);
+      out.push(planId + ' ' + r.label + ': 作成 ¥' + amount + ' ' + obj.id);
+    });
+  }
+  const report = out.join('\n');
+  log('ensure_region_prices', { result: report });
+  return report;
+}
+
 function createSubscriptionCheckout(body) {
   const STRIPE = cfg('STRIPE_SECRET_KEY');
   if (!STRIPE) throw new Error('Stripe not configured');
@@ -1091,9 +1210,33 @@ function createSubscriptionCheckout(body) {
   const subRegion = /北海道/.test(subPrefRaw) ? 'hokkaido'
                   : /沖縄/.test(subPrefRaw)   ? 'okinawa'
                   : '';
-  const priceId = (subRegion && REGION_PRICE[subRegion][body.plan]) || planMap[body.plan];
+
+  /* 🔴 2026-11-30: プランの正本は subscription_plans タブ（[[eda-teikibin]] PR#354）。
+     それまでは上の planMap に3プラン分を直書きしていたため、
+       ・2026-10-05 に足した6プラン（和牛だけ／鶏だけ）が Invalid plan で申し込めない
+       ・サイトは新価格・新名称（ライト ¥12,800）なのに、請求は旧価格・旧名称
+         （スターター ¥12,300）になる
+     という2つの事故が出ていた。シートの stripePriceId と name を使う。
+     planMap / REGION_PRICE は「シートが読めない」「地域価格がまだ無い」ときの保険として残す。 */
+  const sheetPlan = subscriptionPlanRow_(body.plan);
+  const sheetRegionPriceId = sheetPlan
+    ? (subRegion === 'hokkaido' ? sheetPlan.priceIdHokkaido
+     : subRegion === 'okinawa'  ? sheetPlan.priceIdOkinawa : '')
+    : '';
+  const legacyRegionPriceId = (subRegion && REGION_PRICE[subRegion] && REGION_PRICE[subRegion][body.plan]) || '';
+  const priceId = sheetRegionPriceId
+               || legacyRegionPriceId
+               || (sheetPlan && sheetPlan.priceId)
+               || planMap[body.plan];
   if (!priceId) throw new Error('Invalid plan: ' + body.plan);
-  if (subRegion) log('subscription_region_price', { pref: subPrefRaw, region: subRegion, plan: body.plan, price: priceId });
+  if (subRegion) {
+    log('subscription_region_price', {
+      pref: subPrefRaw, region: subRegion, plan: body.plan, price: priceId,
+      /* 地域ぶんの価格がシートに無い＝旧価格（または基準価格）で通している。
+         追加送料のぶんを取り損ねるので、ensureRegionSubscriptionPrices() で作る。 */
+      stale: sheetRegionPriceId ? '' : 'no-region-price-in-sheet'
+    });
+  }
 
   // 防御層: 古い inactive ID を含む Properties 設定でも事故らないよう、
   //          known-bad ID なら active な fallback に強制差し替え
@@ -1118,8 +1261,28 @@ function createSubscriptionCheckout(body) {
   const priceObj = JSON.parse(priceRes.getContentText());
   if (priceObj.error) throw new Error('Stripe price retrieval: ' + priceObj.error.message);
   const unitAmount = priceObj.unit_amount;
+  /* 表示名もシートが正本。読めないときだけ昔の対応表を使う。 */
   const planNames = { starter: 'ミニ', regular: 'スターター', volume: 'レギュラー' };
-  const planName = planNames[body.plan] || body.plan;
+  const planName = (sheetPlan && sheetPlan.name) || planNames[body.plan] || body.plan;
+
+  /* 🔎 画面の金額と請求額がズレたら、黙って通さずログに残す。
+     （サイトはシートの oldPrice を出し、請求は Stripe の price を使うため、
+       price の作り直し忘れでズレる。今回の ¥12,800 表示／¥12,300 請求がこれ。）
+     地域価格のときは追加送料のぶん高いのが正しいので対象外。 */
+  if (!subRegion && sheetPlan && sheetPlan.price && unitAmount && Number(sheetPlan.price) !== Number(unitAmount)) {
+    log('subscription_price_mismatch', {
+      plan: body.plan, sheet_price: sheetPlan.price, stripe_price: unitAmount, price_id: correctedPriceId
+    });
+    try {
+      MailApp.sendEmail({
+        to: staffNotificationRecipients(),
+        subject: '⚠ 定期便の表示価格と請求額が違います（' + planName + '）',
+        body: 'サイト表示（subscription_plans シート）: ¥' + Number(sheetPlan.price).toLocaleString() + '\n'
+            + 'Stripe の price: ¥' + Number(unitAmount).toLocaleString() + '（' + correctedPriceId + '）\n\n'
+            + '→ シートの stripePriceId が古い価格を指しています。Create_Sub_Prices.gs で作り直してください。'
+      });
+    } catch (e) {}
+  }
 
   // 翌月20日 9:00 JST の Unix timestamp（2回目以降の billing_cycle_anchor）
   // GAS 実行タイムゾーンが Asia/Tokyo 想定。Date() はローカル時刻で計算される
