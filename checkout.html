@@ -1314,7 +1314,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400..700&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400..700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <!-- 定期便プランの正本を読む部品 -->
-<script src="public/js/eda-plans.js?v=002"></script>
+<script src="public/js/eda-plans.js?v=003"></script>
 </head>
 <body>
 <a href="#main" class="skip-link" data-en="Skip to main content">本文へスキップ</a>
@@ -1572,6 +1572,10 @@ if (window.EdaPlans) {
  EdaPlans.load().then(rows => {
  PLANS = EdaPlans.asMap(rows);
  try { if (typeof renderOrderList === 'function') renderOrderList(); } catch (e) {}
+ /* 🔴 この画面の合計を作るのは renderSummary()。updateCheckoutSummary は
+    subscription.html の関数で、ここには存在しない＝正本が届いても合計を作り直して
+    おらず、保険(FALLBACK)の金額が残っていた（画面¥12,300／請求¥12,800のズレ）。 */
+ try { if (typeof renderSummary === 'function') renderSummary(); } catch (e) {}
  try { if (typeof updateCheckoutSummary === 'function') updateCheckoutSummary(); } catch (e) {}
  }).catch(e => {
  try { console.warn('[checkout] プランの取得に失敗。保険の内容で続行:', e && e.message); } catch (_) {}
@@ -2486,11 +2490,11 @@ function renderOrderList() {
   <div class="order-item-img" style="background-image: image-set(url('public/images/products/drive/premium-slice.webp') type('image/webp'), url('public/images/products/drive/premium-slice.jpg'))"></div>
   <div class="order-item-info">
   <strong>⭐ ${p.name}</strong>
-  <span>毎月お届け · 初月50%OFF適用</span>
+  <span>毎月お届け${p.hasHalf ? ' · 初月50%OFF適用' : ''}</span>
   </div>
   <div class="order-item-price">
-  ¥${p.half.toLocaleString()}
-  <small>通常 ¥${p.regular.toLocaleString()}/月</small>
+  ¥${p.firstMonth.toLocaleString()}
+  ${p.hasHalf ? `<small>通常 ¥${p.regular.toLocaleString()}/月</small>` : '<small>/月</small>'}
   </div>
   </div>
   <div class="item-dest-control" style="margin-bottom:14px;">
@@ -3275,7 +3279,7 @@ function renderSummary() {
  // 🔴 サマリー行は「通常価格」を表示し、割引は下の「初月50%OFF適用 −¥X」行で引く（内訳が合うように）。
  //    subTotal には割引後(half)を足すので 商品小計＝通常−割引 で一致する。
  itemsHtml += `<div class="summary-line-item"><span>${p.name}<span class="qty">×1</span></span><span>¥${p.regular.toLocaleString()}</span></div>`;
- subTotal += p.half;
+ subTotal += p.firstMonth;
  }
 
  cartItems.forEach(item => {
@@ -3328,7 +3332,7 @@ function renderSummary() {
  const _hasGift = destinations.some(d => d.type === 'gift' && (d.itemIds || []).length > 0);
  const giftShipping = 0; // ★ ギフトは全部送料無料（お米の常温便はこれに含めない）
  // 50% off if subscription only
- const subSavings = subscription && PLANS[subscription.plan]
+ const subSavings = subscription && PLANS[subscription.plan] && PLANS[subscription.plan].hasHalf
  ? (PLANS[subscription.plan].regular - PLANS[subscription.plan].half) : 0;
 
  const discount = couponDiscountAmount();
@@ -3847,7 +3851,7 @@ function lockPaymentMethodForSubscription() {
 // 合計金額計算（subscription + cart 全体）
 function calcTotalAmount() {
  let total = 0;
- if (subscription && PLANS[subscription.plan]) total += PLANS[subscription.plan].half;
+ if (subscription && PLANS[subscription.plan]) total += PLANS[subscription.plan].firstMonth;
  cartItems.forEach(it => { total += discountedUnit(it.price || 0) * (it.qty || 1); });
  total += gShipping;
  return total;

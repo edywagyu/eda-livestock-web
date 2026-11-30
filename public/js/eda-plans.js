@@ -40,15 +40,15 @@
         画面を白くしないための保険であって、正本ではない。 */
   var FALLBACK = [
     { planId: 'starter', name: 'ミニ',       target: '1人暮らし', spec: '1.2kg・6品',
-      oldPrice: 9280,  firstMonthPrice: 4640,  savings: 4640,  individualPrice: 11400,
+      oldPrice: 9280,  firstMonthPrice: 9280,  savings: 0,     individualPrice: 11400,
       items: '赤身ステーキ 200g, 赤身スライス 200g, 切り落とし 200g, 鶏モモ 200g, 鶏ムネ 200g, 鶏ミンチ 200g',
       featured: 'FALSE', badgeLabel: '', vipPerk: '', image: '', published: 'TRUE', stripePriceId: '' },
     { planId: 'regular', name: 'ライト',     target: '1-2名',     spec: '1.6kg・8品',
-      oldPrice: 12300, firstMonthPrice: 6150,  savings: 6150,  individualPrice: 12900,
+      oldPrice: 12300, firstMonthPrice: 12300, savings: 0,     individualPrice: 12900,
       items: '赤身ステーキ 200g, サイコロステーキ 200g, 赤身スライス 200g, 切り落とし 200g, 鶏モモ 200g, 鶏ムネ 200g, 鶏ミンチ 200g×2',
       featured: 'TRUE',  badgeLabel: '人気 No.1', vipPerk: '', image: '', published: 'TRUE', stripePriceId: '' },
     { planId: 'volume',  name: 'ファミリー', target: '3-4名',     spec: '2.8kg・14品',
-      oldPrice: 21800, firstMonthPrice: 10900, savings: 10900, individualPrice: 26100,
+      oldPrice: 21800, firstMonthPrice: 21800, savings: 0,     individualPrice: 26100,
       items: '赤身ステーキ 200g×2, 赤身スライス 200g×2, 切り落とし 200g×2, 霜降スライス 200g, サイコロステーキ 200g, 鶏モモ 200g×2, 鶏ムネ 200g×2, 鶏ミンチ 200g×2',
       featured: 'FALSE', badgeLabel: '💰 お得', vipPerk: '', image: '', published: 'TRUE', stripePriceId: '' }
   ];
@@ -232,9 +232,16 @@
     var savingsPct = (individual > price && individual > 0)
       ? Math.round((1 - price / individual) * 100) : 0;
 
-    /* 1年続けた場合のお得額 = 通常月11回ぶん + 初月ぶん */
+    /* 初月半額が効いているか。
+       半額を止めているときは firstMonthPrice に通常価格（または空）が入る。
+       → 画面の「初月◯◯円」「50%OFF」表示はこの旗で出し入れする。 */
+    var hasHalf = (half > 0 && half < price);
+
+    /* 1年続けた場合のお得額 = 通常月11回ぶん + 初月ぶん
+       半額が無いときに half=0 を引くと過大に出るので、通常価格で計算する。 */
+    var firstMonth = hasHalf ? half : price;
     var yearly = (individual > 0)
-      ? Math.max(0, (individual - price) * 11 + (individual - half)) : 0;
+      ? Math.max(0, (individual - price) * 11 + (individual - firstMonth)) : 0;
 
     /* "600g" / "1.6kg" の見せ方（カードの牛・鶏の内訳に使う） */
     function gLabel(g) {
@@ -269,7 +276,9 @@
       price: price,
       regular: price,          /* 既存コードが .regular を見ているための別名 */
       half: half,
-      savings: num(row.savings),
+      hasHalf: hasHalf,          /* 初月半額が効いているか（止めているときは false） */
+      firstMonth: firstMonth,    /* 初月に実際に請求する額。半額が無ければ通常価格 */
+      savings: hasHalf ? num(row.savings) : 0,
       individualPrice: individual,
       individual: individual,  /* 同上 */
       savingsPct: savingsPct,
