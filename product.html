@@ -1374,10 +1374,10 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 </div>
 
 <!-- ============ SCRIPTS ============ -->
-<script src="public/data/products-master.js?v=2026-11-29-471-p095-limitedtotal"></script>
+<script src="public/data/products-master.js?v=2026-11-30-wakeari-compare-units"></script>
 <script src="public/data/pdp-content.js?v=2026-11-04-p076"></script>
 <script src="public/js/cut-map.js?v=2026-10-01c"></script>
-<script src="public/js/wakeari-compare.js?v=004"></script>
+<script src="public/js/wakeari-compare.js?v=005"></script>
 <script>
 /* ============================================================
    Product Detail Page — 動的レンダリング
@@ -2436,7 +2436,10 @@ function pdpApplyWakeariCompare() {
   const reg = all.find(p => p.productId === cur.compareToId);
   /* 訳あり品側の売価・内容量もライブ値を優先する（同梱マスターはフォールバック）。 */
   const self = all.find(p => p.productId === cur.productId) || cur;
-  const html = window.edaWakeariCompare.html(reg, self.price || cur.price, self.variant || cur.variant);
+  /* 1対Nで比べる品（3枚セット等）は compareUnits / compareUnitVariant を持つ。
+     そのときは照合する内容量が【通常品1個ぶん】になる（'1枚 200g'）。 */
+  const cmpVariant = cur.compareUnitVariant || self.variant || cur.variant;
+  const html = window.edaWakeariCompare.html(reg, self.price || cur.price, cmpVariant, cur.compareUnits || 1);
   if (!html) return;
   el.innerHTML = html;
   el.hidden = false;

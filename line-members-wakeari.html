@@ -461,7 +461,7 @@ body{
 <script src="public/js/member-gate.js" defer></script>
 <script src="public/data/pdp-content.js?v=2026-11-04-p076"></script>
 <script src="public/js/member-extras.js?v=005"></script>
-<script src="public/js/wakeari-compare.js?v=004"></script>
+<script src="public/js/wakeari-compare.js?v=005"></script>
 <script>
 (function () {
   'use strict';
@@ -497,8 +497,10 @@ body{
           単品が売れればセットも減る（逆も同じ）。
        🔴 listPrice は入れない。取り消し線・「通常¥◯→」・「◯%OFF」は一切出さない。
           訳あり品はその価格で売られたことが一度も無く、二重価格表示になる。
-       🔴 compareTo も付けない。内容量が違う相手（単品1枚 vs セット3枚）なので
-          wakeari-compare.js の条件では出ないが、付けないことで意図を残す。
+       🔴 比較は「通常品を3枚買った場合」と比べる（2026-11-30 田崎さん指示）。
+          compareTo ＋ compareUnits:3 ＋ compareUnitVariant（通常品1枚ぶんの内容量）。
+          金額は products のライブ値 × 3。相手の在庫が3枚未満・非公開・
+          内容量ちがい・安くない ときは比較ごと出ない。
        🔴 「残り◯セット」「◯セット限定」は出さない（2026-08-31 / 2026-10-11 田崎さん決裁）。
           showLeft は付けない。出るのは締切の日時だけ。
        🔴 variants の t は '1セット'。shop.html のカード(data-variants)と同じ文字列に
@@ -509,6 +511,10 @@ body{
        ⏪ 会期が終わったらこの3つのカードを外す。products-master.js の limitedUntil
           (2026/12/07 12:00) は shop / products 側の表示終了で、ここには効かない。 */
     {
+      /* 通常品3枚ぶんと比べる（2026-11-30 田崎さん指示）。
+         金額は products のライブ値 × 3 でその場で出す（手書きの数字は置かない）。
+         相手が在庫3枚未満・非公開・内容量ちがい・安くない ときは比較ごと出ない。 */
+      compareTo: 'P023', compareUnits: 3, compareUnitVariant: '1枚 150g',
       anchor: 'wakeari-misuji-steak3',
       productId: 'P095', variantId: 'WAKEARI-MISUJI3',
       detailId: 'P095',
@@ -530,6 +536,9 @@ body{
       variants: [ { t: '1セット', p: 8400, n: 1 } ]
     },
     {
+      /* ⚠️ 2026-11-30 時点で相手の P001 サーロインステーキは在庫0。
+         在庫が3枚以上に戻るまで比較は出ない（出すと買えない価格との比較になる）。 */
+      compareTo: 'P001', compareUnits: 3, compareUnitVariant: '1枚 200g',
       anchor: 'wakeari-sirloin-steak3',
       productId: 'P094', variantId: 'WAKEARI-SIRLOIN3',
       detailId: 'P094',
@@ -546,6 +555,9 @@ body{
       variants: [ { t: '1セット', p: 7770, n: 1 } ]
     },
     {
+      /* ⚠️ 2026-11-30 時点で相手の P002 赤身ステーキは在庫0。
+         在庫が3枚以上に戻るまで比較は出ない（出すと買えない価格との比較になる）。 */
+      compareTo: 'P002', compareUnits: 3, compareUnitVariant: '1枚 200g',
       anchor: 'wakeari-akami-steak3',
       productId: 'P093', variantId: 'WAKEARI-AKAMI-STEAK3',
       detailId: 'P093',
@@ -1046,7 +1058,10 @@ body{
           基準の口数ぶんの金額なので、1口の内容量と並べると比較が食い違う。 */
     var baseN = baseVar ? (Number(baseVar.n) || 1) : 1;
     if (it.compareTo && window.edaWakeariCompare && !ended && !upcoming && baseN === 1) {
-      cmpHtml = window.edaWakeariCompare.html(LIVE_BY_PID[it.compareTo], showPrice, it.variant);
+      /* 1対Nで比べる品（3枚セット等）は compareUnits / compareUnitVariant を持つ。
+         そのときは照合する内容量が【通常品1個ぶん】になる（'1枚 200g'）。 */
+      cmpHtml = window.edaWakeariCompare.html(LIVE_BY_PID[it.compareTo], showPrice,
+        it.compareUnitVariant || it.variant, it.compareUnits || 1);
     }
     /* 比較が出る品は売価を赤字にする（2026-11-15 田崎さん指示）。 */
     var cmpOn = !!cmpHtml;

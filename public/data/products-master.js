@@ -1320,9 +1320,10 @@
           訳あり品はその価格で売られていたことが一度も無いため
           「この商品が値下げされた」と読めて二重価格表示になる
           （public/js/wakeari-compare.js の冒頭に同じ注意がある）。
-          通常品との比較を出したいなら compareToId を使う仕組みがあるが、
-          内容量が違う相手（単品 1枚 vs セット 3枚）では出ない仕様。
-          ＝今回は取り消し線・「◯%OFF」を一切出さない。
+          取り消し線を引いてよいのは compareToId の比較だけ＝
+          「通常の◯◯（1枚 200g）を3枚 ¥10,200（取り消し線）」のように
+          【何と比べたのか】が読んで分かる形のときだけ（2026-11-30 田崎さん指示）。
+          「通常価格」「定価」「◯%OFF」は使わない。
        🔴 limitedTotal は 2026-11-29 田崎さん確定（赤身1 / サーロイン1 / ミスジ3）。
           ミスジは当初2だったが、構成品 P083 の在庫を9枚（＝3セット分）にしたため
           実際には3セット売れる。画面に数は一切出ない（セット商品は isBom=true で
@@ -1349,6 +1350,13 @@
        ⚠️ 赤身ステーキの原料は【ウチモモのみ】（2026-11-29 田崎さん確定。ランプは使わない）。
           原価はロット台帳 2026/11/02 の ¥1,276/枚、利益率 22.9% で確定。 */
     {
+      /* 通常品を3枚買った場合と比べる（2026-11-30 田崎さん指示）。
+         金額は products のライブ値 × 3 をその場で計算する（手書きの数字は置かない）。
+         compareUnitVariant は【通常品1枚ぶんの内容量】＝ wakeari-compare.js が
+         これと reg.variant を突き合わせる。セット側の '…×3 計600g' ではない。
+         🔴 相手の在庫が3枚未満・非公開・内容量ちがい・安くない ときは比較ごと出ない。 */
+      /* ⚠️ 2026-11-30 時点で P002 赤身ステーキは在庫0。戻るまで比較は出ない。 */
+      compareToId: 'P002', compareUnits: 3, compareUnitVariant: '1枚 200g',
       productId: 'P093', variantId: 'WAKEARI-AKAMI-STEAK3', sku: 'EDA-WAKEARI-AKAMI-STEAK3-600',
       stripePriceId: '',
       name: '訳あり赤身ステーキ 3枚セット', variant: '赤身ステーキ200g×3 計600g',
@@ -1374,6 +1382,13 @@
       ]
     },
     {
+      /* 通常品を3枚買った場合と比べる（2026-11-30 田崎さん指示）。
+         金額は products のライブ値 × 3 をその場で計算する（手書きの数字は置かない）。
+         compareUnitVariant は【通常品1枚ぶんの内容量】＝ wakeari-compare.js が
+         これと reg.variant を突き合わせる。セット側の '…×3 計600g' ではない。
+         🔴 相手の在庫が3枚未満・非公開・内容量ちがい・安くない ときは比較ごと出ない。 */
+      /* ⚠️ 2026-11-30 時点で P001 サーロインステーキは在庫0。戻るまで比較は出ない。 */
+      compareToId: 'P001', compareUnits: 3, compareUnitVariant: '1枚 200g',
       productId: 'P094', variantId: 'WAKEARI-SIRLOIN3', sku: 'EDA-WAKEARI-SIRLOIN3-600',
       stripePriceId: '',
       name: '訳ありサーロインステーキ 3枚セット', variant: 'サーロインステーキ200g×3 計600g',
@@ -1395,6 +1410,12 @@
       ]
     },
     {
+      /* 通常品を3枚買った場合と比べる（2026-11-30 田崎さん指示）。
+         金額は products のライブ値 × 3 をその場で計算する（手書きの数字は置かない）。
+         compareUnitVariant は【通常品1枚ぶんの内容量】＝ wakeari-compare.js が
+         これと reg.variant を突き合わせる。セット側の '…×3 計600g' ではない。
+         🔴 相手の在庫が3枚未満・非公開・内容量ちがい・安くない ときは比較ごと出ない。 */
+      compareToId: 'P023', compareUnits: 3, compareUnitVariant: '1枚 150g',
       productId: 'P095', variantId: 'WAKEARI-MISUJI3', sku: 'EDA-WAKEARI-MISUJI3-450',
       stripePriceId: '',
       name: '訳ありミスジステーキ 3枚セット', variant: 'ミスジステーキ150g×3 計450g',
