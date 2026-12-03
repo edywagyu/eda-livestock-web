@@ -499,22 +499,6 @@ function createCheckout(body) {
     }
   } catch (e) { log('cart_hold_check_warn', { error: e.message }); }
 
-  /* 🧮 先行販売(senkou.html)の受注上限。products に無い品なので
-     validateStockBeforeCheckout は素通りする＝ここで止めないと売り越す。
-     画面(ページ側)の上限はブラウザの中だけの話で、同時注文は止められない。 */
-  {
-    const senkouErrors = senkouLimitErrors_(items);
-    if (senkouErrors.length > 0) {
-      return jsonResponse({
-        ok: false, error: 'SENKOU_SOLD_OUT',
-        message: '申し訳ございません。ご用意できる数に達したため、以下の商品はご注文をお受けできませんでした。\n'
-          + senkouErrors.join('\n')
-          + '\nお手数ですが数量を減らすか、この商品をカートから外してお進みください。',
-        out_of_stock: senkouErrors
-      });
-    }
-  }
-
   // 🎟️ 顧客クーポン: 正規化 → 許可リスト照合 → LINE10 は「1人1回」ガード。
   //    🔴 Stripe には渡さない（値引きはフロントが単価を書き換え済み＝渡すと二重割引）。
   //    ガードは Stripe セッションを作る前に投げる＝副作用ゼロで止める。
@@ -672,15 +656,38 @@ function createCheckout(body) {
 
   const params = flattenForm(checkoutParams);
 
-  const res = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'post',
-    payload: params,
-    headers: { 'Authorization': 'Bearer ' + STRIPE },
-    muteHttpExceptions: true
-  });
+  /* 🧮 先行販売(senkou.html)の受注上限。
+     🔴 「数える → 予約を書く」までを1つの ScriptLock の中でやる。
+        ここを分けると、Stripe への UrlFetch(1往復)が間に挟まり、同時に来た2件が
+        互いの予約をまだ見られないまま両方通る（テール2本・ツラミ4本では実害）。
+        在庫減算(v20)で使っているロックと同じ仕組みにそろえてある。
+     🔴 予約を取ってから Stripe を呼ぶ。Stripe が失敗したら予約は戻す。 */
+  const _senkouHold = senkouReserve_(items, orderNum);
+  if (!_senkouHold.ok) {
+    return jsonResponse({
+      ok: false, error: 'SENKOU_SOLD_OUT',
+      message: senkouSoldOutMessage_(_senkouHold.errors),
+      out_of_stock: _senkouHold.errors
+    });
+  }
 
-  const data = JSON.parse(res.getContentText());
-  if (data.error) throw new Error('Stripe: ' + data.error.message);
+  let res, data;
+  try {
+    res = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'post',
+      payload: params,
+      headers: { 'Authorization': 'Bearer ' + STRIPE },
+      muteHttpExceptions: true
+    });
+    data = JSON.parse(res.getContentText());
+  } catch (e) {
+    senkouReleaseHold_(orderNum);            /* 通信に失敗したら予約を戻す */
+    throw e;
+  }
+  if (data.error) {
+    senkouReleaseHold_(orderNum);            /* Stripe が受け付けなかったら予約を戻す */
+    throw new Error('Stripe: ' + data.error.message);
+  }
 
   // pending 注文として記録（items も保存＝finalizeOrder が metadata の代わりにここから復元する）
   recordPendingOrder(orderNum, data.id, body, subtotal, shipping, null, items);
@@ -750,22 +757,6 @@ function createBankOrder(body) {
     }
   } catch (e) { log('cart_hold_check_warn', { error: e.message }); }
 
-  /* 🧮 先行販売(senkou.html)の受注上限。products に無い品なので
-     validateStockBeforeCheckout は素通りする＝ここで止めないと売り越す。
-     画面(ページ側)の上限はブラウザの中だけの話で、同時注文は止められない。 */
-  {
-    const senkouErrors = senkouLimitErrors_(items);
-    if (senkouErrors.length > 0) {
-      return jsonResponse({
-        ok: false, error: 'SENKOU_SOLD_OUT',
-        message: '申し訳ございません。ご用意できる数に達したため、以下の商品はご注文をお受けできませんでした。\n'
-          + senkouErrors.join('\n')
-          + '\nお手数ですが数量を減らすか、この商品をカートから外してお進みください。',
-        out_of_stock: senkouErrors
-      });
-    }
-  }
-
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
 
   // 送料（createCheckout と同一ロジック: ギフトは無料・自宅小計で判定）
@@ -816,7 +807,9 @@ function createBankOrder(body) {
 
   const orderNum = generateOrderNumber();
   const cust = body.customer || {};
-  const itemsJson = JSON.stringify(items.map(it => ({ title: it.title || it.name || '', variant: it.variant || '', qty: it.qty || 1 })));
+  /* 🎍 displayTitle も残す。ここを落とすと、振込注文は orders に内部名しか残らず、
+     ありがとうページ・マイページ・送り状の品名で '先行｜' を消せない。 */
+  const itemsJson = JSON.stringify(items.map(it => ({ title: it.title || it.name || '', displayTitle: it.displayTitle || '', variant: it.variant || '', qty: it.qty || 1 })));
   const meta = {
     order_number: orderNum,
     mode: body.mode || 'single',
@@ -845,6 +838,17 @@ function createBankOrder(body) {
     'mode','total','shipping','payment_status','payment_method',
     'destinations_json','items_json','metadata_json','line_uid','line_name','contact_method'
   ]);
+  /* 🧮 先行販売の受注上限（カード決済と同じ予約を通す）。
+     orders に書く前に押さえる＝同時注文でも後の人が弾かれる。 */
+  const _senkouHoldBank = senkouReserve_(items, orderNum);
+  if (!_senkouHoldBank.ok) {
+    return jsonResponse({
+      ok: false, error: 'SENKOU_SOLD_OUT',
+      message: senkouSoldOutMessage_(_senkouHoldBank.errors),
+      out_of_stock: _senkouHoldBank.errors
+    });
+  }
+
   const pseudoSession = 'bank-' + orderNum;
   const lock = LockService.getScriptLock();
   try { lock.waitLock(30000); } catch (e) {}
@@ -2199,16 +2203,22 @@ function shipEtaDayNum_(destinations, orderWishYmd, baseDayNum) {
   dests.forEach(function (a) {
     var wish = _ymdDayNum((a.delivery || {}).date) || orderWish;
     var T = wish || (baseDayNum != null ? baseDayNum + 3 : null);    // 希望日なし＝最短(起点+3日着・checkout の min と一致)
+    /* 🎍 先行販売の品が入っている宛先は、その宛先の都道府県の最短お届け日より前にならない
+       （西日本22県=12/21・それ以外=12/22）。県の分け方は shipEtaTransitDays_ をそのまま使う
+       ＝独自の県リストを作らない。画面側(checkout.html)も同じ床を持つ。 */
+    if ((a.items || []).some(senkouIsItem_)) {
+      var floorT = _ymdDayNum(senkouMinDeliveryYmd_(a.pref));
+      if (floorT != null && (T == null || T < floorT)) T = floorT;
+    }
     if (T == null) return;
     var buffer = wish ? ETA_WISH_BUFFER_DAYS : 0;                    // 希望日は1日前倒し(社内と同じ) / 最短は余裕0
     var ship = T - shipEtaTransitDays_(a.pref) - buffer;
     if (best === null || ship < best) best = ship;                   // 複数宛先は一番早い発送日
   });
   if (best === null) return null;
-  /* 🎍 先行販売(senkou.html)の品は 12/20 以降の発送。希望日が無い注文で
-     「注文の2〜3日後に発送」と案内してしまわないよう、床を入れる。
-     画面側(checkout.html)も希望日なしの先行宛先に 2026-12-21 を入れて送るが、
-     古いタブから来た注文でも誤った日付が出ないよう、ここでも押さえる。 */
+  /* 🎍 先行販売は 12/20 以降の発送。希望日の1日前倒し(ETA_WISH_BUFFER_DAYS)で
+     12/19 に繰り上がらないよう、発送日そのものにも床を入れる
+     （12/19 への前倒しは採用しない・2026-12-03 田崎さん）。 */
   if (senkouHasItemInDests_(dests)) {
     var floorDay = _ymdDayNum(SENKOU_SHIP_FROM_YMD_);
     if (floorDay != null && best < floorDay) best = floorDay;
@@ -4221,16 +4231,26 @@ function hasFreeShipItem_(items) {
    🎍 定期便ご利用者向け 先行販売（senkou.html・非公開ページ）
    ------------------------------------------------------------
    2026-12-03 田崎さん確定。products シートには登録しない品なので、
-   在庫検証も送料も、ここで持つ。
-   🔴 表（送料・受注上限）は画面側と同じものが要る。手で書き写さず、必ず
+   送料・受注上限・最短お届け日は、ここで持つ。
+   🔴 表は画面側と同じものが要る。手で書き写さず、必ず
         node scripts/senkou-shipping-to-gas.js
         node scripts/senkou-limits-to-gas.js
-      が出したものを貼ること（--check でズレを検査できる）。
+        node scripts/senkou-delivery-prefs.js
+      が出したもの／--check が通る状態にすること。
    ============================================================ */
 var SENKOU_PREFIX_ = '先行｜';
 /* 発送開始日。希望日なしの注文に誤った発送予定日を出さないための床。 */
 var SENKOU_SHIP_FROM_YMD_ = '2026-12-20';
-/* 受注上限の予約とみなす pending_orders の有効時間（分）。カート確保と同じ考え方。 */
+/* 最短お届け日（2026-12-03 田崎さん確定・案1）。12/20発送で、
+   西日本22県は翌日着＝12/21、それ以外は翌々日着＝12/22。
+   🔴 県の分け方は shipEtaTransitDays_（WEST_NEXTDAY_PREFS）をそのまま使う。
+      新しい県リストを作らないこと。画面側の写しは public/js/senkou-delivery.js。 */
+var SENKOU_MIN_DELIVERY_WEST_ = '2026-12-21';
+var SENKOU_MIN_DELIVERY_EAST_ = '2026-12-22';
+function senkouMinDeliveryYmd_(pref) {
+  return shipEtaTransitDays_(pref) <= 1 ? SENKOU_MIN_DELIVERY_WEST_ : SENKOU_MIN_DELIVERY_EAST_;
+}
+/* 受注上限の予約とみなす時間（分）。カート確保と同じ考え方。 */
 var SENKOU_PENDING_WINDOW_MIN_ = 30;
 
 /* 🚚 先行販売(senkou.html)の送料表 — 都道府県ごと（2026-12-03 田崎さん確定）
@@ -4371,13 +4391,20 @@ function senkouShipping_(items, body) {
 }
 
 /* ---------- 受注上限 ----------
-   すでに受け付けた数を数える。
-     ・orders … 取消・返金・失敗を除く全行（確定ぶん）
-     ・pending_orders … 直近 SENKOU_PENDING_WINDOW_MIN_ 分（決済手続き中＝予約とみなす）
-       ここを数えるので、2人が同時に最後の1本を買おうとしても後の人が弾かれる。
-   戻り: { '先行｜江田和牛テール': 2, ... } */
+   🔴 「数える → 予約を書く」を1つの ScriptLock の中でやる（senkouReserve_）。
+      数えるだけでは、Stripe への往復の間に来たもう1件を止められない。
+   受付済みの数え方（注文番号で重複を除きながら足す）:
+     ① orders           … 取消・返金・失敗を除く全行（確定ぶん）
+     ② pending_orders   … 直近 N 分（決済手続き中）
+     ③ senkou_holds     … 直近 N 分（このロックで書く予約。Stripe を呼ぶ前に押さえる）
+   30分を過ぎた予約・手続き中は数えない＝カゴ落ちは自動で戻る。 */
+function senkouHoldsSheet_() {
+  return sheet('senkou_holds', ['created_at', 'order_number', 'items_json']);
+}
+
 function senkouAcceptedCounts_() {
   var counts = {};
+  var seenOrder = {};
   function add(title, qty) {
     var t = String((title == null ? '' : title)).trim();
     if (t.indexOf(SENKOU_PREFIX_) !== 0) return;
@@ -4396,13 +4423,21 @@ function senkouAcceptedCounts_() {
     }
     arr.forEach(cb);
   }
+  function fresh(v) {
+    var ms = (v instanceof Date) ? v.getTime() : Date.parse(String(v || ''));
+    return !!ms && ms >= (Date.now() - SENKOU_PENDING_WINDOW_MIN_ * 60000);
+  }
 
+  /* ① orders */
   var osh = ss().getSheetByName('orders');
   if (osh) {
     var od = osh.getDataRange().getValues();
     var OH = od[0] || [];
-    var oItems = OH.indexOf('items_json'), oDest = OH.indexOf('destinations_json'), oStat = OH.indexOf('payment_status');
+    var oItems = OH.indexOf('items_json'), oDest = OH.indexOf('destinations_json'),
+        oStat = OH.indexOf('payment_status'), oNum = OH.indexOf('order_number');
     for (var r = 1; r < od.length; r++) {
+      var num = oNum >= 0 ? String(od[r][oNum] || '').trim() : '';
+      if (num) seenOrder[num] = true;                       /* ②③ で二重に数えない */
       var st = String((oStat >= 0 ? od[r][oStat] : '') || '').toLowerCase();
       if (st === 'cancelled' || st === 'canceled' || st === 'refunded' || st === 'failed') continue;
       eachItem(oItems >= 0 ? od[r][oItems] : '', oDest >= 0 ? od[r][oDest] : '', function (it) {
@@ -4411,28 +4446,36 @@ function senkouAcceptedCounts_() {
     }
   }
 
+  /* ② pending_orders（直近N分） */
   var psh = ss().getSheetByName('pending_orders');
   if (psh) {
     var pd = psh.getDataRange().getValues();
     var PH = pd[0] || [];
     var pItems = PH.indexOf('items_json'), pDest = PH.indexOf('destinations_json'),
-        pCreated = PH.indexOf('created_at'), pOrder = PH.indexOf('order_number');
-    /* すでに orders になった注文は二重に数えない（order_number で突き合わせる） */
-    var ordered = {};
-    if (osh) {
-      var od2 = osh.getDataRange().getValues();
-      var oNum = (od2[0] || []).indexOf('order_number');
-      for (var r2 = 1; r2 < od2.length; r2++) {
-        if (oNum >= 0) ordered[String(od2[r2][oNum] || '').trim()] = true;
-      }
-    }
-    var limitMs = Date.now() - SENKOU_PENDING_WINDOW_MIN_ * 60000;
+        pCreated = PH.indexOf('created_at'), pNum = PH.indexOf('order_number');
     for (var p = 1; p < pd.length; p++) {
-      if (pOrder >= 0 && ordered[String(pd[p][pOrder] || '').trim()]) continue;
-      var created = pCreated >= 0 ? pd[p][pCreated] : null;
-      var ms = (created instanceof Date) ? created.getTime() : Date.parse(String(created || ''));
-      if (!ms || ms < limitMs) continue;                        /* 古い手続き中は数えない */
+      var pn = pNum >= 0 ? String(pd[p][pNum] || '').trim() : '';
+      if (pn && seenOrder[pn]) continue;
+      if (!fresh(pCreated >= 0 ? pd[p][pCreated] : null)) continue;
+      if (pn) seenOrder[pn] = true;
       eachItem(pItems >= 0 ? pd[p][pItems] : '', pDest >= 0 ? pd[p][pDest] : '', function (it) {
+        add(it && it.title, it && it.qty);
+      });
+    }
+  }
+
+  /* ③ senkou_holds（直近N分） */
+  var hsh = ss().getSheetByName('senkou_holds');
+  if (hsh) {
+    var hd = hsh.getDataRange().getValues();
+    var HH = hd[0] || [];
+    var hCreated = HH.indexOf('created_at'), hNum = HH.indexOf('order_number'), hItems = HH.indexOf('items_json');
+    for (var h = 1; h < hd.length; h++) {
+      var hn = hNum >= 0 ? String(hd[h][hNum] || '').trim() : '';
+      if (hn && seenOrder[hn]) continue;
+      if (!fresh(hCreated >= 0 ? hd[h][hCreated] : null)) continue;
+      if (hn) seenOrder[hn] = true;
+      eachItem(hItems >= 0 ? hd[h][hItems] : '', '', function (it) {
         add(it && it.title, it && it.qty);
       });
     }
@@ -4440,8 +4483,7 @@ function senkouAcceptedCounts_() {
   return counts;
 }
 
-/* 上限を超える明細を日本語で返す。超えていなければ空配列。
-   🔴 数えられなかったときは「売り越すより止める」側に倒す（先行品を含む注文だけ）。 */
+/* 上限を超える明細を日本語で返す。超えていなければ空配列。 */
 function senkouLimitErrors_(items) {
   if (!senkouHasItem_(items)) return [];
   var want = {};
@@ -4455,6 +4497,7 @@ function senkouLimitErrors_(items) {
     accepted = senkouAcceptedCounts_();
   } catch (e) {
     log('senkou_limit_count_error', { error: e.message });
+    /* 🔴 数えられないときは「売り越すより止める」側に倒す（先行品を含む注文だけ） */
     return ['ただいま受付状況を確認できませんでした。お手数ですが少し時間をおいてお試しください。'];
   }
   var errs = [];
@@ -4471,6 +4514,63 @@ function senkouLimitErrors_(items) {
     }
   });
   return errs;
+}
+
+function senkouSoldOutMessage_(errs) {
+  return '申し訳ございません。ご用意できる数に達したため、以下の商品はご注文をお受けできませんでした。\n'
+    + (errs || []).join('\n')
+    + '\nお手数ですが数量を減らすか、この商品をカートから外してお進みください。';
+}
+
+/* 🔒 数える→予約を書く、を1つのロックの中で。
+   戻り: { ok:true, held:bool } / { ok:false, errors:[...] }
+   先行品が入っていない注文は何もしない（ロックも取らない）。 */
+function senkouReserve_(items, orderNum) {
+  if (!senkouHasItem_(items)) return { ok: true, held: false };
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+  } catch (e) {
+    log('senkou_reserve_lock_timeout', { order: orderNum });
+    return { ok: false, errors: ['ただいま混み合っております。お手数ですが少し時間をおいてお試しください。'] };
+  }
+  try {
+    var errs = senkouLimitErrors_(items);
+    if (errs.length) return { ok: false, errors: errs };
+    var rows = (items || []).filter(senkouIsItem_).map(function (it) {
+      return { title: String(it.title).trim(), qty: Number(it.qty) || 1 };
+    });
+    senkouHoldsSheet_().appendRow([new Date(), orderNum, JSON.stringify(rows)]);
+    SpreadsheetApp.flush();                 /* 次のロック取得者が必ず読めるようにしてから離す */
+    log('senkou_reserved', { order: orderNum, items: JSON.stringify(rows) });
+    return { ok: true, held: true };
+  } catch (e) {
+    log('senkou_reserve_error', { order: orderNum, error: e.message });
+    /* 書けなかったときも通さない（売り越すより止める） */
+    return { ok: false, errors: ['ただいま受付状況を確認できませんでした。お手数ですが少し時間をおいてお試しください。'] };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+/* 決済に進めなかったときに予約を戻す。行は消さず order_number を空にして無効化する
+   （行削除は他の処理と競合しうるため）。 */
+function senkouReleaseHold_(orderNum) {
+  try {
+    var sh = ss().getSheetByName('senkou_holds');
+    if (!sh) return;
+    var d = sh.getDataRange().getValues();
+    var H = d[0] || [];
+    var iNum = H.indexOf('order_number'), iItems = H.indexOf('items_json');
+    for (var r = d.length - 1; r >= 1; r--) {
+      if (String(d[r][iNum] || '').trim() === String(orderNum).trim()) {
+        if (iItems >= 0) sh.getRange(r + 1, iItems + 1).setValue('[]');   /* 数に入らなくする */
+        sh.getRange(r + 1, iNum + 1).setValue('(取消)' + orderNum);
+        log('senkou_hold_released', { order: orderNum });
+        return;
+      }
+    }
+  } catch (e) { log('senkou_hold_release_error', { order: orderNum, error: e.message }); }
 }
 
 /* ページ側が「完売」を出すための残数。?action=senkou_remaining */
@@ -6946,7 +7046,9 @@ function b2Rows_(opts) {
         }
         // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
         const hinmei = its.length
-          ? ((its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
+          /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
+             品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。 */
+          ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
           : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
         // 🔴 お届け先ごとの希望日/時間（destinations[].delivery）を優先。無ければ注文共通(order-level)へフォールバック。
         const _dv = addr.delivery || {};

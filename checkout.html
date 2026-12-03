@@ -1553,6 +1553,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
         （2026-12-03 レビュー指摘。以前は </body> 直前に置いていて効いていなかった） -->
 <script src="public/js/senkou-shipping.js?v=002"></script>
 <script src="public/js/senkou-limits.js?v=001"></script>
+<script src="public/js/senkou-delivery.js?v=001"></script>
 <script>
 /* ============================================================
  * 4購入導線統合 Checkout — Mode 自動判定
@@ -2218,15 +2219,25 @@ var gPreorder = { items: [], date: null, iso: '', label: '' };
    🔴 ご注文期限 2026-12-10 の栓は public/js/sale-close.js 側。
    ============================================================ */
 var SENKOU_PREFIX = '先行｜';
-/* 📅 お届け日の下限。12/20 発送なので着は 12/21（月）以降。
-   senkou.html の date 入力の min / value と同じ日付にそろえること。 */
-var SENKOU_MIN_DATE = '2026-12-21';
+/* 📅 お届け日の下限は「宛先の都道府県」で決まる（2026-12-03 田崎さん確定・案1）。
+   発送は 12/20 以降。西日本22県は翌日着＝12/21（月）、それ以外は翌々日着＝12/22（火）。
+   都道府県が未入力のときは遅い方（12/22）に倒す＝ヤマトが守れない日付を送り状に入れない。
+   県の分け方の正本は gas/Code.gs の WEST_NEXTDAY_PREFS。写しが public/js/senkou-delivery.js。
+   🔴 定数1つで全国を縛らないこと（以前は一律 2026-12-21 で、東日本は守れなかった）。 */
+function senkouMinDateFor(pref) {
+  var D = window.EDA_SENKOU_DELIVERY;
+  return D ? D.minDateFor(pref) : '2026-12-22';   /* 読めないときも遅い方に倒す */
+}
+function senkouMinLabelFor(pref) {
+  var D = window.EDA_SENKOU_DELIVERY;
+  return D ? D.labelOf(D.minDateFor(pref)) : '12月22日（火）';
+}
 /* 🚚 先行販売の送料（2026-12-03 田崎さん確定）
    ・お届け先の都道府県で決まる。表は public/js/senkou-shipping.js が正本（47都道府県）
    ・無料ラインは無し。「¥11,000以上 無料」も freeShip もリピート半額も適用しない
    ・お届け方法（ギフト／定期便に同梱／お届け日を指定）で金額は変わらない。
      ギフト宛の送料0円も適用しない
-   ・お届け先が複数あるときは、いちばん高い地帯の額を1回だけ
+   ・お届け先が複数あるときは、宛先ごとにそれぞれ頂く（合算）
    🔴 GAS 側（gas/Code.gs の senkouShipping_）と必ず同じ表にすること。
       片方だけ直すと画面の金額と請求がズレる。GAS 側の表は手で書かず
       node scripts/senkou-shipping-to-gas.js で作る。 */
@@ -3125,6 +3136,10 @@ function updateDestField(idx, key, value) {
  // 都道府県の変更は送料 (北海道+¥500) に影響するのでサマリー再計算
  if (key === 'pref') {
    renderSummary();
+   /* 🎍 先行販売はお届け日の下限（西日本22県=12/21・それ以外=12/22）も県で変わるので、
+      お届け先カードごと描き直して日付欄の min と注意書きを合わせる。
+      都道府県はプルダウンなので、描き直しても入力中の文字が消えることはない。 */
+   if (senkouInCart()) renderDestinations();
  }
  /* 🎍 先行販売は送料の内訳にお届け先の呼び名を出すので、お名前を直したら出し直す */
  if (key === 'name' && senkouInCart()) {
@@ -3617,7 +3632,7 @@ const DELIV_DEFAULT_TIME = '18:00 - 20:00（推奨）';
 const TIMECODE_TO_TEXT = { '': '', '0812': '午前中（〜12:00）', '1416': '14:00 - 16:00', '1618': '16:00 - 18:00', '1820': '18:00 - 20:00（推奨）', '1921': '19:00 - 21:00' };
 
 function _fmtIso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-function _deliveryBounds() {
+function _deliveryBounds(dest) {
  const now = new Date();
  // 最短日は shop.html の配送カウントダウンバー(shipCountdownInit)と同じルール
  // = 時間帯によらず3日後着。日曜着はスキップして月曜。
@@ -3632,12 +3647,18 @@ function _deliveryBounds() {
  if (gPreorder && gPreorder.date && gPreorder.date.getTime() > minD.getTime()) {
   minD.setTime(gPreorder.date.getTime());
  }
- /* 🎍 先行販売（senkou.html）の品が入っていれば SENKOU_MIN_DATE(2026-12-21) より前は選べない。
-    発送が 12/20 以降＝着は 12/21 以降のため。カレンダーの下限を上げるだけなので、
-    hint の「最短 ◯月◯日〜」も自動的にこの日付になる。
-    🔴 これは画面側の制限。GAS 側に同じ日付の検査は無い（予約注文と同じ状況）。 */
- if (senkouInCart()) {
-  var _sk = SENKOU_MIN_DATE.split('-');
+ /* 🎍 先行販売（senkou.html）の品が入っている宛先は、その宛先の都道府県の
+    最短お届け日より前は選べない（西日本22県=12/21・それ以外=12/22）。
+    発送が 12/20 以降で、西は翌日着・東は翌々日着のため。
+    カレンダーの下限を上げるだけなので、hint の「最短 ◯月◯日〜」も自動でこの日付になる。
+    🔴 これは画面側の制限。GAS 側は shipEtaDayNum_ で同じ県別の床を持つ。 */
+ /* 🎍 先行販売の品が入っている宛先は、その宛先の都道府県の最短お届け日まで床を上げる。
+    dest を渡さない呼び出し（注文全体の既定）では、先行品がカートにあれば
+    いちばん遅い床（都道府県不明＝12/22）を使う＝守れない日付を出さない。 */
+ const _skApplies = dest ? destHasSenkou(dest) : senkouInCart();
+ if (_skApplies) {
+  var _skYmd = senkouMinDateFor(dest ? dest.pref : '');
+  var _sk = _skYmd.split('-');
   var _skD = new Date(Number(_sk[0]), Number(_sk[1]) - 1, Number(_sk[2]));
   if (_skD.getTime() > minD.getTime()) minD.setTime(_skD.getTime());
   /* 床を上げた後にもう一度 日曜着スキップ をかける（上の _lead のときと同じ規則）。
@@ -3660,7 +3681,7 @@ function deliveryFieldHtml(dest, dIdx) {
  const isSelf = !isGift && dIdx === 0;
  const hasSub = !!(subscription && PLANS[subscription.plan]);
  const dv = dest.delivery || (dest.delivery = { mode: '', date: '', time: DELIV_DEFAULT_TIME });
- const b = _deliveryBounds();
+ const b = _deliveryBounds(dest);
  const timeSel = _timeSelectHtml(dIdx, dv.time);
  const pair = (label, hint) => `
   <div class="dest-form-row cols2">
@@ -3674,10 +3695,14 @@ function deliveryFieldHtml(dest, dIdx) {
     いつになるのかを必ず伝える（2026-09-07 田崎さん指示）。 */
  /* 🎍 先行販売は日付を指定しなくても 12/20 以降の発送になる。
     日付未指定のまま進んだ方に、いつになるのかを必ず伝える（予約注文の preNote と同じ形）。 */
- const senkouNote = senkouInCart()
+ /* 🎍 最短のお届けは宛先の都道府県で変わる（西日本22県=12/21・それ以外=12/22）。
+    都道府県が未入力のうちは、遅い方を出しておく。 */
+ const senkouNote = destHasSenkou(dest)
   ? `<div style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `先行販売の商品が含まれています。<br>`
-    + `日付を指定されない場合でも、発送は <strong style="color:#4A360C">12月20日（日）以降</strong> ／ 最短のお届けは <strong style="color:#4A360C">12月21日（月）</strong> となります。`
+    + `日付を指定されない場合でも、発送は <strong style="color:#4A360C">12月20日（日）以降</strong> ／`
+    + `このお届け先への最短のお届けは <strong style="color:#4A360C">${senkouMinLabelFor(dest.pref)}</strong> となります。`
+    + (String(dest.pref || '').trim() ? '' : '<br>都道府県をご入力いただくと確定します。')
     + `</div>`
   : '';
  const preNote = (gPreorder && gPreorder.date)
@@ -3716,7 +3741,8 @@ function deliveryFieldHtml(dest, dIdx) {
 }
 
 /* destination ごとの最終 お届け日/時間 を解決（定期便と一緒=1日固定）
-   🎍 先行販売の宛先で希望日が空のときは SENKOU_MIN_DATE(2026-12-21) を入れて送る。
+   🎍 先行販売の宛先で希望日が空のときは、その宛先の都道府県の最短お届け日
+      （西日本22県=12/21・それ以外=12/22）を入れて送る。
       空のまま送ると GAS の shipEtaDayNum_ が「注文の2〜3日後に発送」と計算して、
       ご注文確認メール・LINE・マイページに誤った発送予定日が出る（2026-12-03 レビュー指摘）。
       画面の入力欄は空のまま（＝お客様には「未指定」）で、送る値だけ床を入れる。 */
@@ -3724,14 +3750,15 @@ function resolveDestDelivery(d, dIdx) {
  const dv = d.delivery || {};
  const _senkouFloor = function (r) {
   if (!destHasSenkou(d)) return r;
-  if (!r.date || r.date < SENKOU_MIN_DATE) r.date = SENKOU_MIN_DATE;
+  var floorYmd = senkouMinDateFor(d.pref);
+  if (!r.date || r.date < floorYmd) r.date = floorYmd;
   return r;
  };
  const hasSub = !!(subscription && PLANS[subscription.plan]);
  const isSelf = d.type !== 'gift' && dIdx === 0;
  if (isSelf && hasSub) {
   const selfHasItems = (d.itemIds || []).length > 0;
-  if (!selfHasItems || dv.mode !== 'separate') return _senkouFloor({ date: _deliveryBounds().first, time: dv.time || '' });
+  if (!selfHasItems || dv.mode !== 'separate') return _senkouFloor({ date: _deliveryBounds(d).first, time: dv.time || '' });
   return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
  }
  return _senkouFloor({ date: dv.date || '', time: dv.time || '' });

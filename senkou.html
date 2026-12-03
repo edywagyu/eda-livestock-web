@@ -423,9 +423,9 @@ body.has-cart{padding-bottom:92px}
         <input type="radio" name="delivery" value="date">
         <span class="dopt-box">
           <span class="dopt-n">お届け日を指定する</span>
-          <span class="dopt-d">12月21日（月）以降でお選びいただけます。</span>
+          <span class="dopt-d">お届け日は12月21日（月）以降（地域により12月22日（火）以降）でお選びいただけます。</span>
           <span class="dopt-date">
-            <input type="date" id="deliveryDate" min="2026-12-21" value="2026-12-21" disabled>
+            <input type="date" id="deliveryDate" min="2026-12-22" value="2026-12-22" disabled>
           </span>
         </span>
       </label>
@@ -494,8 +494,11 @@ body.has-cart{padding-bottom:92px}
      （あちらは秒を補わないので「12/11 00:00」と書いて 12/10 いっぱいで閉じる）。 */
   var ORDER_CLOSE_AT = new Date('2026-12-11T00:00:00+09:00');
   /* お届け日の下限。12/20 発送なので着は 12/21（月）以降。
-     checkout.html の SENKOU_MIN_DATE も同じ日付で床を上げている。 */
-  var DELIV_MIN = '2026-12-21';
+     checkout.html は宛先の都道府県ごとに床を上げる（西日本22県=12/21・それ以外=12/22）。
+     このページには住所の入力が無いので、遅い方（12/22）を既定にしておく。 */
+  /* このページには住所の入力が無いので、全国で守れる遅い方（12/22）を下限にしておく。
+     西日本22県の 12/21 は、ご住所を入れていただく決済ページ側で選べるようにしてある。 */
+  var DELIV_MIN = '2026-12-22';
 
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
@@ -782,7 +785,7 @@ body.has-cart{padding-bottom:92px}
       var d = pickedDate();
       if (m === 'date' && (!d || d < DELIV_MIN)) {
         warn(true);
-        document.getElementById('delivWarn').textContent = 'お届け日は12月21日（月）以降をお選びください。';
+        document.getElementById('delivWarn').textContent = 'お届け日は12月22日（火）以降をお選びください。';
         return;
       }
       stampCart(m, d);

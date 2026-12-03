@@ -1510,7 +1510,8 @@ function renderOrder(order) {
  if (order.items && order.items.length) {
  order.items.forEach(item => {
  html += '<div class="summary-item">' +
- '<span class="summary-item-name">' + escapeHtml(item.title || item.name) + '</span>' +
+ /* 🎍 先行販売は突合キー(title)に '先行｜' が付く。お客様に見せるのは displayTitle。 */
+ '<span class="summary-item-name">' + escapeHtml(item.displayTitle || item.title || item.name) + '</span>' +
  '<span class="summary-item-qty">x' + (item.qty || 1) + '</span>' +
  '<span class="summary-item-price">' + formatYen(item.price * (item.qty || 1)) + '</span>' +
  '</div>';
@@ -1536,7 +1537,8 @@ function renderOrder(order) {
    var _status = String(order.payment_status || '').toLowerCase();
    var _paid = _status === 'paid' || _status === 'shipped' || _status === 'delivered' ||
                (!_bank && _status !== 'awaiting_payment');
-   var _names = (order.items || []).map(function (it) { return it.title || it.name || ''; }).filter(Boolean);
+   /* 🎍 領収書の但書きも displayTitle を優先（内部名 '先行｜…' を出さない） */
+   var _names = (order.items || []).map(function (it) { return it.displayTitle || it.title || it.name || ''; }).filter(Boolean);
    var _label = _names.length > 1 ? (_names[0] + ' ほか') : (_names[0] || 'お品');
    var _to = order.customer_name ||
      ((order.destinations && order.destinations[0] && order.destinations[0].name) || '');

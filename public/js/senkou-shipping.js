@@ -17,7 +17,8 @@
    ・freeShip 商品・リピート送料半額も適用しない
    ・お届け方法（ギフト／年末の定期便に同梱／お届け日を指定）で金額は変わらない。
      ギフト宛の送料0円も適用しない
-   ・お届け先が複数あるときは、その中でいちばん高い地帯の額を1回だけ頂く
+   ・お届け先が複数あるときは、宛先ごとに、その宛先の都道府県ぶんをそれぞれ頂く（合算）。
+     宛先が3つなら3つ分。同じ都道府県の宛先が2つあるときも2回分（宛先の数で数える）
    ============================================================ */
 (function (global) {
   'use strict';
@@ -42,9 +43,9 @@
   var FEE = {};
   ZONES.forEach(function (z) { z.prefs.forEach(function (p) { FEE[p] = z.fee; }); });
 
-  /* 都道府県が分からないときに使う額。
-     フォームの都道府県は必須なので通常ここは通らないが、
-     通ってしまったときに「取りそこねる」より「いちばん高い地帯で見る」側に倒す。 */
+  /* 都道府県が分からないときに使う額（GAS 側の保険用）。
+     フォームの都道府県は必須なので通常は通らない。画面側は金額を出さず
+     「ご住所の入力後に表示」とし、注文ボタンも押せないようにしてある。 */
   var MAX_FEE = ZONES.reduce(function (m, z) { return Math.max(m, z.fee); }, 0);
 
   function normalize(pref) { return String(pref || '').trim(); }
@@ -55,17 +56,6 @@
     return (p && Object.prototype.hasOwnProperty.call(FEE, p)) ? FEE[p] : null;
   }
 
-  /* 複数のお届け先ぶん。いちばん高い地帯の額を1回だけ返す。
-     1件も分からなければ null（画面は「ご住所の入力後に表示」にする）。 */
-  function feeForPrefs(prefs) {
-    var best = null;
-    (prefs || []).forEach(function (p) {
-      var f = feeFor(p);
-      if (f !== null && (best === null || f > best)) best = f;
-    });
-    return best;
-  }
-
   function zoneOf(pref) {
     var p = normalize(pref), hit = null;
     ZONES.forEach(function (z) { if (z.prefs.indexOf(p) >= 0) hit = z; });
@@ -74,6 +64,6 @@
 
   global.EDA_SENKOU_SHIPPING = {
     ZONES: ZONES, FEE: FEE, MAX_FEE: MAX_FEE,
-    feeFor: feeFor, feeForPrefs: feeForPrefs, zoneOf: zoneOf
+    feeFor: feeFor, zoneOf: zoneOf
   };
 })(typeof window !== 'undefined' ? window : this);
