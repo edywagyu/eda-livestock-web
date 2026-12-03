@@ -2223,22 +2223,41 @@ var SENKOU_MIN_DATE = '2026-12-21';
    🔴 GAS 側（gas/Code.gs の senkouShipping_）と必ず同じ表にすること。
       片方だけ直すと画面の金額と請求がズレる。GAS 側の表は手で書かず
       node scripts/senkou-shipping-to-gas.js で作る。 */
-/* 商品が割り当たっているお届け先の都道府県（発送しない宛先は数えない） */
-function senkouPrefs() {
- var out = [];
- (destinations || []).forEach(function (d) {
-  if (d && ((d.itemIds || []).length > 0) && d.pref) out.push(String(d.pref).trim());
+/* その宛先に先行販売の品が入っているか */
+function destHasSenkou(d) {
+ return ((d && d.itemIds) || []).some(function (i) {
+  var it = cartItems[i];
+  return it && String(it.title || '').indexOf(SENKOU_PREFIX) === 0;
+ });
+}
+/* 宛先の呼び名（画面の内訳に出す） */
+function destShipLabel(d, idx) {
+ if (!d) return 'お届け先';
+ if (d.type !== 'gift') return 'ご自宅';
+ var g = (destinations || []).filter(function (x) { return x.type === 'gift'; });
+ var num = g.indexOf(d) + 1;
+ return (String(d.name || '').trim()) ? (d.name + ' 様') : ('お届け先 #' + (num > 0 ? num : idx));
+}
+/* 🎍 先行販売の送料の内訳。
+   🔴 宛先ごとに、その宛先の都道府県の送料を「それぞれ」頂く（合算・2026-12-03 田崎さん確定）。
+      宛先が3つなら3つ分。同じ都道府県が2つでも2回分。宛先の数で数える。
+   ・金額を決めるのは「その宛先」の都道府県。ご依頼主の住所ではない
+   ・都道府県がまだ入っていない宛先は fee=null（画面は「ご住所の入力後に表示」・合計に入れない）
+   ・selfCharged … 自宅(非ギフト)の宛先が先行の対象になった＝通常の自宅送料は取らない目印 */
+function senkouShipBreakdown() {
+ var out = { rows: [], total: 0, unresolved: false, selfCharged: false };
+ if (!senkouInCart()) return out;
+ var S = window.EDA_SENKOU_SHIPPING;
+ if (!S) { out.unresolved = true; return out; }
+ (destinations || []).forEach(function (d, i) {
+  if (!d || !destHasSenkou(d)) return;
+  var fee = S.feeFor(d.pref);
+  if (fee === null) out.unresolved = true; else out.total += fee;
+  if (d.type !== 'gift') out.selfCharged = true;
+  out.rows.push({ idx: i, label: destShipLabel(d, i), pref: String(d.pref || '').trim(),
+                  zone: S.zoneOf(d.pref), fee: fee });
  });
  return out;
-}
-/* この注文の先行販売ぶんの送料。都道府県がまだ分からなければ null
-   （画面は「ご住所の入力後に表示」にする） */
-function senkouShipFee() {
- if (!senkouInCart()) return null;
- var S = window.EDA_SENKOU_SHIPPING;
- if (!S) return null;
- var f = S.feeForPrefs(senkouPrefs());
- return (f === null) ? null : f;
 }
 function senkouInCart() {
  return (cartItems || []).some(function (it) {
@@ -3095,6 +3114,10 @@ function updateDestField(idx, key, value) {
  if (key === 'pref') {
    renderSummary();
  }
+ /* 🎍 先行販売は送料の内訳にお届け先の呼び名を出すので、お名前を直したら出し直す */
+ if (key === 'name' && senkouInCart()) {
+   renderSummary();
+ }
  // 🚚 自宅(自分用)のメールが確定したら、リピート送料半額の対象か GAS に聞く
  if (key === 'email' && idx === 0) {
    scheduleRepeatShipCheck();
@@ -3401,24 +3424,31 @@ function renderSummary() {
  /* 🚚 freeShip 商品（はじめてセット等）が1点でもあれば自宅送料は 0 円。GAS 側と同じ規則。 */
  const _freeShipItem = cartItems.some(function (it) { return !!gFreeShipTitles[(it && it.title) || '']; });
  /* 🎍 先行販売（senkou.html）はお届け先の都道府県で送料が決まる（2026-12-03 田崎さん確定）。
-    ギフトでも定期便同梱でも日付指定でも同じ表を使い、無料ラインも freeShip も
-    リピート半額も適用しない。🔴 GAS の senkouShipping_ と必ず同じ表にすること。
-    _senkouMode … 先行品が入っている（送料の決め方がこの表に変わる）
-    _senkouShip … 実額。都道府県がまだ入力されていなければ null。 */
+    🔴 宛先ごとに、その宛先の都道府県ぶんを「それぞれ」頂く（合算）。
+    無料ラインも freeShip もリピート半額もギフトの0円も適用しない。
+    🔴 GAS の senkouShipping_ と必ず同じ規則・同じ表にすること。
+    _senkouMode … 先行品が入っている
+    _senkouBd   … 宛先ごとの内訳 {rows,total,unresolved,selfCharged} */
  const _senkouMode = senkouInCart();
- const _senkouShip = _senkouMode ? senkouShipFee() : null;
+ const _senkouBd = senkouShipBreakdown();
  /* 🎍 ギフト仕様パネルの「送料込み」は通常のギフト（送料0円）の話。
     先行販売は一律 ¥800 を頂くので、入っているときだけ言い方を変える。 */
  const _gsShip = document.getElementById('giftSpecShip');
  if (_gsShip) {
   _gsShip.textContent = !_senkouMode ? '✅ 送料込み・税込価格'
-   : (_senkouShip === null
+   : (_senkouBd.unresolved || !_senkouBd.rows.length
       ? '✅ 税込価格（送料はお届け先の都道府県により異なります）'
-      : '✅ 税込価格（送料 ¥' + _senkouShip.toLocaleString() + '）');
+      : '✅ 税込価格（送料 ¥' + _senkouBd.total.toLocaleString() + '）'
+        + (_senkouBd.rows.length > 1 ? '／お届け先' + _senkouBd.rows.length + '件ぶん' : ''));
  }
- const shipping = _senkouMode
-  ? (_senkouShip === null ? 0 : _senkouShip)   /* 都道府県が未入力のうちは合計に入れない（下に案内を出す） */
-  : ((subscription || _selfSubtotal === 0 || _freeShipItem) ? 0 : (_selfSubtotal >= 11000 ? 0 : (_shipHalfApplied ? _shipRepeatAmount : _shipBase)));
+ /* 通常品ぶんの自宅送料。従来どおりの計算。
+    🔴 ただし自宅の宛先が先行の対象になっているときは取らない（その宛先はもう先行の表で1回頂いている）。
+    先行品がギフト宛にしか無い注文では、自宅の通常品に従来の送料がそのままかかる。 */
+ const _normalShipping = (_senkouBd.selfCharged || subscription || _selfSubtotal === 0 || _freeShipItem)
+  ? 0
+  : (_selfSubtotal >= 11000 ? 0 : (_shipHalfApplied ? _shipRepeatAmount : _shipBase));
+ /* 都道府県が未入力の宛先は合計に入れない（内訳に「ご住所の入力後に表示」と出す） */
+ const shipping = _senkouMode ? (_senkouBd.total + _normalShipping) : _normalShipping;
  /* 🍚 お米の常温便。カートに1点でもお米があれば必ず ¥1,100。
     ¥11,000以上の無料・freeShip 商品・リピート半額、どれも効かせない。
     定期便(プランに送料込)のときだけ取らない。 */
@@ -3456,18 +3486,38 @@ function renderSummary() {
     お米だけの注文で「配送料 (自宅) 無料」と「配送料 (お米・常温便) ¥1,100」が
     並ぶと、無料と書いてあるのに¥1,100を請求する画面になる（2026-10-26 実測）。 */
  if (_senkouMode) {
- /* 🎍 先行販売は宛先の別（自宅／ギフト）で分けず、お届け先の都道府県で1行。
-    まだご住所が入っていないときは金額を出さず、入れれば出ることを伝える。 */
- const _zone = (window.EDA_SENKOU_SHIPPING && _senkouShip !== null)
-  ? (window.EDA_SENKOU_SHIPPING.zoneOf(senkouPrefs().filter(function (p) {
-      return window.EDA_SENKOU_SHIPPING.feeFor(p) === _senkouShip; })[0]) || null)
-  : null;
- rowsHtml += `
+ /* 🎍 先行販売は「宛先ごと」に送料を頂く。どの宛先にいくらかかっているかが分かるよう、
+    宛先が複数のときは1行ずつ出して、最後に送料計を出す。
+    まだご住所が入っていない宛先は金額を出さず、入れれば出ることを伝える。 */
+ const _multi = (_senkouBd.rows.length + ((_normalShipping > 0 || (!_senkouBd.selfCharged && _selfSubtotal > 0)) ? 1 : 0)) > 1;
+ _senkouBd.rows.forEach(function (r) {
+  /* 「北海道・北海道」のように都道府県名と地帯名が同じときは1つにする */
+  const _where = r.zone ? (r.zone.label === r.pref ? r.pref : `${r.pref}・${r.zone.label}`) : 'お届け先により変動';
+  rowsHtml += `
  <div class="summary-row shipping">
- <span>配送料${_zone ? ` (${_zone.label})` : ' (お届け先により変動)'}<small style="font-size: 12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span>
- <strong>${_senkouShip === null ? '<span style="font-size:12px;font-weight:600;color:var(--color-ink-muted)">ご住所の入力後に表示</span>' : '¥' + shipping.toLocaleString()}</strong>
+ <span>配送料 (${_where})${_multi ? `<small style="font-size:12px;color:var(--color-ink-muted);margin-left:6px;">／ ${r.label}</small>` : ''}<small style="font-size: 12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span>
+ <strong>${r.fee === null ? '<span style="font-size:12px;font-weight:600;color:var(--color-ink-muted)">ご住所の入力後に表示</span>' : '¥' + r.fee.toLocaleString()}</strong>
  </div>
  `;
+ });
+ /* 先行品がギフト宛にしか無く、自宅には通常商品だけ——という注文。
+    自宅ぶんは従来どおりの送料がかかるので、別の行で出す（二重には取らない）。 */
+ if (!_senkouBd.selfCharged && _selfSubtotal > 0) {
+  rowsHtml += `
+ <div class="summary-row shipping">
+ <span>配送料 (自宅・通常商品)<small style="font-size: 12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span>
+ <strong>${_normalShipping === 0 ? '無料' : '¥' + _normalShipping.toLocaleString()}</strong>
+ </div>
+ `;
+ }
+ if (_multi) {
+  rowsHtml += `
+ <div class="summary-row shipping">
+ <span>送料計${_senkouBd.unresolved ? '<small style="font-size:12px;color:var(--color-ink-muted);margin-left:4px;">（住所未入力の宛先を除く）</small>' : ''}</span>
+ <strong>¥${shipping.toLocaleString()}</strong>
+ </div>
+ `;
+ }
  } else if (_selfSubtotal > 0 || !_hasRice) {
  rowsHtml += `
  <div class="summary-row shipping">

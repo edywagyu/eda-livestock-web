@@ -549,15 +549,19 @@ function createCheckout(body) {
   const _freeShipItem = hasFreeShipItem_(items);
   /* 🧾 請求リンク(invoice.html): 送料はスタッフが1件ずつ決める（込み=0 / 実額を指定）。
      mode==='invoice' のときだけ invoice_shipping をそのまま使う＝通常の注文の自動計算には触らない。 */
-  /* 🎍 先行販売(senkou.html)はお届け先の都道府県で送料が決まる（2026-12-03 田崎さん確定）。
-     ・無料ラインなし（¥11,000以上でも頂く）。freeShip もリピート半額も適用しない
-     ・お届け方法（ギフト／定期便に同梱／お届け日を指定）で金額は変わらない。ギフトの0円も適用しない
-     ・お届け先が複数あるときは、いちばん高い地帯の額を1回だけ
-     🔴 表は public/js/senkou-shipping.js が正本。checkout.html の画面表示と必ず同額にすること。 */
+  /* 🎍 先行販売(senkou.html)は、お届け先の都道府県ごとに送料が決まる（2026-12-03 田崎さん確定）。
+     ・宛先ごとに、その宛先の都道府県ぶんを「それぞれ」頂く（合算）。宛先が3つなら3つ分。
+       同じ都道府県が2つでも2回分（宛先の数で数える）
+     ・無料ラインなし。freeShip もリピート半額もギフトの0円も適用しない
+     ・自宅(非ギフト)の宛先が先行の対象なら、その宛先の通常送料は取らない（二重取りの防止）。
+       先行がギフト宛にしか無ければ、自宅の通常商品には従来どおりの送料がかかる
+     🔴 表と規則は public/js/senkou-shipping.js（checkout.html の画面表示）と必ずそろえること。 */
   const _senkouShip = senkouShipping_(items, body);
+  const _normalShip = (_senkouShip && _senkouShip.selfCharged)
+    ? 0
+    : ((_selfSubtotal > 0 && !_freeShipItem) ? calcShipping(_selfSubtotal, body.customer && body.customer.pref, _halfShip) : 0);
   const shipping = invoiceShippingOverride_(body,
-    (_senkouShip !== null) ? _senkouShip
-      : ((_selfSubtotal > 0 && !_freeShipItem) ? calcShipping(_selfSubtotal, body.customer && body.customer.pref, _halfShip) : 0));
+    (_senkouShip ? _senkouShip.total : 0) + _normalShip);
   if (shipping > 0) {
     lineItems.push({
       price_data: {
@@ -747,15 +751,19 @@ function createBankOrder(body) {
   const _freeShipItem = hasFreeShipItem_(items);
   /* 🧾 請求リンク(invoice.html): 送料はスタッフが1件ずつ決める（込み=0 / 実額を指定）。
      mode==='invoice' のときだけ invoice_shipping をそのまま使う＝通常の注文の自動計算には触らない。 */
-  /* 🎍 先行販売(senkou.html)はお届け先の都道府県で送料が決まる（2026-12-03 田崎さん確定）。
-     ・無料ラインなし（¥11,000以上でも頂く）。freeShip もリピート半額も適用しない
-     ・お届け方法（ギフト／定期便に同梱／お届け日を指定）で金額は変わらない。ギフトの0円も適用しない
-     ・お届け先が複数あるときは、いちばん高い地帯の額を1回だけ
-     🔴 表は public/js/senkou-shipping.js が正本。checkout.html の画面表示と必ず同額にすること。 */
+  /* 🎍 先行販売(senkou.html)は、お届け先の都道府県ごとに送料が決まる（2026-12-03 田崎さん確定）。
+     ・宛先ごとに、その宛先の都道府県ぶんを「それぞれ」頂く（合算）。宛先が3つなら3つ分。
+       同じ都道府県が2つでも2回分（宛先の数で数える）
+     ・無料ラインなし。freeShip もリピート半額もギフトの0円も適用しない
+     ・自宅(非ギフト)の宛先が先行の対象なら、その宛先の通常送料は取らない（二重取りの防止）。
+       先行がギフト宛にしか無ければ、自宅の通常商品には従来どおりの送料がかかる
+     🔴 表と規則は public/js/senkou-shipping.js（checkout.html の画面表示）と必ずそろえること。 */
   const _senkouShip = senkouShipping_(items, body);
+  const _normalShip = (_senkouShip && _senkouShip.selfCharged)
+    ? 0
+    : ((_selfSubtotal > 0 && !_freeShipItem) ? calcShipping(_selfSubtotal, body.customer && body.customer.pref, _halfShip) : 0);
   const shipping = invoiceShippingOverride_(body,
-    (_senkouShip !== null) ? _senkouShip
-      : ((_selfSubtotal > 0 && !_freeShipItem) ? calcShipping(_selfSubtotal, body.customer && body.customer.pref, _halfShip) : 0));
+    (_senkouShip ? _senkouShip.total : 0) + _normalShip);
 
   // 振込金額: クライアント計算済みの最終合計（クーポン適用後）を信頼。
   //   入金は Tom が実額照合（アナログ）するため、画面表示との一致を優先。無ければ subtotal+shipping。
@@ -4169,16 +4177,17 @@ function hasFreeShipItem_(items) {
 
 /* 🎍 定期便ご利用者向け 先行販売（senkou.html・非公開ページ）の送料
    （2026-12-03 田崎さん確定）
-   ・商品名が '先行｜' で始まる品が1点でもあれば、その注文の送料はこの表で決まる
+   ・商品名が '先行｜' で始まる品が入っている「宛先ごと」に、その宛先の都道府県の送料を頂く。
+     宛先が3つなら3つ分。同じ都道府県が2つでも2回分（宛先の数で数える）
+   ・金額を決めるのは「その宛先」の都道府県。ご依頼主の住所ではない
    ・無料ラインは無し。「¥11,000以上で送料無料」「freeShip 商品」「リピート送料半額」は
-     どれも適用しない
-   ・お届け方法（ギフト／年末の定期便に同梱／お届け日を指定）で金額は変わらない。
-     ギフト宛の送料0円も適用しない
-   ・お届け先が複数あるときは、いちばん高い地帯の額を1回だけ頂く
+     どれも適用しない。ギフト宛の送料0円も適用しない
    ・先行品が1点も無ければ null を返す＝通常の注文の挙動は一切変わらない
-   🔴 同じ表が checkout.html（public/js/senkou-shipping.js）にもある。表示と請求の二重実装なので、
-      片方だけ直すと画面の金額と請求がズレる。表を書き写さず、必ず
-      node scripts/senkou-shipping-to-gas.js で作り直すこと。 */
+   ・selfCharged … 自宅(非ギフト)の宛先が対象になった目印。呼び出し側はそのとき
+     通常の自宅送料(calcShipping)を足さない（二重取りの防止）
+   🔴 同じ表・同じ規則が checkout.html（public/js/senkou-shipping.js）にもある。
+      表示と請求の二重実装なので、片方だけ直すと画面の金額と請求がズレる。
+      表は書き写さず、必ず node scripts/senkou-shipping-to-gas.js で作り直すこと。 */
 var SENKOU_PREFIX_ = '先行｜';
 /* 🚚 先行販売(senkou.html)の送料表 — 都道府県ごと（2026-12-03 田崎さん確定）
    🔴 この表は手で書かない。正本は public/js/senkou-shipping.js で、
@@ -4241,41 +4250,48 @@ var SENKOU_SHIP_FEE_BY_PREF_ = {
 };
 var SENKOU_SHIP_MAX_FEE_ = 2900;
 
+function senkouIsItem_(it) {
+  return String((it && it.title) || '').indexOf(SENKOU_PREFIX_) === 0;
+}
+
 function senkouHasItem_(items) {
-  return (items || []).some(function (it) {
-    return String((it && it.title) || '').indexOf(SENKOU_PREFIX_) === 0;
-  });
+  return (items || []).some(senkouIsItem_);
 }
 
-/* 送料を決める都道府県を集める。商品が割り当たっているお届け先だけを見る。
-   （ご依頼主の住所しか無い宛先は発送しないので数えない） */
-function senkouPrefs_(body) {
-  var out = [];
-  ((body && body.destinations) || []).forEach(function (d) {
-    if (!d) return;
-    if (((d.items || []).length) > 0 && d.pref) out.push(String(d.pref).trim());
-  });
-  if (!out.length && body && body.customer && body.customer.pref) {
-    out.push(String(body.customer.pref).trim());   /* 旧いクライアント向けの保険 */
-  }
-  return out;
-}
-
+/* 宛先ごとの送料。先行品が入っている宛先だけを数える。
+   戻り: { total, rows:[{pref,fee,gift}], selfCharged, unresolved } / 先行品が無ければ null */
 function senkouShipping_(items, body) {
   try {
     if (!senkouHasItem_(items)) return null;
-    var best = null;
-    senkouPrefs_(body).forEach(function (p) {
-      var f = SENKOU_SHIP_FEE_BY_PREF_[p];
-      if (typeof f === 'number' && (best === null || f > best)) best = f;
+    var out = { total: 0, rows: [], selfCharged: false, unresolved: false };
+    var dests = (body && body.destinations) || [];
+    dests.forEach(function (d) {
+      if (!d) return;
+      if (!((d.items || []).some(senkouIsItem_))) return;       /* その宛先に先行品が無い */
+      var pref = String(d.pref || '').trim();
+      var fee = SENKOU_SHIP_FEE_BY_PREF_[pref];
+      if (typeof fee !== 'number') {
+        /* 都道府県が取れないときは、取りそこねるより高い側に倒す。
+           フォームの都道府県は必須なので通常ここは通らない。 */
+        log('senkou_shipping_pref_missing', { pref: pref });
+        fee = SENKOU_SHIP_MAX_FEE_;
+        out.unresolved = true;
+      }
+      out.total += fee;
+      out.rows.push({ pref: pref, fee: fee, gift: d.type === 'gift' });
+      if (d.type !== 'gift') out.selfCharged = true;
     });
-    /* 都道府県が1つも取れないときは、取りそこねるより高い側に倒す。
-       フォームの都道府県は必須なので通常ここは通らない。 */
-    if (best === null) {
-      log('senkou_shipping_pref_missing', { prefs: JSON.stringify(senkouPrefs_(body)) });
-      best = SENKOU_SHIP_MAX_FEE_;
+    /* 宛先の情報が無い古いクライアント向けの保険。1件ぶんだけ頂く。 */
+    if (!out.rows.length) {
+      var cp = String((body && body.customer && body.customer.pref) || '').trim();
+      var cf = SENKOU_SHIP_FEE_BY_PREF_[cp];
+      if (typeof cf !== 'number') { cf = SENKOU_SHIP_MAX_FEE_; out.unresolved = true; }
+      out.total = cf;
+      out.rows.push({ pref: cp, fee: cf, gift: false });
+      out.selfCharged = true;
+      log('senkou_shipping_no_dest_items', { pref: cp });
     }
-    return best;
+    return out;
   } catch (e) {
     log('senkou_shipping_warn', { error: e.message });
     return null;                /* 判定できないときは通常の計算に任せる */
