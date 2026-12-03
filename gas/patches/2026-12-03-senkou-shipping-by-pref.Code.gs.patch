@@ -209,7 +209,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    /* 🧾 請求リンクの控えに結果を書き戻す */
    markInvoiceLink_(meta.invoice_link_id, meta.invoice_no,
      (String(session.payment_status || '').toLowerCase() === 'paid' ? '支払済み（カード）' : '申込あり（' + (session.payment_status || '確認中') + '）'),
-@@ -4153,6 +4260,570 @@
+@@ -4153,6 +4260,571 @@
    }
  }
  
@@ -322,7 +322,8 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +  '先行｜江田和牛タン': 6,
 +  '先行｜江田和牛サガリ': 5,
 +  '先行｜江田和牛テール': 2,
-+  '先行｜江田和牛ツラミ': 4
++  '先行｜江田和牛ツラミ': 4,
++  '先行｜YAIBA JAPANESE EXPERIENCE SAUCE': 20
 +};
 +
 +function senkouIsItem_(it) {
@@ -780,7 +781,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  function calcShipping(subtotal, pref, halfOff) {
    if (subtotal >= 11000) return 0; // ¥11,000以上 送料無料
    // 北海道/沖縄は追加料金
-@@ -4227,7 +4898,7 @@
+@@ -4227,7 +4899,7 @@
        let idx = hdr.indexOf('items_json');
        if (idx === -1) { sh.getRange(1, hdr.length + 1).setValue('items_json'); idx = hdr.length; }
        sh.getRange(sh.getLastRow(), idx + 1).setValue(JSON.stringify(items.map(function (it) {
@@ -789,7 +790,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
        })));
      } catch (e) { log('pending_items_write_error', { order: orderNum, error: e.message }); }
    }
-@@ -4555,13 +5226,22 @@
+@@ -4555,13 +5227,22 @@
    if (!items.length) return '';
    var lines = items.map(function (it) {
      var v = String(it.variant || '');
@@ -813,7 +814,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
      return body;
    });
    return asHtml ? lines.join('<br>') : lines.map(function (l) { return '・' + l; }).join('\n');
-@@ -6541,8 +7221,38 @@
+@@ -6541,8 +7222,38 @@
    const SUB_CUTOFF = _ymdDayNum(_billY + '-' + _pad2(_billM + 1) + '-20');        // この日以降の課金分が次回発送対象
    let _arrY = _billY, _arrM = _billM + 1;                                          // 着日=翌月1日
    if (_arrM > 11) { _arrM = 0; _arrY += 1; }
@@ -853,7 +854,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    let excluded = 0;
    data.slice(1).forEach(row => {
      const ps = String(get(row, 'payment_status') || '').toLowerCase();
-@@ -6591,11 +7301,40 @@
+@@ -6591,11 +7302,40 @@
      const dest = get(row, 'destinations_json');
      try {
        const d = JSON.parse(dest);
@@ -895,7 +896,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
          // 🔴 定期便タブ: 直近の20日引き落とし分だけ＝次回発送する方々。前回までの回は出さない。
          if (kind === 'sub' && (placedNum == null || !isFinite(placedNum) || placedNum < SUB_CUTOFF)) return;
          // 🔴 今日出す分だけ: 着日T − 輸送日数(西1/東2) − 余裕(希望日1/最短0) = 発送期限。今日より先の宛先は出さない。
-@@ -6609,13 +7348,31 @@
+@@ -6609,13 +7349,31 @@
          }
          // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
          const hinmei = its.length
@@ -930,7 +931,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
                    : (_dv.time ? timeCode(_dv.time) : orderTCode);
          pushRow(addr.tel || addr.phone || get(row, 'customer_phone') || '', addr.zip || '', (addr.pref || '') + (addr.address || ''), addr.name || name, hinmei, _dd, _tc);
        });
-@@ -6623,7 +7380,7 @@
+@@ -6623,7 +7381,7 @@
        pushRow('', '', '', name, '', orderDDate, orderTCode);
      }
    });
@@ -939,7 +940,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  }
  
  /* スタッフがB2クラウドへ取り込むCSV(?action=b2_csv)。取込パターン=「基本レイアウト(csv)」・取込み開始行=2。 */
-@@ -6673,15 +7430,58 @@
+@@ -6673,15 +7431,58 @@
        ['① 「発送リスト」タブを開く → ファイル → ダウンロード → カンマ区切り形式(.csv)'],
        ['② ヤマトB2クラウド → 外部データから発行 → 取込パターン「基本レイアウト(csv,xls,xlsx)」/ 取込み開始行=2 → 取込み開始'],
        ['③ 「修正必要 0件」を確認 → 印刷内容の確認へ → 発行（ラベル印刷）'],

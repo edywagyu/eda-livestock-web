@@ -2736,6 +2736,11 @@ function init() {
  renderOrderList();
  renderDestinations();
  renderSummary();
+ /* 🧴 刃ソースの重複を外したご案内は renderStockAlert() が出す。
+    🔴 そこを checkCartStock() 任せにすると、eda-bundle.js(EDA_API) が
+       5秒以内に読めなかったときに一度も呼ばれず、アドオンが無言で外れたままになる。
+       ここで必ず1回呼ぶ（中身が無ければ空を描くだけなので、通常時に害はない）。 */
+ renderStockAlert();
  lockPaymentMethodForSubscription();
  updatePaymentUI();
  checkCartStock();   // カートの中身が今も買えるか、開いた時点で確かめる

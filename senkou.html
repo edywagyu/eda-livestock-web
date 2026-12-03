@@ -578,9 +578,13 @@ body.has-cart{padding-bottom:92px}
   /* ============================================================
      定期便ご利用者向け 先行販売（非公開・URL案内のみ）
      ------------------------------------------------------------
-     🔴 name は決済と在庫減算の突合キー。ここの13品は products シートに
+     🔴 name は決済と在庫減算の突合キー。ここの14品は products シートに
         「登録しない」ため、decrementStockAfterOrder は name が一致せず
         素通りする ＝ 既存商品の在庫も価格も一切動かさない。
+        🧴 14品目の刃ソースだけは本番DB(P091)に実在する商品だが、ここの name は
+           '先行｜YAIBA JAPANESE EXPERIENCE SAUCE' で P091 の name とは別物なので、
+           同じく素通りする＝P091 の在庫(stock)は減らない。受注の歯止めは
+           senkou-limits.js / GAS の SENKOU_LIMIT_BY_TITLE_（上限20）だけ。
         お歳暮(P051〜P057)とまったく同じ建て方。
         ＝ 希少部位5品の特別価格が products に恒久的な価格として残らない。
      🔴 そのぶん validateStockBeforeCheckout も効かない（未登録品は
