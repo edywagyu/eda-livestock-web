@@ -3,7 +3,7 @@
    - Strategy: network-first for HTML/JS/CSS, cache-first for images & fonts
    - Version bump invalidates old cache
    ============================================================ */
-const CACHE_VERSION = 'eda-v2026-12-03-498-senkou-deadline-spec';
+const CACHE_VERSION = 'eda-v2026-12-03-499-senkou-rawham-40g';
 const CORE_ASSETS = [
   './',
   'index.html',
