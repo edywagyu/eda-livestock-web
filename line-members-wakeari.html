@@ -227,8 +227,8 @@ body{
    縮めないと商品名・バリアント行・数量行がカードからはみ出す。 */
 /* 🔴 カードの高さと、カード内の各行の位置を全部そろえる（2026-11-15 田崎さん指示）。
    ① 横に並ぶカードで「価格」「数量」「カートに追加」のY座標をそろえる
-   ② そのために、カードごとに有無が変わる行（会員限定タグ／内容量／お得案内／
-      詳細リンク／締切・完売の行）を、無いときも同じ高さの空き枠として必ず出す
+   ② そのために、カードごとに有無が変わる行（会員限定タグ／内容量／状態の注記／
+      お得案内／詳細リンク／締切・完売の行）を、無いときも同じ高さの空き枠として必ず出す
       ＝ cardHtml 側で .card-ph（visibility:hidden）を描く
    ③ 商品名が1行か2行かの差は subgrid でそろえる。subgrid が使えるブラウザでは
       カード自身が #cards の行トラックに乗るので、全カードの同じ行が同じ高さになる
@@ -243,14 +243,15 @@ body{
 /* 空き枠。場所だけ取って中身は見せない（読み上げにも乗らない）。 */
 #cards .card-ph{visibility:hidden;}
 @supports (grid-template-rows: subgrid){
-  /* 1(写真) + 10(本文の行) = 11 行を #cards の行トラックに直接乗せる。
-     本文の行＝タグ／商品名／内容量／お得案内／詳細リンク／価格／
+  /* 1(写真) + 11(本文の行) = 12 行を #cards の行トラックに直接乗せる。
+     本文の行＝タグ／商品名／内容量／状態の注記／お得案内／詳細リンク／価格／
      「通常品と比べて」／締切・完売／数量／カートボタン。
+     （2026-12-03 に「状態の注記」= .card-desc を1行足したので 11→12 / 10→11）
      行の高さが全カードで共有されるので、商品名が2行の品に合わせて1行の品にも
      同じ高さが入り、価格・数量・ボタンのY座標が必ずそろう。 */
   #cards{grid-auto-rows:auto;row-gap:0;}
-  #cards .card{display:grid;grid-template-rows:subgrid;grid-row:span 11;row-gap:0;height:auto;margin-bottom:14px;}
-  #cards .card-body{display:grid;grid-template-rows:subgrid;grid-row:span 10;row-gap:0;}
+  #cards .card{display:grid;grid-template-rows:subgrid;grid-row:span 12;row-gap:0;height:auto;margin-bottom:14px;}
+  #cards .card-body{display:grid;grid-template-rows:subgrid;grid-row:span 11;row-gap:0;}
   #cards .card h3{min-height:0;}
   #cards .btn-add{margin-top:0;align-self:end;}
 }
@@ -807,6 +808,46 @@ body{
       /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P087)に置く。
          カードには出さない（2026-09-02 ryotaro指示）。 */
       desc: ''
+    },
+    /* ===== 訳あり霜降り焼肉（P096）2026-12-03 田崎さん価格決裁 ¥1,800 =====
+       🔴 name は products シート(本番DB)と1文字も変えない。GAS の在庫減算
+          (decrementStockAfterOrder) と決済前チェック(validateStockBeforeCheckout)が
+          商品名の完全一致でしか動かない。
+          🔴 本番 products シートには、まだこの行を登録していない（承認後に追記）。
+             未登録だと在庫チェックが fail-open で売り越す。
+       🔴 在庫 7袋（2026-12-03 田崎さん決裁「7パック、訳あり品」）。
+          ここの数字は取得失敗時の控えで、画面は public_catalog のライブ値で上書きされる。
+          本番 products シートに P096 の行を追記するまでライブ値は来ない
+          （＝承認前はカードが控えの7で描かれるが、カートに入れられるのは
+            stockConfirmed が立ってからなので売れはしない）。
+       🔴 期間限定ではない＝ startAt / endAt / prestartHidden は付けない。
+          在庫が入った時点から売れる通常の訳あり単品（P079〜P087 と同じ扱い）。
+       🔴 listPrice は入れない。取り消し線・「◯パーセントOFF」は一切出さない。
+          価格比較は compareTo: 'P062' が通常品のライブ値から1行だけ出す。
+       🔴 「残り◯個」「◯個限定」は出さない（2026-08-31 / 2026-10-11 田崎さん決裁）。
+          showLeft は付けない。limitedTotal: 0 のまま。
+       🔴 まとめ買いの設定は無い＝「◯つ以上買うとさらにお得」は出ない。 */
+    {
+      /* 通常品と比べていくら安いかを出す。相手は productId で指すだけで、
+         金額・差額は products のライブ値から毎回計算する（手書きの数字は置かない）。
+         相手が在庫0・非公開・内容量ちがいのときは比較ごと出ない。 */
+      compareTo: 'P062',
+      productId: 'P096', variantId: 'WAKEARI-SHIMOFURI-YAKINIKU',
+      detailId: 'P096',
+      name: '訳あり霜降り焼肉',
+      variant: '1袋 200g',
+      price: 1800, listPrice: 0, stock: 7, limitedTotal: 0,
+      img: 'public/images/products/drive/shimofuri-yakiniku.jpg',
+      /* 🔴 この1本だけ desc を入れる（2026-12-03 レビュー指摘）。
+         1枚目は通常品のきれいな写真なので、desc が空だと一覧カードには
+         「通常品の写真＋¥1,800」しか出ず、色変わりの打消しが商品詳細ページまで
+         進んだ人にしか届かない（打消し表示の近接性を欠く）。
+         既存9本(P079〜P087)の desc: '' は触っていない——あちらは色変わりが
+         通常程度で、この品だけ程度が大きいため。
+         ⚠️ 1枚目を fusoroi-sample.jpg に差し替える案は採らない。実物の撮影が
+            上がったら1枚目を差し替える方針なので、そのとき二重手間になる。 */
+      showDesc: true,
+      desc: '色の変わりが大きい品です。写真より強く出ています。'
     }
   ];
 
@@ -997,6 +1038,14 @@ body{
     var baseNote = it.baseNote
       ? '<p class="card-variant">' + it.baseNote + '</p>'
       : '<p class="card-variant card-ph">&nbsp;</p>';
+    /* 短い状態の注記。出すのは showDesc を立てた品だけ（2026-12-03）。
+       🔴 it.desc の有無で出し分けてはいけない。P076「訳あり切り落とし 期間限定」に
+          古い desc が70文字残っていて、desc の有無で判定すると関係の無いカードの
+          見た目まで変わってしまう（実機で確認済み）。
+       無い品も空き枠を出す（カードどうしの行揃えを崩さないため）。 */
+    var descHtml = (it.showDesc && it.desc)
+      ? '<p class="card-desc">' + it.desc + '</p>'
+      : '<p class="card-desc card-ph">&nbsp;</p>';
     /* 残数（残り◯セット／袋／枚／個）は出さない（2026-08-22 ryotaro指示）。
        出すのは「完売しました」と、締切のある品の締切だけ。在庫が尽きれば
        完売表示に切り替わり、数量の上限は数量セレクタ側で従来どおり効く。 */
@@ -1064,8 +1113,14 @@ body{
             : '<span class="card-tag">公式LINE限定</span>') +
           '<h3>' + it.name + '</h3>' +
           baseNote +
-          /* 🔴 内容量の行（it.variant）と短い説明文（it.desc）は一覧に出さない
-             （2026-11-15 田崎さん指示）。説明は商品詳細ページ側で読ませる。 */
+          /* 🔴 内容量の行（it.variant）は一覧に出さない（2026-11-15 田崎さん指示）。
+             it.desc は showDesc: true を立てた品にだけ出す（2026-12-03）。
+             今は P096 訳あり霜降り焼肉の1本だけ。1枚目が通常品のきれいな写真で、
+             カード上は「通常品の写真＋¥1,800」しか見えず、色変わりの打消しが
+             商品詳細ページまで進んだ人にしか届かないため（レビュー指摘）。
+             出さない品は他の任意行と同じ空き枠を描くので行揃えは崩れない。
+             行を1つ足したので subgrid の行数も 11→12 / 本文 10→11 に合わせてある。 */
+          descHtml +
           bulkHint +
           /* 商品詳細ページへのリンク。detailId を持つ品だけに出す（2026-09-02 ryotaro指示）。
              🔴 全部に出してはいけない。product.html は products-master.js から引くので、
