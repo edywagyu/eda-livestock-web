@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>江田和牛｜特別価格のご案内</title>
+<!-- 在庫API(GAS)の接続を先に張っておく（oseibo.html と同じ。応答に3〜5秒かかる） -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="icon" type="image/svg+xml" href="public/images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#0b0b0b;
+  --panel:#141414;
+  --panel-2:#1b1b1b;
+  --forest:#0F3D2E;
+  --gold:#D4A93B;
+  --gold-light:#FFE594;
+  --gold-dim:#8c7128;
+  --cream:#FAF7F0;
+  --muted:#9d9a93;
+  --rule:rgba(212,169,59,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--black);color:var(--cream);
+  font-family:'Noto Sans JP',-apple-system,BlinkMacSystemFont,sans-serif;
+  line-height:1.8;-webkit-font-smoothing:antialiased;
+}
+.mincho{font-family:'Shippori Mincho','Hiragino Mincho ProN',serif}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* ───────── HERO ───────── */
+.hero{
+  position:relative;
+  background:
+    linear-gradient(90deg,rgba(8,8,8,.96) 0%,rgba(8,8,8,.86) 44%,rgba(8,8,8,.28) 72%,rgba(8,8,8,.5) 100%),
+    url("public/images/products/drive/shimofuri-slice.jpg") center right/cover no-repeat,
+    #0b0b0b;
+  min-height:clamp(420px,56vw,560px);
+  display:flex;align-items:center;
+  border-bottom:1px solid var(--rule);
+}
+.hero-inner{padding:56px 0}
+.hero-eyebrow{
+  font-size:12px;letter-spacing:.3em;color:var(--gold);
+  margin-bottom:18px;font-weight:500;
+}
+.hero h1{
+  font-family:'Shippori Mincho',serif;font-weight:600;
+  font-size:clamp(34px,7.4vw,62px);line-height:1.3;
+  letter-spacing:.07em;text-shadow:0 2px 24px rgba(0,0,0,.7);
+}
+.hero h1 em{display:block;font-style:normal;color:#fff}
+.hero-sub{
+  margin-top:26px;font-size:clamp(14px,2.4vw,17px);
+  line-height:2;color:var(--gold-light);letter-spacing:.06em;font-weight:500;
+}
+.hero-note{
+  margin-top:22px;font-size:12.5px;color:#c8c5bc;letter-spacing:.05em;max-width:34em;
+}
+
+/* ───────── SECTION ───────── */
+.sec{padding:76px 0 10px;text-align:center}
+.sec-label{
+  font-family:'Cormorant Garamond',serif;font-size:12px;
+  letter-spacing:.44em;color:var(--gold);text-transform:uppercase;
+}
+.sec-title{
+  margin-top:14px;font-family:'Shippori Mincho',serif;
+  font-size:clamp(24px,4.6vw,34px);font-weight:600;letter-spacing:.16em;color:#fff;
+}
+.sec-lead{
+  margin:22px auto 0;max-width:620px;font-size:13.5px;line-height:2.1;color:var(--muted);
+}
+
+/* ───────── LETTER ───────── */
+.letter{
+  max-width:720px;margin:34px auto 0;padding:34px 36px;
+  background:var(--panel);border:1px solid rgba(212,169,59,.22);
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+}
+.letter p{
+  font-size:14.5px;line-height:2.35;color:#ddd9cf;letter-spacing:.05em;
+}
+.letter p+p{margin-top:18px}
+
+/* ───────── DEADLINE ───────── */
+.deadline{
+  max-width:720px;margin:20px auto 0;
+  background:linear-gradient(180deg,#1d1709,#151106);
+  border:1px solid var(--gold);
+}
+.deadline-in{
+  display:flex;align-items:baseline;justify-content:center;
+  flex-wrap:wrap;gap:8px 16px;padding:22px 24px;
+}
+.deadline-k{
+  font-size:11.5px;letter-spacing:.2em;color:var(--gold);
+  border:1px solid rgba(212,169,59,.5);padding:3px 10px;
+  position:relative;top:-3px;white-space:nowrap;
+}
+.deadline-d{
+  font-family:'Shippori Mincho',serif;font-size:clamp(22px,4.4vw,30px);
+  font-weight:700;color:var(--gold-light);letter-spacing:.04em;white-space:nowrap;
+}
+.deadline-d .u{font-size:.58em;margin:0 .08em;font-weight:500}
+.deadline-d .dow{font-size:.48em;margin-left:.3em;color:#cfc6a8;font-weight:500}
+.deadline-arrow{color:var(--gold);font-size:12px;position:relative;top:-4px}
+@media(max-width:620px){
+  .letter{margin-top:26px;padding:24px 20px}
+  .letter p{font-size:13.5px;line-height:2.15}
+  .deadline-in{padding:18px 16px;gap:6px 10px}
+}
+
+/* ───────── FILTERS ───────── */
+.filters{
+  max-width:720px;margin:26px auto 0;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+}
+.fbtn{
+  font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;
+  letter-spacing:.14em;color:var(--gold-light);
+  background:transparent;border:1px solid rgba(212,169,59,.45);
+  padding:10px 22px;cursor:pointer;transition:all .2s;
+}
+.fbtn:hover{border-color:var(--gold);background:rgba(212,169,59,.1)}
+.fbtn.is-on{
+  background:linear-gradient(180deg,#d9b24a,#bb8f22);
+  border-color:var(--gold);color:#140f00;
+}
+@media(max-width:620px){
+  .filters{gap:7px;margin-top:20px}
+  .fbtn{font-size:12px;letter-spacing:.08em;padding:9px 14px;flex:1 1 auto}
+}
+
+/* ───────── CARDS ───────── */
+#cards{
+  display:grid;gap:16px;grid-template-columns:repeat(2,1fr);
+  padding:46px 0 0;align-items:stretch;
+}
+@media(min-width:900px){
+  #cards{grid-template-columns:repeat(3,1fr);gap:24px}
+  #cards > .card:last-child:nth-child(3n+1){grid-column:2}
+}
+.card{
+  background:var(--panel);border:1px solid rgba(212,169,59,.2);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:border-color .25s,transform .25s;
+}
+.card:hover{border-color:var(--gold);transform:translateY(-3px)}
+.card-media{position:relative;aspect-ratio:1/1;background:#000;overflow:hidden}
+.card-media img{width:100%;height:100%;object-fit:cover;display:block}
+.badge-temp{
+  position:absolute;top:10px;right:10px;
+  background:#1f4bd8;color:#fff;font-size:10.5px;font-weight:700;
+  letter-spacing:.08em;padding:4px 9px;
+}
+.badge-stack{
+  position:absolute;top:10px;left:10px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+}
+.badge-rare{
+  background:transparent;color:var(--gold-light);border:1px solid var(--gold);
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:3px 9px;
+  backdrop-filter:blur(2px);
+}
+.badge-ultra{
+  background:var(--gold);color:#140f00;
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:3px 9px;
+}
+.badge-off{
+  position:absolute;top:10px;left:10px;
+  background:var(--gold);color:#1a1a1a;font-size:11px;font-weight:700;
+  letter-spacing:.06em;padding:4px 10px;
+}
+.badge-weight{
+  position:absolute;right:12px;bottom:8px;
+  font-family:'Cormorant Garamond',serif;font-size:30px;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.85);letter-spacing:.02em;
+}
+.card-body{padding:18px 18px 20px;flex:1;display:flex;flex-direction:column}
+.card h3{
+  font-family:'Shippori Mincho',serif;font-size:17px;font-weight:600;
+  line-height:1.55;letter-spacing:.06em;color:#fff;
+}
+.card-spec{margin-top:10px;margin-bottom:6px;font-size:11.5px;color:var(--gold);letter-spacing:.1em}
+.card-spec span+span::before{content:"／";margin:0 .45em;color:var(--gold-dim)}
+.card-desc{
+  margin-top:13px;font-size:12.5px;line-height:1.95;color:#a8a59d;flex:1;
+}
+.card-price{margin-top:auto;padding-top:18px;border-top:1px solid rgba(212,169,59,.18)}
+.was{font-size:12px;color:#6f6c66;text-decoration:line-through;letter-spacing:.05em}
+.now{
+  display:block;margin-top:4px;
+  font-family:'Cormorant Garamond',serif;font-size:36px;line-height:1;
+  color:var(--gold-light);letter-spacing:.01em;
+}
+.now .yen{font-family:'Shippori Mincho',serif;font-size:.42em;margin-right:.2em}
+.tax{display:inline-block;margin-left:8px;font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:var(--muted);letter-spacing:.1em}
+.limited{
+  display:block;margin-top:10px;font-size:11.5px;letter-spacing:.14em;
+  color:var(--gold);font-family:'Noto Sans JP',sans-serif;
+}
+.limited::before{content:"◆";margin-right:.5em;font-size:.8em}
+.btn{
+  margin-top:16px;display:block;text-align:center;
+  background:linear-gradient(180deg,#d9b24a,#bb8f22);
+  color:#140f00;font-weight:700;font-size:13.5px;letter-spacing:.14em;
+  padding:13px 10px;text-decoration:none;border:0;cursor:pointer;width:100%;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.btn:hover{filter:brightness(1.08)}
+
+/* ───────── LETTER NOTE ───────── */
+.letter-note{
+  margin-top:20px!important;padding-top:18px;
+  border-top:1px solid rgba(212,169,59,.2);
+  font-size:13px!important;color:var(--gold-light)!important;
+}
+
+/* ───────── DELIVERY ───────── */
+.delivery{margin:72px auto 0;max-width:980px;text-align:center}
+.delivery-t{
+  margin-top:14px;font-family:'Shippori Mincho',serif;
+  font-size:clamp(19px,3.2vw,24px);font-weight:600;letter-spacing:.16em;color:#fff;
+}
+.dopts{
+  margin-top:28px;display:grid;gap:14px;
+  grid-template-columns:repeat(3,1fr);text-align:left;
+}
+.dopt > input[type="radio"]{position:absolute;opacity:0;width:0;height:0}
+.dopt-box{
+  display:block;height:100%;padding:22px 20px 24px;
+  background:var(--panel);border:1px solid rgba(212,169,59,.22);
+  transition:border-color .2s,background .2s;position:relative;
+}
+.dopt-box::before{
+  content:"";position:absolute;top:22px;right:20px;
+  width:15px;height:15px;border:1px solid rgba(212,169,59,.55);border-radius:50%;
+}
+.dopt:hover .dopt-box{border-color:var(--gold)}
+.dopt > input[type="radio"]:checked + .dopt-box{
+  border-color:var(--gold);background:rgba(212,169,59,.08);
+}
+.dopt > input[type="radio"]:checked + .dopt-box::before{
+  background:var(--gold);box-shadow:inset 0 0 0 3px var(--panel);
+}
+.dopt-n{
+  display:block;font-family:'Shippori Mincho',serif;font-size:16px;
+  font-weight:600;color:#fff;letter-spacing:.08em;padding-right:26px;
+}
+.dopt-d{margin-top:12px;display:block;font-size:12.5px;line-height:1.95;color:#a8a59d}
+.dopt-date{display:block;margin-top:14px}
+.dopt-date input{
+  display:block;width:100%;min-width:0;max-width:100%;background:#0c0c0c;color:var(--gold-light);
+  border:1px solid rgba(212,169,59,.45);padding:10px 12px;
+  font-family:'Noto Sans JP',sans-serif;font-size:14px;letter-spacing:.06em;
+  color-scheme:dark;
+}
+.dopt-date input:disabled{opacity:.35}
+
+@media(max-width:899px){ .dopts{grid-template-columns:1fr} }
+
+/* ───────── NOTE ───────── */
+.note{
+  margin:72px 0 0;padding:34px 32px;
+  background:var(--panel-2);border-top:2px solid var(--gold);
+}
+.note h3{font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.2em;color:var(--gold-light);margin-bottom:16px}
+.note ul{list-style:none;font-size:12.5px;line-height:2.1;color:#a8a59d}
+.note li{padding-left:1.1em;position:relative}
+.note li::before{content:"・";position:absolute;left:0;color:var(--gold)}
+
+/* ───────── FOOTER ───────── */
+.foot{
+  margin-top:76px;padding:52px 20px 56px;text-align:center;
+  background:linear-gradient(180deg,var(--forest),#061410);
+  border-top:1px solid var(--rule);
+}
+.foot-mark{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:.44em;color:var(--gold);text-transform:uppercase}
+.foot-name{margin-top:16px;font-family:'Shippori Mincho',serif;font-size:21px;letter-spacing:.26em;color:#fff}
+.foot-addr{margin-top:16px;font-size:12px;line-height:2;color:#bdbab1;letter-spacing:.05em}
+
+@media(max-width:899px){
+  }
+@media(max-width:620px){
+  .hero{background-position:center right -60px}
+  .hero-inner{padding:44px 0}
+  .sec{padding:56px 0 0}
+  .card-body{padding:14px 13px 16px}
+  .card h3{font-size:14.5px}
+  .card-desc{font-size:11.5px;line-height:1.85}
+  .now{font-size:28px}
+  .badge-weight{font-size:22px}
+  .limited{
+  display:block;margin-top:10px;font-size:11.5px;letter-spacing:.14em;
+  color:var(--gold);font-family:'Noto Sans JP',sans-serif;
+}
+.limited::before{content:"◆";margin-right:.5em;font-size:.8em}
+.btn{font-size:12px;letter-spacing:.08em;padding:11px 6px}
+  .note{margin-top:52px;padding:26px 20px}
+}
+
+/* ───────── 売り切れ・ボタン無効 ───────── */
+.btn[disabled]{
+  background:#2a2a2a;color:#777;cursor:not-allowed;filter:none;
+}
+.card.is-out{opacity:.72}
+.badge-out{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,8,8,.62);color:var(--gold-light);
+  font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.2em;
+}
+
+/* ───────── カートバー（oseibo.html と同じ建て方） ───────── */
+body{padding-bottom:0}
+body.has-cart{padding-bottom:92px}
+.cartbar{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:rgba(10,10,10,.96);border-top:1px solid var(--gold);
+  padding:12px 18px;backdrop-filter:blur(8px);
+}
+.cartbar.on{display:block}
+.cartbar-inner{
+  max-width:680px;margin:0 auto;display:flex;align-items:center;gap:14px;
+}
+.cartbar-sum{flex:1;font-size:12px;color:var(--muted);letter-spacing:.08em}
+.cartbar-sum b{display:block;font-size:18px;color:var(--gold-light);font-family:'Cormorant Garamond',serif}
+.cartbar a{
+  background:linear-gradient(180deg,#d9b24a,#bb8f22);color:#140f00;
+  text-decoration:none;font-weight:700;font-size:13.5px;letter-spacing:.12em;
+  padding:13px 22px;white-space:nowrap;
+}
+.cartbar-note{
+  max-width:680px;margin:8px auto 0;font-size:11px;color:#8d8a83;letter-spacing:.04em;
+}
+@media(max-width:620px){
+  .cartbar a{padding:12px 14px;font-size:12px;letter-spacing:.06em}
+  .cartbar-note{display:none}
+}
+
+/* お届け方法が選ばれていないときの注意 */
+.dopts.needs-pick{outline:1px solid rgba(200,16,46,.55);outline-offset:8px}
+.deliv-warn{
+  display:none;margin-top:14px;font-size:12.5px;color:#ffb4b4;letter-spacing:.06em;
+}
+.deliv-warn.on{display:block}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <p class="hero-eyebrow">宮崎県産・黒毛和牛</p>
+    <h1 class="mincho">江田和牛<em>特別価格のご案内</em></h1>
+    <p class="hero-sub">国産・無投薬にこだわった<br>安心でおいしいお肉を産地直送</p>
+    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・ホルモン剤を用いず三十五ヶ月以上かけて育てた和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="sec">
+    <span class="sec-label">For Subscribers</span>
+    <h2 class="sec-title">定期便ご利用の皆さまへ<br>先行販売のご案内</h2>
+  </section>
+
+  <section class="letter">
+    <p>いつも定期便をご利用いただき誠にありがとうございます。</p>
+    <p>日頃の感謝を込めて、特別価格で定期便ご利用の方々に先行販売をさせていただきます。ECサイトには販売されていない部位もございますので、この機会に是非お試しくださいませ。</p>
+    <p>年末の定期便への同梱も可能ですので、ご注文時に選択してください。年末年始にどうぞ江田和牛をご堪能くださいませ。</p>
+    <p class="letter-note">※ ギフトとして、ご指定のご住所へ直接お届けすることもできます。</p>
+  </section>
+
+  <section class="deadline">
+    <div class="deadline-in">
+      <span class="deadline-k">ご注文期限</span>
+      <strong class="deadline-d">12<span class="u">月</span>10<span class="u">日</span><span class="dow">（木）</span></strong>
+      <span class="deadline-arrow">▶</span>
+      <span class="deadline-k">発送</span>
+      <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
+    </div>
+  </section>
+
+  <nav class="filters" id="filters">
+    <button type="button" class="fbtn is-on" data-cat="all">すべて</button>
+    <button type="button" class="fbtn" data-cat="slice">スライス</button>
+    <button type="button" class="fbtn" data-cat="steak">ステーキ</button>
+    <button type="button" class="fbtn" data-cat="naizo">内臓</button>
+    <button type="button" class="fbtn" data-cat="kakou">加工品</button>
+  </nav>
+
+  <section id="cards"></section>
+
+  <section class="delivery">
+    <span class="sec-label">Delivery</span>
+    <h3 class="delivery-t">お届け方法をお選びください</h3>
+    <div class="dopts">
+      <label class="dopt">
+        <input type="radio" name="delivery" value="gift">
+        <span class="dopt-box">
+          <span class="dopt-n">ギフトとして送る</span>
+          <span class="dopt-d">ご指定のご住所へ直接お届けします。<br>のし・紙袋をお付けできます。</span>
+        </span>
+      </label>
+      <label class="dopt">
+        <input type="radio" name="delivery" value="teikibin">
+        <span class="dopt-box">
+          <span class="dopt-n">年末の定期便に同梱</span>
+          <span class="dopt-d">12月の定期便と同じお箱でお届けします。<br>送料はかかりません。</span>
+        </span>
+      </label>
+      <label class="dopt">
+        <input type="radio" name="delivery" value="date">
+        <span class="dopt-box">
+          <span class="dopt-n">お届け日を指定する</span>
+          <span class="dopt-d">12月20日（日）以降でお選びいただけます。</span>
+          <span class="dopt-date">
+            <input type="date" id="deliveryDate" min="2026-12-20" value="2026-12-20" disabled>
+          </span>
+        </span>
+      </label>
+    </div>
+    <p class="deliv-warn" id="delivWarn">お届け方法をお選びください。</p>
+  </section>
+
+  <section class="note">
+    <h3>ご案内</h3>
+    <ul>
+      <li>価格はすべて税込・送料込みです。</li>
+      <li>北海道・沖縄・離島へのお届けは別途送料を頂戴いたします。</li>
+      <li>冷凍便でお届けいたします。最短のお届けはご注文から3日後です。</li>
+      <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
+      <li>12月10日（木）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
+      <li>年末の定期便への同梱をご希望の場合は、ご注文時にお選びください。</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-mark">Eda Livestock Co., Ltd.</div>
+  <div class="foot-name mincho">江田畜産</div>
+  <div class="foot-addr">宮崎県西諸県郡高原町広原2025-2<br>eda-livestock.com</div>
+</footer>
+
+
+<!-- カート（oseibo.html と同じ localStorage 'eda-cart' → checkout.html） -->
+<div class="cartbar" id="cartbar">
+  <div class="cartbar-inner">
+    <div class="cartbar-sum"><span id="cartCount">0点</span><b id="cartTotal">¥0</b></div>
+    <a href="#" id="toCheckout">ご注文手続きへ</a>
+  </div>
+  <p class="cartbar-note">お届け方法をお選びいただいてからお進みください。</p>
+</div>
+
+<script src="public/js/analytics.js?v=006" defer></script>
+<script src="public/js/sale-close.js?v=003"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     定期便ご利用者向け 先行販売（非公開・URL案内のみ）
+     ------------------------------------------------------------
+     🔴 name は決済と在庫減算の突合キー。ここの13品は products シートに
+        「登録しない」ため、decrementStockAfterOrder は name が一致せず
+        素通りする ＝ 既存商品の在庫も価格も一切動かさない。
+        お歳暮(P051〜P057)とまったく同じ建て方。
+        ＝ 内臓5品の特別価格が products に恒久的な価格として残らない。
+     🔴 そのぶん validateStockBeforeCheckout も効かない（未登録品は
+        fail-open で通る）ので、受注の上限は下の stock で持つ。
+        画面には数を出さない（「残り◯個」は出さない方針）。
+     🔴 画面に出す名前は label。name（先行｜…）は内部用で画面には出さない。
+     🔴 detailId は付けない。product.html は products-master.js を読むので、
+        そこに無い品へ飛ばすと別商品に化ける。
+     ⏳ 仮置き：定番7品の stock(受注上限) は田崎さんの確定待ち。20 で置いてある。
+        生ハム15・内臓5品(8/6/5/2/4) は田崎さん確定値。
+     ============================================================ */
+
+  var IMG = 'public/images/products/drive/';
+  var PREFIX = '先行｜';
+
+  /* ご注文期限。sale-close.js の CLOSE_AT と同じ時刻にそろえてある
+     （あちらは秒を補わないので「12/11 00:00」と書いて 12/10 いっぱいで閉じる）。 */
+  var ORDER_CLOSE_AT = new Date('2026-12-11T00:00:00+09:00');
+  /* お届け日の下限。checkout.html の _deliveryBounds も同じ日付で床を上げている。 */
+  var DELIV_MIN = '2026-12-20';
+
+  var ITEMS = [
+    {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
+     label:'サーロインステーキ', w:'200g', stock:20,
+     spec:['1枚 200g','スキンパック'], was:3600, now:3000},
+    {pid:'SENKOU-02', vid:'SENKOU-YAIBA-ROAST', cat:'kakou', img:'yaiba-roast.jpg',
+     label:'YAIBA × 江田和牛 プレミアム生ロースト', w:'200g', stock:20,
+     spec:['生ロースト200g','刃ソース80ml'], was:7400, now:5600},
+    {pid:'SENKOU-03', vid:'SENKOU-RED-MEAT', cat:'steak', img:'red-meat.jpg',
+     label:'赤身ステーキ', w:'200g', stock:20,
+     spec:['1枚 200g','スキンパック'], was:3400, now:2690},
+    {pid:'SENKOU-04', vid:'SENKOU-HIRE', cat:'steak', img:'hire-steak.jpg',
+     label:'ヒレステーキ', w:'150g', stock:20,
+     spec:['1枚 150g','スキンパック'], was:4750, now:3750},
+    {pid:'SENKOU-05', vid:'SENKOU-AKAMI-SLICE', cat:'slice', img:'wagyu-slice.jpg',
+     label:'赤身スライス', w:'200g', stock:20,
+     spec:['1袋 200g','脱気包装'], was:2600, now:2000},
+    {pid:'SENKOU-06', vid:'SENKOU-SHIMOFURI-SLICE', cat:'slice', img:'shimofuri-slice.jpg',
+     label:'霜降スライス', w:'200g', stock:20,
+     spec:['1袋 200g','脱気包装'], was:3700, now:2680},
+    {pid:'SENKOU-07', vid:'SENKOU-HAMBURG', cat:'kakou', img:'hamburg.jpg',
+     label:'ハンバーグ', w:'130g', stock:20,
+     spec:['1個 130g','脱気包装'], was:760, now:600},
+    {pid:'SENKOU-08', vid:'SENKOU-RAW-HAM', cat:'kakou', img:'raw-ham-2026.jpg',
+     label:'生ハム', w:'50g', stock:15, rare:true,
+     spec:['個包装 50g'], was:1250, now:870},
+
+    /* ───── ECに出していない希少部位・5品（先行販売限定） ───── */
+    {pid:'SENKOU-09', vid:'SENKOU-HARAMI', cat:'naizo', img:'harami-new.jpg',
+     label:'江田和牛ハラミ', w:'200g', stock:8, rare:true,
+     spec:['1袋 200g','焼肉用'], was:null, now:2680},
+    {pid:'SENKOU-10', vid:'SENKOU-TONGUE', cat:'naizo', img:'tongue-new.jpg',
+     label:'江田和牛タン', w:'200g', stock:6, rare:true,
+     spec:['1袋 200g','焼肉用'], was:null, now:2980},
+    {pid:'SENKOU-11', vid:'SENKOU-SAGARI', cat:'naizo', img:'sagari-new.jpg',
+     label:'江田和牛サガリ', w:'200g', stock:5, rare:true,
+     spec:['1袋 200g','焼肉用'], was:null, now:2480},
+    {pid:'SENKOU-12', vid:'SENKOU-TAIL', cat:'naizo', img:'tail-new.jpg',
+     label:'江田和牛テール', w:'500g', stock:2, rare:true,
+     spec:['1袋 500g','輪切り'], was:null, now:2800},
+    {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'naizo', img:'tsurami-new.jpg',
+     label:'江田和牛ツラミ', w:'200g', stock:4, rare:true,
+     spec:['1袋 200g','焼肉用'], was:null, now:1880}
+  ];
+  ITEMS.forEach(function (it) { it.name = PREFIX + it.label; it.variant = it.spec.join('／'); });
+
+  var CART_KEY = 'eda-cart';
+  var DELIV_KEY = 'eda-senkou-delivery';
+  var DELIV_LABELS = {
+    gift: 'ギフトとして送る',
+    teikibin: '年末の定期便に同梱',
+    date: 'お届け日を指定する'
+  };
+
+  function yen(n) { return Number(n || 0).toLocaleString('ja-JP'); }
+  function readCart() {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function writeCart(c) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) {}
+    paintCartBar();
+  }
+  function closed() { return Date.now() >= ORDER_CLOSE_AT.getTime(); }
+
+  /* ---------- 描画 ---------- */
+  function cardHtml(it) {
+    var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
+    var out = (it.stock <= 0) || closed();
+    return '<article class="card' + (out ? ' is-out' : '') + '" data-cat="' + it.cat + '" data-vid="' + it.vid + '">'
+      + '<div class="card-media">'
+      +   (off > 0 ? '<span class="badge-off">' + off + '% OFF</span>' : '')
+      +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
+      +   '<span class="badge-temp">冷凍</span>'
+      +   '<img src="' + IMG + it.img + '" alt="' + it.label + '" loading="lazy">'
+      +   '<span class="badge-weight">' + it.w + '</span>'
+      +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
+      + '</div>'
+      + '<div class="card-body">'
+      +   '<h3>' + it.label + '</h3>'
+      +   '<p class="card-spec">' + it.spec.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</p>'
+      +   '<div class="card-price">'
+      +     (it.was
+            ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
+            : '<span class="was" style="text-decoration:none;color:#6f6c66">特別価格</span>')
+      +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込・送料込</span></span>'
+      +     '<button class="btn btn-add" type="button" data-vid="' + it.vid + '"' + (out ? ' disabled' : '') + '>'
+      +       (out ? (closed() ? '締切' : '完売') : 'カートに入れる') + '</button>'
+      +   '</div>'
+      + '</div>'
+      + '</article>';
+  }
+
+  function render() {
+    document.getElementById('cards').innerHTML = ITEMS.map(cardHtml).join('');
+    applyFilter(currentCat);
+  }
+
+  /* ---------- カート ---------- */
+  function byVid(vid) {
+    return ITEMS.filter(function (it) { return it.vid === vid; })[0];
+  }
+
+  function addToCart(it, btn) {
+    if (closed() || it.stock <= 0) return;
+    var cart = readCart();
+    var hit = cart.filter(function (c) { return c.variantId === it.vid; })[0];
+    if (hit) {
+      hit.qty = Math.min(it.stock, (hit.qty || 0) + 1);
+    } else {
+      cart.push({
+        variantId: it.vid, productId: it.pid,
+        title: it.name,                 /* ← 先行｜… 内部名。突合キー */
+        variant: it.variant,
+        variantBase: it.variant,        /* お届け方法を後から付け直すための素の値 */
+        price: it.now, qty: 1, img: IMG + it.img, stripePriceId: '',
+        senkou: true
+      });
+    }
+    writeCart(cart);
+    try {
+      if (window.edaAnalytics) {
+        window.edaAnalytics.addToCart(it.pid, it.now, { source: 'senkou', variant: it.variant });
+      }
+    } catch (e) {}
+    btn.textContent = 'カートに入れました ✓';
+    setTimeout(function () { btn.textContent = 'カートに入れる'; }, 1800);
+  }
+
+  function paintCartBar() {
+    var cart = readCart();
+    var n = cart.reduce(function (a, c) { return a + (c.qty || 0); }, 0);
+    var sum = cart.reduce(function (a, c) { return a + (c.price || 0) * (c.qty || 0); }, 0);
+    document.getElementById('cartCount').textContent = n + '点';
+    document.getElementById('cartTotal').textContent = '¥' + yen(sum);
+    document.getElementById('cartbar').classList.toggle('on', n > 0);
+    document.body.classList.toggle('has-cart', n > 0);
+  }
+
+  /* ---------- お届け方法（3択）----------
+     🔴 この選択を注文データに残すために2か所へ書く:
+        ① カートの各行の variant 末尾（orders の items_json に入る）
+        ② localStorage 'eda-senkou-delivery' → checkout.html が
+           destinations[0].senkou に積む（orders の destinations_json に入る）
+     どちらも GAS 側の改修を要しない経路。 */
+  function pickedMethod() {
+    var r = document.querySelector('input[name="delivery"]:checked');
+    return r ? r.value : '';
+  }
+  function pickedDate() {
+    var el = document.getElementById('deliveryDate');
+    return el ? el.value : '';
+  }
+  function methodLabel(m, d) {
+    var base = DELIV_LABELS[m] || '';
+    if (m === 'date' && d) {
+      var p = d.split('-');
+      base += '（' + Number(p[1]) + '月' + Number(p[2]) + '日）';
+    }
+    return base;
+  }
+
+  function stampCart(m, d) {
+    var suffix = '／お届け: ' + methodLabel(m, d);
+    var cart = readCart().map(function (c) {
+      if (!c || !c.senkou) return c;
+      var base = c.variantBase || c.variant || '';
+      c.variantBase = base;
+      c.variant = base + suffix;
+      return c;
+    });
+    writeCart(cart);
+    try {
+      localStorage.setItem(DELIV_KEY, JSON.stringify({
+        method: m, label: methodLabel(m, d), date: (m === 'date' ? d : ''), minDate: DELIV_MIN
+      }));
+      if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
+      else localStorage.removeItem('eda-deliv-date');
+    } catch (e) {}
+  }
+
+  function warn(on) {
+    document.getElementById('delivWarn').classList.toggle('on', on);
+    document.querySelector('.dopts').classList.toggle('needs-pick', on);
+    if (on) document.querySelector('.delivery').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  /* ---------- 絞り込み ---------- */
+  var currentCat = 'all';
+  function applyFilter(c) {
+    currentCat = c;
+    var list = document.querySelectorAll('#cards .card');
+    for (var i = 0; i < list.length; i++) {
+      list[i].style.display = (c === 'all' || list[i].dataset.cat === c) ? '' : 'none';
+    }
+  }
+
+  /* ---------- 起動 ---------- */
+  function init() {
+    render();
+    paintCartBar();
+
+    document.getElementById('filters').addEventListener('click', function (e) {
+      var b = e.target.closest('.fbtn');
+      if (!b) return;
+      var all = document.querySelectorAll('.fbtn');
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('is-on', all[i] === b);
+      applyFilter(b.dataset.cat);
+    });
+
+    document.getElementById('cards').addEventListener('click', function (e) {
+      var b = e.target.closest('.btn-add');
+      if (!b || b.disabled) return;
+      var it = byVid(b.dataset.vid);
+      if (it) addToCart(it, b);
+    });
+
+    document.querySelectorAll('input[name="delivery"]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        var m = pickedMethod();
+        document.getElementById('deliveryDate').disabled = (m !== 'date');
+        if (m) warn(false);
+      });
+    });
+
+    document.getElementById('toCheckout').addEventListener('click', function (e) {
+      e.preventDefault();
+      if (closed()) { alert('ご注文の受付は12月10日（木）で終了いたしました。'); return; }
+      var m = pickedMethod();
+      if (!m) {
+        document.getElementById('delivWarn').textContent = 'お届け方法をお選びください。';
+        warn(true); return;
+      }
+      var d = pickedDate();
+      if (m === 'date' && (!d || d < DELIV_MIN)) {
+        warn(true);
+        document.getElementById('delivWarn').textContent = 'お届け日は12月20日（日）以降をお選びください。';
+        return;
+      }
+      stampCart(m, d);
+      location.href = (m === 'gift') ? 'checkout.html?mode=gift' : 'checkout.html';
+    });
+
+    try {
+      if (window.edaAnalytics) {
+        ITEMS.forEach(function (it) {
+          window.edaAnalytics.viewItem(it.pid, it.now, { title: it.name, variant: it.variant });
+        });
+      }
+    } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 40); });
+  } else {
+    setTimeout(init, 40);
+  }
+})();
+</script>
+</body>
+</html>
