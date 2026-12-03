@@ -406,6 +406,17 @@ body.has-cart{padding-bottom:92px}
   display:none;margin-top:14px;font-size:12.5px;color:#ffb4b4;letter-spacing:.06em;
 }
 .deliv-warn.on{display:block}
+
+/* 残数に合わせて数量を減らしたときのお知らせ */
+.stock-note{
+  display:none;max-width:720px;margin:22px auto 0;padding:13px 18px;
+  background:rgba(212,169,59,.08);border:1px solid rgba(212,169,59,.45);
+  font-size:12.5px;line-height:1.9;color:var(--gold-light);letter-spacing:.04em;text-align:center;
+}
+.stock-note.on{display:block}
+@media(max-width:620px){
+  .stock-note{margin-top:18px;padding:11px 14px;font-size:12px;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -460,6 +471,8 @@ body.has-cart{padding-bottom:92px}
     <button type="button" class="fbtn" data-cat="kishou">希少部位</button>
     <button type="button" class="fbtn" data-cat="kakou">加工品</button>
   </nav>
+
+  <p class="stock-note" id="stockNote"></p>
 
   <section id="cards"></section>
 
@@ -748,6 +761,19 @@ body.has-cart{padding-bottom:92px}
     }
   }
 
+  /* 🔴 カートから先行品が1点も無くなったら、お届け方法の控えも消す。
+     stampCart が書いた 'eda-senkou-delivery' と 'eda-deliv-date'（12/30 など）が残ると、
+     checkout.html は先行品の有無に関係なくその日付を入れるので、
+     あとで買う通常の注文のお届け希望日まで 12/30 で埋まってしまう。 */
+  function syncSenkouKeys() {
+    var hasSenkou = readCart().some(function (c) { return c && c.senkou && (c.qty || 0) > 0; });
+    if (hasSenkou) return;
+    try {
+      localStorage.removeItem(DELIV_KEY);
+      localStorage.removeItem('eda-deliv-date');
+    } catch (e) {}
+  }
+
   /* 数量を1つ増減する。0になったらカートから外す。
      カート行の形は addToCart と同じ（title/displayTitle/maxQty/variant… ＝決済ページが読む形）。 */
   function changeQty(it, delta) {
@@ -761,6 +787,7 @@ body.has-cart{padding-bottom:92px}
     if (next <= 0) cart.splice(idx, 1);
     else { cart[idx].qty = next; cart[idx].maxQty = it.stock; }
     writeCart(cart);
+    syncSenkouKeys();
     paintCardActions(it.vid);
   }
 
@@ -857,15 +884,35 @@ body.has-cart{padding-bottom:92px}
         if (typeof left === 'number' && left !== it.stock) { it.stock = left; changed = true; }
       });
       if (changed) {
-        render();
-        /* カートに入れすぎている分は残数まで減らす */
+        /* 🔴 先にカートを残数まで直してから描く。
+           順番が逆だと、カードの数量だけ古い数のまま残り（例「5点」）、
+           カートバーと決済ページは減った数（例「2点」）になる＝
+           注文に入らない数量をお客様の画面に出してしまう。 */
+        var reduced = [];
         var cart = readCart().map(function (c) {
           if (!c || !c.senkou) return c;
           var it = byVid(c.variantId);
-          if (it) { c.maxQty = it.stock; if (c.qty > it.stock) c.qty = it.stock; }
+          if (it) {
+            c.maxQty = it.stock;
+            if ((c.qty || 0) > it.stock) {
+              reduced.push(it.label + '（' + (it.stock > 0 ? it.stock + '点' : '完売') + '）');
+              c.qty = it.stock;
+            }
+          }
           return c;
         }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
         writeCart(cart);
+        syncSenkouKeys();
+        render();                      /* カートを直したあとに描く＝画面と注文が必ずそろう */
+        /* 無言で減らさない。何をいくつにしたかを伝える。 */
+        if (reduced.length) {
+          var note = document.getElementById('stockNote');
+          if (note) {
+            note.textContent = 'ご用意できる数に達したため、数量を調整いたしました（'
+              + reduced.join('／') + '）。';
+            note.classList.add('on');
+          }
+        }
       }
     }).catch(function () { /* 取れなければ上限のまま。最後は GAS が弾く */ });
   }
