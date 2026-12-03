@@ -40,7 +40,7 @@ body{
   position:relative;
   background:
     linear-gradient(90deg,rgba(8,8,8,.96) 0%,rgba(8,8,8,.86) 44%,rgba(8,8,8,.28) 72%,rgba(8,8,8,.5) 100%),
-    url("public/images/products/drive/shimofuri-slice.jpg") center right/cover no-repeat,
+    url("public/images/hero/senkou-akami-plate.jpg") center right/cover no-repeat,
     #0b0b0b;
   min-height:clamp(420px,56vw,560px);
   display:flex;align-items:center;
@@ -290,10 +290,36 @@ body{
 .foot-name{margin-top:16px;font-family:'Shippori Mincho',serif;font-size:21px;letter-spacing:.26em;color:#fff}
 .foot-addr{margin-top:16px;font-size:12px;line-height:2;color:#bdbab1;letter-spacing:.05em}
 
-@media(max-width:899px){
+@media(min-width:621px) and (max-width:899px){
+  /* 🔴 タブレット幅では見出しの右端が肉の明るいところまで伸びる。
+     写真は加工せず、かぶせる黒を少し右まで伸ばして読めるようにする。
+     （スマホは下の 620px 以下のブロックで別に調整している） */
+  .hero{
+    background-image:
+      linear-gradient(90deg,
+        rgba(8,8,8,.96) 0%,
+        rgba(8,8,8,.90) 52%,
+        rgba(8,8,8,.44) 78%,
+        rgba(8,8,8,.58) 100%),
+      url("public/images/hero/senkou-akami-plate.jpg");
   }
+}
 @media(max-width:620px){
-  .hero{background-position:center right -60px}
+  /* 🔴 スマホは文字がヒーロー写真の上に重なる（左に逃がす余白が無い）。
+     写真は加工せず、かぶせる黒の濃さだけを変えて読めるようにする。
+     上下＝文字が乗るところを濃く、中ほど＝皿と肉が見えるところを薄く。
+     位置は -60px から -20px に寄せ、右寄せ構図の皿が画面外へ逃げないようにした。 */
+  .hero{
+    background-position:center right -20px;
+    background-image:
+      linear-gradient(180deg,
+        rgba(8,8,8,.93) 0%,
+        rgba(8,8,8,.88) 32%,
+        rgba(8,8,8,.54) 56%,
+        rgba(8,8,8,.80) 78%,
+        rgba(8,8,8,.94) 100%),
+      url("public/images/hero/senkou-akami-plate.jpg");
+  }
   .hero-inner{padding:44px 0}
   .sec{padding:56px 0 0}
   .card-body{padding:14px 13px 16px}
@@ -769,8 +795,19 @@ body.has-cart{padding-bottom:92px}
     var hasSenkou = readCart().some(function (c) { return c && c.senkou && (c.qty || 0) > 0; });
     if (hasSenkou) return;
     try {
+      /* 🔴 'eda-deliv-date' はこのページ専用のキーではない。
+         shop.html / products.html のカート内「お届け希望日」も同じキーに書く。
+         無条件に消すと、ショップで選んだお届け希望日が無言で消える。
+         このページが書いた値（同梱の 12/30 か、控えに残っている指定日）と
+         一致するときだけ消す。控え自体は無条件に消してよい。 */
+      var mine = '';
+      try {
+        var sk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null');
+        if (sk) mine = (sk.method === 'teikibin') ? TEIKIBIN_DATE : (sk.date || '');
+      } catch (e2) {}
+      var cur = localStorage.getItem('eda-deliv-date');
+      if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
       localStorage.removeItem(DELIV_KEY);
-      localStorage.removeItem('eda-deliv-date');
     } catch (e) {}
   }
 
@@ -895,7 +932,9 @@ body.has-cart{padding-bottom:92px}
           if (it) {
             c.maxQty = it.stock;
             if ((c.qty || 0) > it.stock) {
-              reduced.push(it.label + '（' + (it.stock > 0 ? it.stock + '点' : '完売') + '）');
+              /* 🔴 数は出さない（558行の方針と同じ）。何が減ったか／完売かだけ伝える。
+                 いくつになったかはカードの「− N点 ＋」で分かる。 */
+              reduced.push(it.label + (it.stock > 0 ? '' : 'は完売'));
               c.qty = it.stock;
             }
           }
@@ -908,7 +947,7 @@ body.has-cart{padding-bottom:92px}
         if (reduced.length) {
           var note = document.getElementById('stockNote');
           if (note) {
-            note.textContent = 'ご用意できる数に達したため、数量を調整いたしました（'
+            note.textContent = 'ご用意できる数に達したため、カートの数量を調整いたしました（'
               + reduced.join('／') + '）。';
             note.classList.add('on');
           }
@@ -919,6 +958,9 @@ body.has-cart{padding-bottom:92px}
 
   /* ---------- 起動 ---------- */
   function init() {
+    /* 🔴 先行品がカートに1点も無い状態で開いたときも、前回の控えを片付けておく
+       （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。 */
+    syncSenkouKeys();
     render();
     paintCartBar();
     syncRemaining();

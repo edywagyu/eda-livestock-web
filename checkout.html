@@ -2320,6 +2320,34 @@ function restampSenkouVariants(fallbackLabel) {
  return changed;
 }
 
+/* 🎍 カートに先行品が1点も無くなったら、先行販売の控えを片付ける。
+   'eda-senkou-delivery' と、それが書いた 'eda-deliv-date'（同梱の 12/30 など）が残ると、
+   下の「カートで選んだ希望日を自宅に引き継ぐ」処理が、先行品の有無を見ずに
+   その日付を入れてしまう（通常注文の上限は now+1か月＝12/30 は通る）。
+   🔴 'eda-deliv-date' は先行販売専用のキーではない（shop.html / products.html の
+      カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様がショップで
+      選んだ希望日が無言で消える。**このページが書いた値と一致するときだけ**消す。
+   戻り: 片付けたら true。 */
+function senkouForgetDeliveryIfEmpty() {
+ try {
+  if (senkouInCart()) return false;
+  const raw = localStorage.getItem('eda-senkou-delivery');
+  if (!raw) return false;
+  let sk = null; try { sk = JSON.parse(raw); } catch (e) { sk = null; }
+  let mine = '';
+  if (sk) {
+   mine = (sk.method === 'teikibin')
+    ? ((window.EDA_SENKOU_DELIVERY && window.EDA_SENKOU_DELIVERY.TEIKIBIN_DATE) || '2026-12-30')
+    : (sk.date || '');
+  }
+  const cur = localStorage.getItem('eda-deliv-date');
+  if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+  localStorage.removeItem('eda-senkou-delivery');
+  if (destinations[0]) delete destinations[0].senkou;
+  return true;
+ } catch (e) { return false; }
+}
+
 /* 🎁「年末の定期便に同梱」が選ばれているか。senkou.html から localStorage で渡ってきて、
    init が destinations[0].senkou に積んでいる。 */
 function senkouMethod() {
@@ -2632,6 +2660,10 @@ function init() {
  // カート(ドロワー)で選んだ希望日時を自宅(self)に引き継ぐ
  destinations[0].delivery = destinations[0].delivery || { mode: '', date: '', time: DELIV_DEFAULT_TIME };
  try {
+ /* 🎍 先行品が1点も無いのに先行販売の控えが残っていたら、ここで片付ける
+    （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。
+    ショップで選ばれた希望日はそのまま使う＝従来どおりの引き継ぎは変えない。 */
+ senkouForgetDeliveryIfEmpty();
  const _b = _deliveryBounds();
  const cd = localStorage.getItem('eda-deliv-date');
  if (cd && cd >= _b.min && cd <= _b.max) destinations[0].delivery.date = cd;
@@ -2857,6 +2889,12 @@ function changeCartQty(index, delta) {
   item.qty = newQty;
  }
  localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
+ /* 🎍 最後の先行品を外したら、先行販売の控えも片付ける（残すと次の注文に 12/30 が入る） */
+ if (senkouForgetDeliveryIfEmpty()) {
+  destinations.forEach(function (d) {
+   if (d && d.delivery && d.delivery.date && !localStorage.getItem('eda-deliv-date')) d.delivery.date = '';
+  });
+ }
  renderOrderList();
  renderDestinations();
  renderSummary();

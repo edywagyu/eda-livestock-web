@@ -1316,6 +1316,20 @@ if (header) {
  localStorage.removeItem('eda-cart');
  localStorage.removeItem('cart'); // 旧キー互換
  localStorage.removeItem('eda-subscription-pending');
+ /* 🎍 先行販売（senkou.html）の控え。残すと、同梱（12/30）で買われた方が
+    年明けまでに通常商品を買ったときに、お届け希望日が 12/30 で埋まる。
+    🔴 'eda-deliv-date' は先行販売専用のキーではない（shop.html / products.html の
+       カート内「お届け希望日」も同じキーに書く）。この注文で先行販売が書いた値と
+       一致するときだけ消す。控え自体は無条件に消してよい。 */
+ try {
+   const _sk = JSON.parse(localStorage.getItem('eda-senkou-delivery') || 'null');
+   if (_sk) {
+     const _mine = (_sk.method === 'teikibin') ? '2026-12-30' : (_sk.date || '');
+     const _cur = localStorage.getItem('eda-deliv-date');
+     if (_cur && _mine && _cur === _mine) localStorage.removeItem('eda-deliv-date');
+   }
+   localStorage.removeItem('eda-senkou-delivery');
+ } catch (e) {}
  /* 支払い画面の入力控え(eda-checkout-form)の後始末。
     🔴 ご自身の住所は消さない（2026-08-26 田崎さん判断で無期限保持）。
        次に買うときも入れ直さずに済む＝2回目の注文の障害を1つ減らす。
