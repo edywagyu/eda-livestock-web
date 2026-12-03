@@ -7347,17 +7347,11 @@ function b2Rows_(opts) {
           if (_T - _transit - (_wish ? 1 : 0) > todayNum) return;                                   // まだ先＝今日は出さない
         }
         // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
-        /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
-           品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。
-           🔴 定期便の注文は、明細があっても「定期便ボックス（プラン）」を先に出す。
-              商品名に置き換わると、12/30 の荷造りで箱そのものを入れ忘れる余地が残る
-              （定期便の申込と先行販売を同じ注文で頼まれた回で起きる）。 */
-        const hinmei = isSub
-          ? ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '')
-             + (its.length ? (' 他' + its.length + '点') : subExtra))
-          : (its.length
-              ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
-              : '');
+        const hinmei = its.length
+          /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
+             品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。 */
+          ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
+          : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
         // 🔴 お届け先ごとの希望日/時間（destinations[].delivery）を優先。無ければ注文共通(order-level)へフォールバック。
         const _dv = addr.delivery || {};
         /* 🔴 定期便の着日・時間帯は「定期便タブ(kind==='sub')のときだけ」固定していたが、
@@ -7442,7 +7436,7 @@ function writeShippingSheet() {
     ]);
     /* 🎁 同梱ぶんがある期間だけ、使い方に手順を足す */
     if ((b.senkouBundle || []).length) {
-      help.getRange(11, 1, 9, 1).setValues([
+      help.getRange(11, 1, 10, 1).setValues([
         ['🎁「12_30 同梱リスト」タブ: 年末の定期便に同梱をご希望のぶんです（' + b.senkouBundle.length + ' 件）。'],
         ['　送り状は作りません。12月30日（水）お届けの定期便の箱に、リストの品を入れてください。'],
         ['　（同じ宛先に通常のご注文が混ざっている場合も、その箱にまとめて入れます＝リストに全品が出ています）'],
@@ -7451,7 +7445,8 @@ function writeShippingSheet() {
         ['　 （通常の「発送完了として記録する」は伝票番号が空だと進めません）'],
         ['　 これをしないと未発送アラートが鳴り続け、このリストからも消えません。'],
         ['　『定期便』列: ○=ECに直近(70日)の定期便注文あり ／ 要確認=手管理の方は必ずこちら。'],
-        ['　 「箱が無い」の意味ではなく「目で確かめる」合図です。70日以内に解約された方も ○ と出ます。']
+        ['　 「箱が無い」の意味ではなく「目で確かめる」合図です。70日以内に解約された方も ○ と出ます。'],
+        ['⚠️ 定期便の方のお箱には、定期便ボックス本体も入れること（このリストに出るのは同梱する品だけです）。']
       ]);
     }
     help.setColumnWidth(1, 760);
@@ -7473,6 +7468,10 @@ function writeShippingSheet() {
         return [x.order, x.name, x.zip, x.addr, x.tel, x.items, x.sub ? '○' : '要確認'];
       }));
       bs.getRange(1, 1, bRows.length, bHead.length).setValues(bRows);
+      /* 現場への注意。このリストに出るのは「箱に入れる品」だけで、箱そのものは別。 */
+      bs.getRange(bRows.length + 2, 1).setValue(
+        '⚠️ 定期便の方のお箱には、定期便ボックス本体も入れること（このリストに出るのは同梱する品だけです）。');
+      bs.getRange(bRows.length + 2, 1).setFontWeight('bold');
       bs.setFrozenRows(1);
       bs.getRange(1, 1, 1, bHead.length).setFontWeight('bold');
       bs.setColumnWidth(4, 320); bs.setColumnWidth(6, 320);

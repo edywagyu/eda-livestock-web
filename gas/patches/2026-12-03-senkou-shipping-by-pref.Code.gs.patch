@@ -895,24 +895,15 @@ diff --git a/gas/Code.gs b/gas/Code.gs
          // 🔴 定期便タブ: 直近の20日引き落とし分だけ＝次回発送する方々。前回までの回は出さない。
          if (kind === 'sub' && (placedNum == null || !isFinite(placedNum) || placedNum < SUB_CUTOFF)) return;
          // 🔴 今日出す分だけ: 着日T − 輸送日数(西1/東2) − 余裕(希望日1/最短0) = 発送期限。今日より先の宛先は出さない。
-@@ -6608,14 +7347,38 @@
-           if (_T - _transit - (_wish ? 1 : 0) > todayNum) return;                                   // まだ先＝今日は出さない
+@@ -6609,13 +7348,31 @@
          }
          // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
--        const hinmei = its.length
+         const hinmei = its.length
 -          ? ((its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
--          : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
-+        /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
-+           品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。
-+           🔴 定期便の注文は、明細があっても「定期便ボックス（プラン）」を先に出す。
-+              商品名に置き換わると、12/30 の荷造りで箱そのものを入れ忘れる余地が残る
-+              （定期便の申込と先行販売を同じ注文で頼まれた回で起きる）。 */
-+        const hinmei = isSub
-+          ? ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '')
-+             + (its.length ? (' 他' + its.length + '点') : subExtra))
-+          : (its.length
-+              ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
-+              : '');
++          /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
++             品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。 */
++          ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
+           : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
          // 🔴 お届け先ごとの希望日/時間（destinations[].delivery）を優先。無ければ注文共通(order-level)へフォールバック。
          const _dv = addr.delivery || {};
 -        const _dd = (kind === 'sub') ? SUB_ARRIVE                                              // 定期便は翌月1日着で固定
@@ -939,7 +930,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
                    : (_dv.time ? timeCode(_dv.time) : orderTCode);
          pushRow(addr.tel || addr.phone || get(row, 'customer_phone') || '', addr.zip || '', (addr.pref || '') + (addr.address || ''), addr.name || name, hinmei, _dd, _tc);
        });
-@@ -6623,7 +7386,7 @@
+@@ -6623,7 +7380,7 @@
        pushRow('', '', '', name, '', orderDDate, orderTCode);
      }
    });
@@ -948,7 +939,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  }
  
  /* スタッフがB2クラウドへ取り込むCSV(?action=b2_csv)。取込パターン=「基本レイアウト(csv)」・取込み開始行=2。 */
-@@ -6673,15 +7436,53 @@
+@@ -6673,15 +7430,58 @@
        ['① 「発送リスト」タブを開く → ファイル → ダウンロード → カンマ区切り形式(.csv)'],
        ['② ヤマトB2クラウド → 外部データから発行 → 取込パターン「基本レイアウト(csv,xls,xlsx)」/ 取込み開始行=2 → 取込み開始'],
        ['③ 「修正必要 0件」を確認 → 印刷内容の確認へ → 発行（ラベル印刷）'],
@@ -959,7 +950,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
      ]);
 +    /* 🎁 同梱ぶんがある期間だけ、使い方に手順を足す */
 +    if ((b.senkouBundle || []).length) {
-+      help.getRange(11, 1, 9, 1).setValues([
++      help.getRange(11, 1, 10, 1).setValues([
 +        ['🎁「12_30 同梱リスト」タブ: 年末の定期便に同梱をご希望のぶんです（' + b.senkouBundle.length + ' 件）。'],
 +        ['　送り状は作りません。12月30日（水）お届けの定期便の箱に、リストの品を入れてください。'],
 +        ['　（同じ宛先に通常のご注文が混ざっている場合も、その箱にまとめて入れます＝リストに全品が出ています）'],
@@ -968,7 +959,8 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +        ['　 （通常の「発送完了として記録する」は伝票番号が空だと進めません）'],
 +        ['　 これをしないと未発送アラートが鳴り続け、このリストからも消えません。'],
 +        ['　『定期便』列: ○=ECに直近(70日)の定期便注文あり ／ 要確認=手管理の方は必ずこちら。'],
-+        ['　 「箱が無い」の意味ではなく「目で確かめる」合図です。70日以内に解約された方も ○ と出ます。']
++        ['　 「箱が無い」の意味ではなく「目で確かめる」合図です。70日以内に解約された方も ○ と出ます。'],
++        ['⚠️ 定期便の方のお箱には、定期便ボックス本体も入れること（このリストに出るのは同梱する品だけです）。']
 +      ]);
 +    }
      help.setColumnWidth(1, 760);
@@ -991,6 +983,10 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +        return [x.order, x.name, x.zip, x.addr, x.tel, x.items, x.sub ? '○' : '要確認'];
 +      }));
 +      bs.getRange(1, 1, bRows.length, bHead.length).setValues(bRows);
++      /* 現場への注意。このリストに出るのは「箱に入れる品」だけで、箱そのものは別。 */
++      bs.getRange(bRows.length + 2, 1).setValue(
++        '⚠️ 定期便の方のお箱には、定期便ボックス本体も入れること（このリストに出るのは同梱する品だけです）。');
++      bs.getRange(bRows.length + 2, 1).setFontWeight('bold');
 +      bs.setFrozenRows(1);
 +      bs.getRange(1, 1, 1, bHead.length).setFontWeight('bold');
 +      bs.setColumnWidth(4, 320); bs.setColumnWidth(6, 320);
