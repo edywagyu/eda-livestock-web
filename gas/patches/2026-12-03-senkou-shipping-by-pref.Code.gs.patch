@@ -813,7 +813,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
      return body;
    });
    return asHtml ? lines.join('<br>') : lines.map(function (l) { return '・' + l; }).join('\n');
-@@ -6541,8 +7221,34 @@
+@@ -6541,8 +7221,38 @@
    const SUB_CUTOFF = _ymdDayNum(_billY + '-' + _pad2(_billM + 1) + '-20');        // この日以降の課金分が次回発送対象
    let _arrY = _billY, _arrM = _billM + 1;                                          // 着日=翌月1日
    if (_arrM > 11) { _arrM = 0; _arrY += 1; }
@@ -824,7 +824,11 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +     （2026-12-03 田崎さん確定）。
 +     🔴 条件は「2026年12月の課金分」だけ。他の月の挙動は一切変えない。
 +     時間帯の 0812（午前中）固定もそのまま。 */
-+  const SUB_ARRIVE_IS_1230 = (_billY === 2026 && _billM === 11);
++  /* 🔴 20日締めの仕様上、_billM===11（2026年12月の課金）は 2026/12/20〜2027/1/19 の
++     まる1か月 true になる。その窓のまま上書きすると、年明けに申し込んだ方の初回ボックスの
++     送り状まで「2026/12/30」＝過去日になる（main では 2027/01/01 だった）。
++     上書きするのは 12/30 当日までに限る。 */
++  const SUB_ARRIVE_IS_1230 = (_billY === 2026 && _billM === 11 && todayNum <= _ymdDayNum('2026-12-30'));
 +  if (SUB_ARRIVE_IS_1230) SUB_ARRIVE = '2026/12/30';
 +  const SUB_ARRIVE_NUM = _ymdDayNum(SUB_ARRIVE.replace(/\//g, '-'));
    const rows = [];
@@ -849,7 +853,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    let excluded = 0;
    data.slice(1).forEach(row => {
      const ps = String(get(row, 'payment_status') || '').toLowerCase();
-@@ -6591,11 +7297,40 @@
+@@ -6591,11 +7301,40 @@
      const dest = get(row, 'destinations_json');
      try {
        const d = JSON.parse(dest);
@@ -891,15 +895,24 @@ diff --git a/gas/Code.gs b/gas/Code.gs
          // 🔴 定期便タブ: 直近の20日引き落とし分だけ＝次回発送する方々。前回までの回は出さない。
          if (kind === 'sub' && (placedNum == null || !isFinite(placedNum) || placedNum < SUB_CUTOFF)) return;
          // 🔴 今日出す分だけ: 着日T − 輸送日数(西1/東2) − 余裕(希望日1/最短0) = 発送期限。今日より先の宛先は出さない。
-@@ -6609,13 +7344,31 @@
+@@ -6608,14 +7347,38 @@
+           if (_T - _transit - (_wish ? 1 : 0) > todayNum) return;                                   // まだ先＝今日は出さない
          }
          // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
-         const hinmei = its.length
+-        const hinmei = its.length
 -          ? ((its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
-+          /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
-+             品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。 */
-+          ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
-           : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
+-          : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
++        /* 🎍 品名は箱に印字されてお客様の手元に届く。先行販売の内部名 '先行｜' は出さない。
++           品名2は25全角文字までなので、接頭辞の3文字ぶんも効く。
++           🔴 定期便の注文は、明細があっても「定期便ボックス（プラン）」を先に出す。
++              商品名に置き換わると、12/30 の荷造りで箱そのものを入れ忘れる余地が残る
++              （定期便の申込と先行販売を同じ注文で頼まれた回で起きる）。 */
++        const hinmei = isSub
++          ? ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '')
++             + (its.length ? (' 他' + its.length + '点') : subExtra))
++          : (its.length
++              ? ((its[0].displayTitle || its[0].title || '') + (its.length > 1 ? (' 他' + (its.length - 1) + '点') : ''))
++              : '');
          // 🔴 お届け先ごとの希望日/時間（destinations[].delivery）を優先。無ければ注文共通(order-level)へフォールバック。
          const _dv = addr.delivery || {};
 -        const _dd = (kind === 'sub') ? SUB_ARRIVE                                              // 定期便は翌月1日着で固定
@@ -926,7 +939,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
                    : (_dv.time ? timeCode(_dv.time) : orderTCode);
          pushRow(addr.tel || addr.phone || get(row, 'customer_phone') || '', addr.zip || '', (addr.pref || '') + (addr.address || ''), addr.name || name, hinmei, _dd, _tc);
        });
-@@ -6623,7 +7376,7 @@
+@@ -6623,7 +7386,7 @@
        pushRow('', '', '', name, '', orderDDate, orderTCode);
      }
    });
@@ -935,20 +948,27 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  }
  
  /* スタッフがB2クラウドへ取り込むCSV(?action=b2_csv)。取込パターン=「基本レイアウト(csv)」・取込み開始行=2。 */
-@@ -6677,11 +7430,47 @@
+@@ -6673,15 +7436,53 @@
+       ['① 「発送リスト」タブを開く → ファイル → ダウンロード → カンマ区切り形式(.csv)'],
+       ['② ヤマトB2クラウド → 外部データから発行 → 取込パターン「基本レイアウト(csv,xls,xlsx)」/ 取込み開始行=2 → 取込み開始'],
+       ['③ 「修正必要 0件」を確認 → 印刷内容の確認へ → 発行（ラベル印刷）'],
+-      ['④ 発送後、STAFFページで該当注文に伝票番号を入力し「発送済として記録」（お客様へ通知が1回送られます）'],
++      ['④ 発送後、STAFFページで該当注文に伝票番号を入力し「発送完了として記録する」（お客様へ通知が1回送られます）'],
        [''],
        ['※ このリストは「未発送の実注文のみ」。発送処理すると次回更新で自動的に消えます。'],
      ]);
 +    /* 🎁 同梱ぶんがある期間だけ、使い方に手順を足す */
 +    if ((b.senkouBundle || []).length) {
-+      help.getRange(11, 1, 7, 1).setValues([
++      help.getRange(11, 1, 9, 1).setValues([
 +        ['🎁「12_30 同梱リスト」タブ: 年末の定期便に同梱をご希望のぶんです（' + b.senkouBundle.length + ' 件）。'],
 +        ['　送り状は作りません。12月30日（水）お届けの定期便の箱に、リストの品を入れてください。'],
 +        ['　（同じ宛先に通常のご注文が混ざっている場合も、その箱にまとめて入れます＝リストに全品が出ています）'],
 +        ['⑤ 同梱ぶんの発送処理: 送り状が無いので伝票番号は入りません。STAFFページで該当注文を開き、'],
 +        ['　 「通知せず「発送済み」にする（伝票番号なし）」を押してください。'],
 +        ['　 （通常の「発送完了として記録する」は伝票番号が空だと進めません）'],
-+        ['　 これをしないと未発送アラートが鳴り続け、このリストからも消えません。']
++        ['　 これをしないと未発送アラートが鳴り続け、このリストからも消えません。'],
++        ['　『定期便』列: ○=ECに直近(70日)の定期便注文あり ／ 要確認=手管理の方は必ずこちら。'],
++        ['　 「箱が無い」の意味ではなく「目で確かめる」合図です。70日以内に解約された方も ○ と出ます。']
 +      ]);
 +    }
      help.setColumnWidth(1, 760);

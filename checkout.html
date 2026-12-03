@@ -2303,9 +2303,13 @@ function restampSenkouVariants(fallbackLabel) {
   var label = fallbackLabel || 'お届け日を指定する';
   var d = (typeof findItemDestination === 'function') ? findItemDestination(i) : null;
   if (d) {
+   /* 🔴 行き先が分かっているなら fallback は使わない。
+      ご自宅（非ギフト・同梱でもない）に「ギフトとして送る」が残ると、
+      ご注文確認メールに事実でないことが出る（ギフトの割り当てを忘れた方で起きる）。 */
    var idx = (destinations || []).indexOf(d);
    if (destIsSenkouTeikibin(d, idx)) label = '年末の定期便に同梱';
    else if (d.type === 'gift') label = 'ギフトとして送る';
+   else label = 'お届け日を指定する';
   }
   var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
   var next = base + '／お届け: ' + label;
