@@ -807,6 +807,37 @@ body{
       /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P087)に置く。
          カードには出さない（2026-09-02 ryotaro指示）。 */
       desc: ''
+    },
+    /* ===== 訳あり霜降り焼肉（P096）2026-12-03 田崎さん価格決裁 ¥1,800 =====
+       🔴 name は products シート(本番DB)と1文字も変えない。GAS の在庫減算
+          (decrementStockAfterOrder) と決済前チェック(validateStockBeforeCheckout)が
+          商品名の完全一致でしか動かない。
+          🔴 本番 products シートには、まだこの行を登録していない（承認後に追記）。
+             未登録だと在庫チェックが fail-open で売り越す。
+       🔴 在庫は未決のため 0。カードは「完売しました」になりカートに入らない
+          ＝これが意図した状態。数が決まったら products シートに行を足して
+          stock を入れること（ここは取得失敗時の控え）。
+       🔴 期間限定ではない＝ startAt / endAt / prestartHidden は付けない。
+          在庫が入った時点から売れる通常の訳あり単品（P079〜P087 と同じ扱い）。
+       🔴 listPrice は入れない。取り消し線・「◯パーセントOFF」は一切出さない。
+          価格比較は compareTo: 'P062' が通常品のライブ値から1行だけ出す。
+       🔴 「残り◯個」「◯個限定」は出さない（2026-08-31 / 2026-10-11 田崎さん決裁）。
+          showLeft は付けない。limitedTotal: 0 のまま。
+       🔴 まとめ買いの設定は無い＝「◯つ以上買うとさらにお得」は出ない。 */
+    {
+      /* 通常品と比べていくら安いかを出す。相手は productId で指すだけで、
+         金額・差額は products のライブ値から毎回計算する（手書きの数字は置かない）。
+         相手が在庫0・非公開・内容量ちがいのときは比較ごと出ない。 */
+      compareTo: 'P062',
+      productId: 'P096', variantId: 'WAKEARI-SHIMOFURI-YAKINIKU',
+      detailId: 'P096',
+      name: '訳あり霜降り焼肉',
+      variant: '1袋 200g',
+      price: 1800, listPrice: 0, stock: 0, limitedTotal: 0,
+      img: 'public/images/products/drive/shimofuri-yakiniku.jpg',
+      /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P096)に置く。
+         カードには出さない（2026-09-02 ryotaro指示）。 */
+      desc: ''
     }
   ];
 
