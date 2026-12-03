@@ -154,7 +154,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    const pseudoSession = 'bank-' + orderNum;
    const lock = LockService.getScriptLock();
    try { lock.waitLock(30000); } catch (e) {}
-@@ -2144,13 +2218,36 @@
+@@ -2144,13 +2218,39 @@
    dests.forEach(function (a) {
      var wish = _ymdDayNum((a.delivery || {}).date) || orderWish;
      var T = wish || (baseDayNum != null ? baseDayNum + 3 : null);    // 希望日なし＝最短(起点+3日着・checkout の min と一致)
@@ -187,12 +187,15 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +    var floorDay = _ymdDayNum(SENKOU_SHIP_FROM_YMD_);
 +    if (floorDay != null && best < floorDay) best = floorDay;
 +  }
-+  if (best < today) return today;
++  if (best < today) best = today;
++  /* 📅 今日に丸めた結果が日曜になることがある（日曜に画面を開いた方）。
++     先行販売の注文だけ、その場合は翌日（月）へずらす。過去には戻せないので後ろへ。 */
++  if (senkouHasItemInDests_(dests) && new Date(best * 86400000).getUTCDay() === 0) best = best + 1;
 +  return best;
  }
  
  /* 「9月5日（金）」。通知・マイページの表記をこの1本に統一する。 */
-@@ -2554,6 +2651,9 @@
+@@ -2554,6 +2654,9 @@
      lock.releaseLock();
    }
  
@@ -202,7 +205,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    /* 🧾 請求リンクの控えに結果を書き戻す */
    markInvoiceLink_(meta.invoice_link_id, meta.invoice_no,
      (String(session.payment_status || '').toLowerCase() === 'paid' ? '支払済み（カード）' : '申込あり（' + (session.payment_status || '確認中') + '）'),
-@@ -4153,6 +4253,570 @@
+@@ -4153,6 +4256,570 @@
    }
  }
  
@@ -773,7 +776,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  function calcShipping(subtotal, pref, halfOff) {
    if (subtotal >= 11000) return 0; // ¥11,000以上 送料無料
    // 北海道/沖縄は追加料金
-@@ -4227,7 +4891,7 @@
+@@ -4227,7 +4894,7 @@
        let idx = hdr.indexOf('items_json');
        if (idx === -1) { sh.getRange(1, hdr.length + 1).setValue('items_json'); idx = hdr.length; }
        sh.getRange(sh.getLastRow(), idx + 1).setValue(JSON.stringify(items.map(function (it) {
@@ -782,7 +785,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
        })));
      } catch (e) { log('pending_items_write_error', { order: orderNum, error: e.message }); }
    }
-@@ -4555,13 +5219,22 @@
+@@ -4555,13 +5222,22 @@
    if (!items.length) return '';
    var lines = items.map(function (it) {
      var v = String(it.variant || '');
@@ -806,7 +809,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
      return body;
    });
    return asHtml ? lines.join('<br>') : lines.map(function (l) { return '・' + l; }).join('\n');
-@@ -6541,8 +7214,17 @@
+@@ -6541,8 +7217,17 @@
    const SUB_CUTOFF = _ymdDayNum(_billY + '-' + _pad2(_billM + 1) + '-20');        // この日以降の課金分が次回発送対象
    let _arrY = _billY, _arrM = _billM + 1;                                          // 着日=翌月1日
    if (_arrM > 11) { _arrM = 0; _arrY += 1; }
@@ -825,22 +828,26 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    let excluded = 0;
    data.slice(1).forEach(row => {
      const ps = String(get(row, 'payment_status') || '').toLowerCase();
-@@ -6591,11 +7273,31 @@
+@@ -6591,11 +7276,36 @@
      const dest = get(row, 'destinations_json');
      try {
        const d = JSON.parse(dest);
+-      d.forEach(addr => {
 +      /* 🎁 お届け方法は destinations[0].senkou（checkout.html が積む）に入っている。
-+         'teikibin' なら、この注文の先行品は 12/30 の定期便の箱に同梱する。 */
++         'teikibin' なら、この注文の先行品は 12/30 の定期便の箱に同梱する。
++         🔴 同梱にしてよいのは「ご自宅」宛（_ai===0 かつ非ギフト）だけ。
++            ギフト宛まで同梱に回すと、贈り先への送り状が消えて品物がご本人の箱に入る。 */
 +      let _senkouWay = '';
 +      (d || []).forEach(function (x) { if (x && x.senkou && x.senkou.method) _senkouWay = x.senkou.method; });
-       d.forEach(addr => {
++      d.forEach((addr, _ai) => {
          // 商品が割り当てられていない宛先(ギフトのご依頼主=差出人など)は配送ラベルを作らない。
          // ただし定期便は items 空が正常形＝ボックスとして出荷対象に含める。
          const its = Array.isArray(addr.items) ? addr.items : [];
          if (its.length === 0 && !isSub) return;
 +        /* 🎁 同梱ぶんは送り状を作らない。定期便の箱に入れるので伝票は1枚でよい。
-+           代わりに同梱リストへ回す（誰の箱に何を入れるかが現場で分かる形）。 */
-+        if (_senkouWay === 'teikibin' && its.some(function (it) {
++           代わりに同梱リストへ回す（誰の箱に何を入れるかが現場で分かる形）。
++           🔴 ギフト宛は同梱にしない＝通常どおり送り状を出す。 */
++        if (_senkouWay === 'teikibin' && _ai === 0 && addr.type !== 'gift' && its.some(function (it) {
 +              return String((it && it.title) || '').indexOf('先行｜') === 0; })) {
 +          senkouBundle.push({
 +            order: orderNo,
@@ -848,8 +855,10 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +            zip: addr.zip || '',
 +            addr: (addr.pref || '') + (addr.address || ''),
 +            tel: addr.tel || addr.phone || get(row, 'customer_phone') || '',
-+            items: its.filter(function (it) { return String((it && it.title) || '').indexOf('先行｜') === 0; })
-+                      .map(function (it) { return (it.displayTitle || it.title || '') + ' ×' + (it.qty || 1); })
++            /* 🔴 その宛先の「全品」を載せる。先行品だけ拾うと、同じ宛先に混ざった通常品が
++               送り状からも同梱リストからも消えて出荷漏れになる（カートは共有なので混在は起きる）。
++               送料もこの宛先で1回しか頂いていないので、同じ箱に入れるのが整合する。 */
++            items: its.map(function (it) { return (it.displayTitle || it.title || '') + ' ×' + (it.qty || 1); })
 +                      .join(' / ')
 +          });
 +          return;
@@ -857,7 +866,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
          // 🔴 定期便タブ: 直近の20日引き落とし分だけ＝次回発送する方々。前回までの回は出さない。
          if (kind === 'sub' && (placedNum == null || !isFinite(placedNum) || placedNum < SUB_CUTOFF)) return;
          // 🔴 今日出す分だけ: 着日T − 輸送日数(西1/東2) − 余裕(希望日1/最短0) = 発送期限。今日より先の宛先は出さない。
-@@ -6609,7 +7311,9 @@
+@@ -6609,13 +7319,21 @@
          }
          // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
          const hinmei = its.length
@@ -868,7 +877,21 @@ diff --git a/gas/Code.gs b/gas/Code.gs
            : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
          // 🔴 お届け先ごとの希望日/時間（destinations[].delivery）を優先。無ければ注文共通(order-level)へフォールバック。
          const _dv = addr.delivery || {};
-@@ -6623,7 +7327,7 @@
+-        const _dd = (kind === 'sub') ? SUB_ARRIVE                                              // 定期便は翌月1日着で固定
++        /* 🔴 定期便の着日・時間帯は「定期便タブ(kind==='sub')のときだけ」固定していたが、
++           30分ごとに自動更新される「EC発送」スプレッドは kind 未指定で呼ばれるため、
++           そちらには注文側の日付が出ていた。12/30 にお届けするのが A案の前提なので、
++           kind を問わず『今回の課金サイクルの定期便行』は SUB_ARRIVE / 0812 を使う。
++           前の回の売れ残り（SUB_CUTOFF より前の未発送）は従来どおり注文側の日付のまま。 */
++        const _subFixed = isSub && (placedNum != null && isFinite(placedNum) && placedNum >= SUB_CUTOFF);
++        const _dd = _subFixed ? SUB_ARRIVE                                                     // 定期便は翌月1日着で固定（12月分は12/30）
+                   : (_dv.date ? String(_dv.date).slice(0, 10).replace(/-/g, '/') : orderDDate);
+-        const _tc = (kind === 'sub') ? '0812'                                                  // 定期便は午前中着で固定
++        const _tc = _subFixed ? '0812'                                                         // 定期便は午前中着で固定
+                   : (_dv.time ? timeCode(_dv.time) : orderTCode);
+         pushRow(addr.tel || addr.phone || get(row, 'customer_phone') || '', addr.zip || '', (addr.pref || '') + (addr.address || ''), addr.name || name, hinmei, _dd, _tc);
+       });
+@@ -6623,7 +7341,7 @@
        pushRow('', '', '', name, '', orderDDate, orderTCode);
      }
    });
@@ -877,15 +900,18 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  }
  
  /* スタッフがB2クラウドへ取り込むCSV(?action=b2_csv)。取込パターン=「基本レイアウト(csv)」・取込み開始行=2。 */
-@@ -6677,11 +7381,38 @@
+@@ -6677,11 +7395,41 @@
        [''],
        ['※ このリストは「未発送の実注文のみ」。発送処理すると次回更新で自動的に消えます。'],
      ]);
-+    /* 🎁 同梱ぶんがある期間だけ、使い方に1行足す */
++    /* 🎁 同梱ぶんがある期間だけ、使い方に手順を足す */
 +    if ((b.senkouBundle || []).length) {
-+      help.getRange(11, 1, 2, 1).setValues([
++      help.getRange(11, 1, 5, 1).setValues([
 +        ['🎁「12_30 同梱リスト」タブ: 年末の定期便に同梱をご希望のぶんです（' + b.senkouBundle.length + ' 件）。'],
-+        ['　送り状は作りません。12月30日（水）お届けの定期便の箱に、リストの品を入れてください。']
++        ['　送り状は作りません。12月30日（水）お届けの定期便の箱に、リストの品を入れてください。'],
++        ['　（同じ宛先に通常のご注文が混ざっている場合も、その箱にまとめて入れます＝リストに全品が出ています）'],
++        ['⑤ 同梱ぶんの発送処理: 送り状が無いので伝票番号は入りません。STAFFページで該当注文を開き、'],
++        ['　 伝票番号を空のまま「発送済として記録」してください。これをしないと未発送アラートが鳴り続け、このリストからも消えません。']
 +      ]);
 +    }
      help.setColumnWidth(1, 760);

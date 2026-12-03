@@ -1655,12 +1655,27 @@ async function runSenkouSubscriberCheck() {
     const r = await window.EDA_API.get('senkou_is_subscriber', { email: email, line_uid: uid });
     if (!r || r.ok !== true) return;                     /* 判定できない＝通す */
     if (r.subscriber === true) return;
-    if (!SENKOU_SUB_GATE_STRICT && r.source !== 'none') return;
+    /* 🔴 非厳格モードでは、ここで必ず通す。
+       定期便の正本は手管理の方々で、subscriptions シートにも直近の注文にも出ない。
+       以前は `r.source !== 'none'` を足していたが、subscriber:false のとき source は
+       必ず 'none' なので常に偽＝実質 fail-closed（本来の対象者が全員弾かれる）だった。 */
+    if (!SENKOU_SUB_GATE_STRICT) return;
     /* ご利用が確認できなかった → 日付指定に切り替えてご案内する */
     const sk = (destinations[0] && destinations[0].senkou) || {};
-    sk.method = 'date'; sk.label = 'お届け日を指定する';
+    sk.method = 'date'; sk.label = 'お届け日を指定する'; sk.date = '';
     destinations[0].senkou = sk;
     try { localStorage.setItem('eda-senkou-delivery', JSON.stringify(sk)); } catch (e) {}
+    /* 🔴 明細の variant 末尾（senkou.html の stampCart が付けた「／お届け: 年末の定期便に同梱」）も
+       書き直す。ここを残すと、ご注文確認メールの全明細に「年末の定期便に同梱」が印字される。
+       12/30 を入れてあった eda-deliv-date も消す。 */
+    cartItems.forEach(function (c) {
+      if (!c || !c.senkou) return;
+      var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
+      c.variantBase = base;
+      c.variant = base + '／お届け: ' + sk.label;
+    });
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {}
+    try { localStorage.removeItem('eda-deliv-date'); } catch (e) {}
     destinations.forEach(function (d) {
       if (destHasSenkou(d) && d.delivery) d.delivery.date = '';   /* 12/30 をやめて最短に戻す */
     });
@@ -2304,9 +2319,16 @@ function senkouTeikibinLabel() {
  var D = window.EDA_SENKOU_DELIVERY;
  return D ? D.labelOf(senkouTeikibinDate()) : '12月30日（水）';
 }
-/* その宛先が「先行品 × 定期便に同梱」か（＝お届け日を選ばせず 12/30 固定にする宛先） */
-function destIsSenkouTeikibin(d) {
- return destHasSenkou(d) && senkouMethod() === 'teikibin';
+/* その宛先が「先行品 × 定期便に同梱」か（＝お届け日を選ばせず 12/30 固定にする宛先）
+   🔴 同梱にできるのは「ご自宅」宛（dIdx===0 かつ非ギフト）だけ。
+      ご自宅の定期便の箱に入れる方法なので、ギフト宛には使えない。
+      ギフト宛まで同梱にすると、贈り先への送り状が消えて品物がご本人の箱に入る。
+      GAS 側（b2Rows_）も同じ条件で絞っている。 */
+function destIsSenkouTeikibin(d, dIdx) {
+ if (!destHasSenkou(d)) return false;
+ if (senkouMethod() !== 'teikibin') return false;
+ var idx = (dIdx === undefined) ? (destinations || []).indexOf(d) : dIdx;
+ return idx === 0 && d && d.type !== 'gift';
 }
 function senkouMinLabelFor(pref) {
   var D = window.EDA_SENKOU_DELIVERY;
@@ -3774,7 +3796,7 @@ function _timeSelectHtml(dIdx, cur) {
 function refreshSenkouDeliveryUi(dIdx) {
  const d = destinations[dIdx];
  if (!d || !destHasSenkou(d)) return;
- if (destIsSenkouTeikibin(d)) return;      /* 同梱は 12/30 固定＝日付欄が無い */
+ if (destIsSenkouTeikibin(d, dIdx)) return;      /* 同梱は 12/30 固定＝日付欄が無い */
  const b = _deliveryBounds(d);
  const dateEl = document.querySelector('.dest-field-date[data-dest="' + dIdx + '"]');
  if (dateEl) {
@@ -3809,7 +3831,7 @@ function deliveryFieldHtml(dest, dIdx) {
     🔴 丸める場所をここ1か所にしているのは、下限が動く経路が複数あるため:
        都道府県を選び直す／郵便番号から自動で入る／商品を別の宛先に割り当て直す。
        どれも最後は renderDestinations() → この関数を通る。 */
- if (destIsSenkouTeikibin(dest)) {
+ if (destIsSenkouTeikibin(dest, dIdx)) {
   dv.date = senkouTeikibinDate();          /* 同梱は 12/30 固定 */
   /* 🎁 時間帯も定期便の箱と同じ午前中にそろえる。
      同梱ブロックは時間帯セレクトを出さないので、既定の 18:00-20:00 が残ると
@@ -3849,7 +3871,7 @@ function deliveryFieldHtml(dest, dIdx) {
   : '';
  /* 🎁 同梱の宛先は日付を選ばせず、12月30日（水）と出すだけにする。
     時間帯は定期便の箱と同じ便なので、こちらも選ばせない。 */
- if (destIsSenkouTeikibin(dest)) {
+ if (destIsSenkouTeikibin(dest, dIdx)) {
   return `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)">`
    + `<div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>`
    + `<div style="background:rgba(212,169,59,0.10);border:1px solid rgba(212,169,59,0.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--color-forest);font-weight:600">`
@@ -3907,7 +3929,7 @@ function resolveDestDelivery(d, dIdx) {
   /* 🎁「年末の定期便に同梱」は 12月30日（水）で固定。
      定期便をお持ちの方は _deliveryBounds().first（＝翌月1日・2027-01-01）が入ってしまうので、
      床ではなく上書きする。画面も同じ日付を出す（deliveryFieldHtml）。 */
-  if (destIsSenkouTeikibin(d)) { r.date = senkouTeikibinDate(); return r; }
+  if (destIsSenkouTeikibin(d, dIdx)) { r.date = senkouTeikibinDate(); return r; }
   var floorYmd = senkouMinDateFor(d.pref);
   if (!r.date || r.date < floorYmd) r.date = floorYmd;
   return r;
