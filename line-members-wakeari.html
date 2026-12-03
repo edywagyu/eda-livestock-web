@@ -814,9 +814,11 @@ body{
           商品名の完全一致でしか動かない。
           🔴 本番 products シートには、まだこの行を登録していない（承認後に追記）。
              未登録だと在庫チェックが fail-open で売り越す。
-       🔴 在庫は未決のため 0。カードは「完売しました」になりカートに入らない
-          ＝これが意図した状態。数が決まったら products シートに行を足して
-          stock を入れること（ここは取得失敗時の控え）。
+       🔴 在庫 7袋（2026-12-03 田崎さん決裁「7パック、訳あり品」）。
+          ここの数字は取得失敗時の控えで、画面は public_catalog のライブ値で上書きされる。
+          本番 products シートに P096 の行を追記するまでライブ値は来ない
+          （＝承認前はカードが控えの7で描かれるが、カートに入れられるのは
+            stockConfirmed が立ってからなので売れはしない）。
        🔴 期間限定ではない＝ startAt / endAt / prestartHidden は付けない。
           在庫が入った時点から売れる通常の訳あり単品（P079〜P087 と同じ扱い）。
        🔴 listPrice は入れない。取り消し線・「◯パーセントOFF」は一切出さない。
@@ -833,7 +835,7 @@ body{
       detailId: 'P096',
       name: '訳あり霜降り焼肉',
       variant: '1袋 200g',
-      price: 1800, listPrice: 0, stock: 0, limitedTotal: 0,
+      price: 1800, listPrice: 0, stock: 7, limitedTotal: 0,
       img: 'public/images/products/drive/shimofuri-yakiniku.jpg',
       /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P096)に置く。
          カードには出さない（2026-09-02 ryotaro指示）。 */
