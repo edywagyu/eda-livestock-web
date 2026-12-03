@@ -227,10 +227,10 @@
       images: ['public/images/products/drive/thin-roast.jpg']
     },
     {
-      productId: 'P010', variantId: 'RAW-HAM', sku: 'EDA-RAWHAM-50',
+      productId: 'P010', variantId: 'RAW-HAM', sku: 'EDA-RAWHAM-40',
       stripePriceId: 'price_1TW74rGSkhU1UEcidTIwRPd5',
-      name: '生ハム', variant: '個包装 50g',
-      price: 1250, weight: 50, stock: 14, temp: '冷凍',
+      name: '生ハム', variant: '40g',
+      price: 1250, weight: 40, stock: 14, temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Raw Ham',
       description: '赤身を低温で長時間熟成。豚とは異なる、和牛だけの深み。ワインの夕べに。',
       images: ['public/images/products/drive/raw-ham.jpg']
