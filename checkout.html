@@ -1553,7 +1553,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
         （2026-12-03 レビュー指摘。以前は </body> 直前に置いていて効いていなかった） -->
 <script src="public/js/senkou-shipping.js?v=002"></script>
 <script src="public/js/senkou-limits.js?v=001"></script>
-<script src="public/js/senkou-delivery.js?v=001"></script>
+<script src="public/js/senkou-delivery.js?v=002"></script>
 <script>
 /* ============================================================
  * 4購入導線統合 Checkout — Mode 自動判定
@@ -2228,6 +2228,27 @@ function senkouMinDateFor(pref) {
   var D = window.EDA_SENKOU_DELIVERY;
   return D ? D.minDateFor(pref) : '2026-12-22';   /* 読めないときも遅い方に倒す */
 }
+/* 🎁「年末の定期便に同梱」が選ばれているか。senkou.html から localStorage で渡ってきて、
+   init が destinations[0].senkou に積んでいる。 */
+function senkouMethod() {
+ var sk = (destinations[0] && destinations[0].senkou) || null;
+ if (!sk) { try { sk = JSON.parse(localStorage.getItem('eda-senkou-delivery') || 'null'); } catch (e) { sk = null; } }
+ return (sk && sk.method) || '';
+}
+/* 同梱を選んだときのお届け日（固定）。年内の定期便のお届けは 12月30日（水）。
+   毎月1日固定ではない（2026-12-03 田崎さん確定）。 */
+function senkouTeikibinDate() {
+ var D = window.EDA_SENKOU_DELIVERY;
+ return (D && D.TEIKIBIN_DATE) || '2026-12-30';
+}
+function senkouTeikibinLabel() {
+ var D = window.EDA_SENKOU_DELIVERY;
+ return D ? D.labelOf(senkouTeikibinDate()) : '12月30日（水）';
+}
+/* その宛先が「先行品 × 定期便に同梱」か（＝お届け日を選ばせず 12/30 固定にする宛先） */
+function destIsSenkouTeikibin(d) {
+ return destHasSenkou(d) && senkouMethod() === 'teikibin';
+}
 function senkouMinLabelFor(pref) {
   var D = window.EDA_SENKOU_DELIVERY;
   return D ? D.labelOf(D.minDateFor(pref)) : '12月22日（火）';
@@ -2585,7 +2606,11 @@ function renderModeBanner() {
  const _sk = destinations[0] && destinations[0].senkou;
  if (_sk && _sk.label) {
   area.insertAdjacentHTML('beforeend',
-   '<div class="prefill-note">🎍 先行販売のお届け方法：<strong>' + _sk.label + '</strong>（12月20日以降 順次発送）</div>');
+   '<div class="prefill-note">🎍 先行販売のお届け方法：<strong>' + _sk.label + '</strong>'
+   + (_sk.method === 'teikibin'
+      ? '（' + senkouTeikibinLabel() + ' お届けの定期便と同じお箱）'
+      : '（12月20日以降 順次発送）')
+   + '</div>');
  }
 }
 
@@ -3690,6 +3715,7 @@ function _timeSelectHtml(dIdx, cur) {
 function refreshSenkouDeliveryUi(dIdx) {
  const d = destinations[dIdx];
  if (!d || !destHasSenkou(d)) return;
+ if (destIsSenkouTeikibin(d)) return;      /* 同梱は 12/30 固定＝日付欄が無い */
  const b = _deliveryBounds(d);
  const dateEl = document.querySelector('.dest-field-date[data-dest="' + dIdx + '"]');
  if (dateEl) {
@@ -3748,6 +3774,15 @@ function deliveryFieldHtml(dest, dIdx) {
     + `日付を指定されない場合は、最短で <strong style="color:#4A360C">${gPreorder.label}</strong> のお届けとなります。`
     + `</div>`
   : '';
+ /* 🎁 同梱の宛先は日付を選ばせず、12月30日（水）と出すだけにする。
+    時間帯は定期便の箱と同じ便なので、こちらも選ばせない。 */
+ if (destIsSenkouTeikibin(dest)) {
+  return `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)">`
+   + `<div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>`
+   + `<div style="background:rgba(212,169,59,0.10);border:1px solid rgba(212,169,59,0.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--color-forest);font-weight:600">`
+   +   `🎁 年末の定期便に同梱 — <strong>${senkouTeikibinLabel()}</strong> お届けの定期便と同じお箱でお届けします（日付の指定はできません）。`
+   + `</div></div>`;
+ }
  const wrap = (inner) => `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)"><div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>${inner}${preNote}${senkouNote}</div>`;
  const timeOnly = `<div class="dest-form-row"><div class="dest-field"><label>お届け時間帯</label>${timeSel}</div></div>`;
 
@@ -3787,6 +3822,10 @@ function resolveDestDelivery(d, dIdx) {
  const dv = d.delivery || {};
  const _senkouFloor = function (r) {
   if (!destHasSenkou(d)) return r;
+  /* 🎁「年末の定期便に同梱」は 12月30日（水）で固定。
+     定期便をお持ちの方は _deliveryBounds().first（＝翌月1日・2027-01-01）が入ってしまうので、
+     床ではなく上書きする。画面も同じ日付を出す（deliveryFieldHtml）。 */
+  if (destIsSenkouTeikibin(d)) { r.date = senkouTeikibinDate(); return r; }
   var floorYmd = senkouMinDateFor(d.pref);
   if (!r.date || r.date < floorYmd) r.date = floorYmd;
   return r;

@@ -416,7 +416,7 @@ body.has-cart{padding-bottom:92px}
         <input type="radio" name="delivery" value="teikibin">
         <span class="dopt-box">
           <span class="dopt-n">年末の定期便に同梱</span>
-          <span class="dopt-d">12月の定期便と同じお箱でお届けします。</span>
+          <span class="dopt-d">12月30日（水）お届けの定期便と同じお箱でお届けします。</span>
         </span>
       </label>
       <label class="dopt">
@@ -440,7 +440,7 @@ body.has-cart{padding-bottom:92px}
       <li>冷凍便でお届けいたします。</li>
       <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
       <li>12月10日（木）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
-      <li>年末の定期便への同梱をご希望の場合は、ご注文時にお選びください。</li>
+      <li>年末の定期便への同梱をご希望の場合は、ご注文時にお選びください。12月30日（水）お届けの定期便と同じお箱でお届けいたします。</li>
     </ul>
   </section>
 </main>
@@ -465,6 +465,7 @@ body.has-cart{padding-bottom:92px}
 <script src="public/js/sale-close.js?v=003"></script>
 <!-- 🧮 受注上限表（正本）。下のインライン script より先に読む -->
 <script src="public/js/senkou-limits.js?v=001"></script>
+<script src="public/js/senkou-delivery.js?v=002"></script>
 <script>
 (function () {
   'use strict';
@@ -499,6 +500,9 @@ body.has-cart{padding-bottom:92px}
   /* このページには住所の入力が無いので、全国で守れる遅い方（12/22）を下限にしておく。
      西日本22県の 12/21 は、ご住所を入れていただく決済ページ側で選べるようにしてある。 */
   var DELIV_MIN = '2026-12-22';
+  /* 🎁「年末の定期便に同梱」のお届け日（固定）。正本は public/js/senkou-delivery.js。 */
+  var TEIKIBIN_DATE = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
+    ? window.EDA_SENKOU_DELIVERY.TEIKIBIN_DATE : '2026-12-30';
 
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
@@ -691,7 +695,10 @@ body.has-cart{padding-bottom:92px}
       localStorage.setItem(DELIV_KEY, JSON.stringify({
         method: m, label: methodLabel(m), date: (m === 'date' ? d : ''), minDate: DELIV_MIN
       }));
-      if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
+      /* 🎁「年末の定期便に同梱」は 12月30日（水）お届けで固定（2026-12-03 田崎さん確定）。
+         日付は選ばせないので、ここで決め打ちして決済ページへ渡す。 */
+      if (m === 'teikibin') localStorage.setItem('eda-deliv-date', TEIKIBIN_DATE);
+      else if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
       else localStorage.removeItem('eda-deliv-date');
     } catch (e) {}
   }

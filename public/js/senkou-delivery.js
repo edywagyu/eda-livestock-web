@@ -23,6 +23,11 @@
   /* 西日本22県＝翌日着 / それ以外＝翌々日着 */
   var MIN_WEST = '2026-12-21';
   var MIN_EAST = '2026-12-22';
+  /* 🎁「年末の定期便に同梱」を選んだときのお届け日（2026-12-03 田崎さん確定）。
+     年内の定期便のお届けは 12月30日（水）。毎月1日固定ではない。
+     この選択肢ではお届け日を選ばせず、この日で固定する。
+     12/30 は水曜なので日曜スキップに当たらず、西12/21・東12/22 のどちらより後。 */
+  var TEIKIBIN_DATE = '2026-12-30';
 
   var WEST_NEXTDAY_PREFS = [
     '福岡県',
@@ -66,7 +71,7 @@
   }
 
   global.EDA_SENKOU_DELIVERY = {
-    SHIP_FROM: SHIP_FROM, MIN_WEST: MIN_WEST, MIN_EAST: MIN_EAST,
+    SHIP_FROM: SHIP_FROM, MIN_WEST: MIN_WEST, MIN_EAST: MIN_EAST, TEIKIBIN_DATE: TEIKIBIN_DATE,
     WEST_NEXTDAY_PREFS: WEST_NEXTDAY_PREFS,
     isWest: isWest, minDateFor: minDateFor, labelOf: labelOf
   };
