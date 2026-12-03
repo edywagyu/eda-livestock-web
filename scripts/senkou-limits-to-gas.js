@@ -26,16 +26,25 @@ lines.push('};');
 const block = lines.join('\n') + '\n';
 
 if (process.argv.slice(2).includes('--check')) {
+  /* 🔴 .patch も必ず見る（2026-12-03 レビュー指摘）。
+     README のとおり「本番に当てるのは .patch」なので、.new だけ直して .patch を
+     直し忘れると、検査は通るのに本番GASの表は古いまま、という抜けが起きる
+     （実際に刃ソースの上限20で起きた）。
+     .patch は差分ファイルなので、各行の頭に '+' が付いた形で入っている。 */
   const targets = [
+    'gas/patches/2026-12-03-senkou-shipping-by-pref.Code.gs.patch',
     'gas/patches/2026-12-03-senkou-shipping-by-pref.Code.gs.new',
     'gas/Code.gs'
   ].map(f => path.join(ROOT, f)).filter(f => fs.existsSync(f));
+  /* 差分ファイル用に、各行の頭へ '+' を付けた形も作っておく */
+  const plusBlock = block.trim().split('\n').map(l => '+' + l).join('\n');
   let bad = 0, seen = 0;
   targets.forEach(f => {
     const src = fs.readFileSync(f, 'utf8');
+    const want = f.endsWith('.patch') ? plusBlock : block.trim();
     if (src.indexOf('SENKOU_LIMIT_BY_TITLE_') < 0) return;
     seen++;
-    if (src.indexOf(block.trim()) >= 0) console.log('OK   ' + path.relative(ROOT, f));
+    if (src.indexOf(want) >= 0) console.log('OK   ' + path.relative(ROOT, f));
     else { console.error('ズレ ' + path.relative(ROOT, f) + ' — 表が public/js/senkou-limits.js と一致しません'); bad++; }
   });
   if (!seen) { console.error('検査対象が見つかりません（GAS 側にまだ表が入っていない）'); process.exit(1); }

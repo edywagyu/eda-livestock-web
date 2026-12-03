@@ -40,7 +40,7 @@ body{
   position:relative;
   background:
     linear-gradient(90deg,rgba(8,8,8,.96) 0%,rgba(8,8,8,.86) 44%,rgba(8,8,8,.28) 72%,rgba(8,8,8,.5) 100%),
-    url("public/images/products/drive/shimofuri-slice.jpg") center right/cover no-repeat,
+    url("public/images/hero/senkou-shimofuri-slice-plate.jpg") center right/cover no-repeat,
     #0b0b0b;
   min-height:clamp(420px,56vw,560px);
   display:flex;align-items:center;
@@ -97,13 +97,18 @@ body{
   border:1px solid var(--gold);
 }
 .deadline-in{
-  display:flex;align-items:baseline;justify-content:center;
-  flex-wrap:wrap;gap:8px 16px;padding:22px 24px;
+  /* 🔴 PC・スマホとも必ず2段。折り返し任せ(flex-wrap)だと画面幅で1段になる。
+     1列目＝金枠のラベル／2列目＝日付。列幅は広いほうのラベルにそろうので、
+     「ご注文期限」と「発送」の枠幅が同じになり、日付の頭も縦一直線になる。 */
+  display:grid;
+  grid-template-columns:max-content max-content;
+  justify-content:center;align-items:center;
+  gap:12px 16px;padding:22px 24px;
 }
 .deadline-k{
   font-size:11.5px;letter-spacing:.2em;color:var(--gold);
   border:1px solid rgba(212,169,59,.5);padding:3px 10px;
-  position:relative;top:-3px;white-space:nowrap;
+  white-space:nowrap;text-align:center;align-self:center;
 }
 .deadline-d{
   font-family:'Shippori Mincho',serif;font-size:clamp(22px,4.4vw,30px);
@@ -111,11 +116,11 @@ body{
 }
 .deadline-d .u{font-size:.58em;margin:0 .08em;font-weight:500}
 .deadline-d .dow{font-size:.48em;margin-left:.3em;color:#cfc6a8;font-weight:500}
-.deadline-arrow{color:var(--gold);font-size:12px;position:relative;top:-4px}
 @media(max-width:620px){
   .letter{margin-top:26px;padding:24px 20px}
   .letter p{font-size:13.5px;line-height:2.15}
-  .deadline-in{padding:18px 16px;gap:6px 10px}
+  .deadline-in{padding:18px 14px;gap:10px 12px}
+  .deadline-k{letter-spacing:.14em;padding:3px 7px}
 }
 
 /* ───────── FILTERS ───────── */
@@ -290,10 +295,36 @@ body{
 .foot-name{margin-top:16px;font-family:'Shippori Mincho',serif;font-size:21px;letter-spacing:.26em;color:#fff}
 .foot-addr{margin-top:16px;font-size:12px;line-height:2;color:#bdbab1;letter-spacing:.05em}
 
-@media(max-width:899px){
+@media(min-width:621px) and (max-width:899px){
+  /* 🔴 タブレット幅では見出しの右端が肉の明るいところまで伸びる。
+     写真は加工せず、かぶせる黒を少し右まで伸ばして読めるようにする。
+     （スマホは下の 620px 以下のブロックで別に調整している） */
+  .hero{
+    background-image:
+      linear-gradient(90deg,
+        rgba(8,8,8,.96) 0%,
+        rgba(8,8,8,.90) 52%,
+        rgba(8,8,8,.44) 78%,
+        rgba(8,8,8,.58) 100%),
+      url("public/images/hero/senkou-shimofuri-slice-plate.jpg");
   }
+}
 @media(max-width:620px){
-  .hero{background-position:center right -60px}
+  /* 🔴 スマホは文字がヒーロー写真の上に重なる（左に逃がす余白が無い）。
+     写真は加工せず、かぶせる黒の濃さだけを変えて読めるようにする。
+     上下＝文字が乗るところを濃く、中ほど＝皿と肉が見えるところを薄く。
+     位置は -60px から -20px に寄せ、右寄せ構図の皿が画面外へ逃げないようにした。 */
+  .hero{
+    background-position:center right -20px;
+    background-image:
+      linear-gradient(180deg,
+        rgba(8,8,8,.93) 0%,
+        rgba(8,8,8,.88) 32%,
+        rgba(8,8,8,.54) 56%,
+        rgba(8,8,8,.80) 78%,
+        rgba(8,8,8,.94) 100%),
+      url("public/images/hero/senkou-shimofuri-slice-plate.jpg");
+  }
   .hero-inner{padding:44px 0}
   .sec{padding:56px 0 0}
   .card-body{padding:14px 13px 16px}
@@ -319,6 +350,58 @@ body{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:rgba(8,8,8,.62);color:var(--gold-light);
   font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.2em;
+}
+
+/* ───────── ご購入方法 ───────── */
+.howto{
+  max-width:720px;margin:26px auto 0;padding:26px 28px;
+  background:var(--panel);border:1px solid rgba(212,169,59,.22);
+}
+.howto-t{
+  font-family:'Shippori Mincho',serif;font-size:14px;letter-spacing:.2em;
+  color:var(--gold-light);text-align:center;margin-bottom:20px;
+}
+.howto ol{list-style:none;counter-reset:ht;display:grid;gap:14px}
+.howto li{
+  counter-increment:ht;position:relative;padding-left:40px;
+  font-size:13px;line-height:2;color:#ddd9cf;letter-spacing:.04em;
+}
+.howto li::before{
+  content:counter(ht);position:absolute;left:0;top:2px;
+  width:26px;height:26px;border:1px solid var(--gold);border-radius:50%;
+  font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--gold-light);
+  display:flex;align-items:center;justify-content:center;
+}
+.howto em{font-style:normal;color:var(--gold-light)}
+@media(max-width:620px){
+  .howto{padding:20px 18px;margin-top:20px}
+  .howto li{font-size:12.5px;line-height:1.95;padding-left:34px}
+  .howto li::before{width:23px;height:23px;font-size:13px}
+}
+
+/* ───────── 数量の増減 ───────── */
+.qty{
+  margin-top:16px;display:flex;align-items:stretch;gap:8px;
+  border:1px solid var(--gold);background:rgba(212,169,59,.06);
+}
+.qty-btn{
+  flex:0 0 44px;background:transparent;border:0;cursor:pointer;
+  color:var(--gold-light);font-size:20px;line-height:1;font-family:'Noto Sans JP',sans-serif;
+  padding:11px 0;transition:background .15s;
+}
+.qty-btn:hover:not(:disabled){background:rgba(212,169,59,.18)}
+.qty-btn:disabled{color:#5a5750;cursor:not-allowed}
+.qty-num{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;
+  font-family:'Cormorant Garamond',serif;font-size:21px;color:#fff;
+}
+.qty-num small{font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:var(--muted);letter-spacing:.1em}
+.qty-max{
+  display:block;margin-top:7px;font-size:10.5px;color:var(--gold-dim);letter-spacing:.08em;text-align:center;
+}
+@media(max-width:620px){
+  .qty-btn{flex:0 0 36px;font-size:18px;padding:9px 0}
+  .qty-num{font-size:18px}
 }
 
 /* ───────── カートバー（oseibo.html と同じ建て方） ───────── */
@@ -354,6 +437,17 @@ body.has-cart{padding-bottom:92px}
   display:none;margin-top:14px;font-size:12.5px;color:#ffb4b4;letter-spacing:.06em;
 }
 .deliv-warn.on{display:block}
+
+/* 残数に合わせて数量を減らしたときのお知らせ */
+.stock-note{
+  display:none;max-width:720px;margin:22px auto 0;padding:13px 18px;
+  background:rgba(212,169,59,.08);border:1px solid rgba(212,169,59,.45);
+  font-size:12.5px;line-height:1.9;color:var(--gold-light);letter-spacing:.04em;text-align:center;
+}
+.stock-note.on{display:block}
+@media(max-width:620px){
+  .stock-note{margin-top:18px;padding:11px 14px;font-size:12px;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -363,7 +457,7 @@ body.has-cart{padding-bottom:92px}
     <p class="hero-eyebrow">宮崎県産・黒毛和牛</p>
     <h1 class="mincho">江田和牛<em>特別価格のご案内</em></h1>
     <p class="hero-sub">国産・無投薬にこだわった<br>安心でおいしいお肉を産地直送</p>
-    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・成長促進剤・強ホルモン剤すべて不使用、35ヶ月以上飼育した和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
+    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・成長促進剤・強ホルモン剤すべて不使用。1頭1頭に合わせた肥育日数をかけて育てた和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
   </div>
 </header>
 
@@ -385,10 +479,19 @@ body.has-cart{padding-bottom:92px}
     <div class="deadline-in">
       <span class="deadline-k">ご注文期限</span>
       <strong class="deadline-d">12<span class="u">月</span>10<span class="u">日</span><span class="dow">（木）</span></strong>
-      <span class="deadline-arrow">▶</span>
       <span class="deadline-k">発送</span>
       <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
     </div>
+  </section>
+
+  <section class="howto">
+    <h3 class="howto-t">ご購入方法</h3>
+    <ol>
+      <li>気に入った商品を<em>「カートに入れる」</em>。数量は <em>＋ −</em> で調整していただけます。</li>
+      <li>ページ下の<em>「お届け方法」</em>をお選びください（ギフトとして送る／年末の定期便に同梱／お届け日を指定する）。</li>
+      <li>カートから<em>ご注文手続き</em>へ。<em>ご住所をご入力いただくと送料が確定</em>いたします。</li>
+      <li><em>12月10日（木）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
+    </ol>
   </section>
 
   <nav class="filters" id="filters">
@@ -398,6 +501,8 @@ body.has-cart{padding-bottom:92px}
     <button type="button" class="fbtn" data-cat="kishou">希少部位</button>
     <button type="button" class="fbtn" data-cat="kakou">加工品</button>
   </nav>
+
+  <p class="stock-note" id="stockNote"></p>
 
   <section id="cards"></section>
 
@@ -473,9 +578,13 @@ body.has-cart{padding-bottom:92px}
   /* ============================================================
      定期便ご利用者向け 先行販売（非公開・URL案内のみ）
      ------------------------------------------------------------
-     🔴 name は決済と在庫減算の突合キー。ここの13品は products シートに
+     🔴 name は決済と在庫減算の突合キー。ここの14品は products シートに
         「登録しない」ため、decrementStockAfterOrder は name が一致せず
         素通りする ＝ 既存商品の在庫も価格も一切動かさない。
+        🧴 14品目の刃ソースだけは本番DB(P091)に実在する商品だが、ここの name は
+           '先行｜YAIBA JAPANESE EXPERIENCE SAUCE' で P091 の name とは別物なので、
+           同じく素通りする＝P091 の在庫(stock)は減らない。受注の歯止めは
+           senkou-limits.js / GAS の SENKOU_LIMIT_BY_TITLE_（上限20）だけ。
         お歳暮(P051〜P057)とまったく同じ建て方。
         ＝ 希少部位5品の特別価格が products に恒久的な価格として残らない。
      🔴 そのぶん validateStockBeforeCheckout も効かない（未登録品は
@@ -507,45 +616,62 @@ body.has-cart{padding-bottom:92px}
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
      label:'サーロインステーキ', w:'200g',
-     spec:['1枚 200g','スキンパック'], was:3600, now:3000},
+     spec:['1枚 200g'], was:3600, now:3000},
     {pid:'SENKOU-02', vid:'SENKOU-YAIBA-ROAST', cat:'kakou', img:'yaiba-roast.jpg',
      label:'YAIBA × 江田和牛 プレミアム生ロースト', w:'200g',
      spec:['生ロースト200g','刃ソース80ml'], was:7400, now:5600},
     {pid:'SENKOU-03', vid:'SENKOU-RED-MEAT', cat:'steak', img:'red-meat.jpg',
      label:'赤身ステーキ', w:'200g',
-     spec:['1枚 200g','スキンパック'], was:3400, now:2690},
+     spec:['1枚 200g'], was:3400, now:2690},
     {pid:'SENKOU-04', vid:'SENKOU-HIRE', cat:'steak', img:'hire-steak.jpg',
      label:'ヒレステーキ', w:'150g',
-     spec:['1枚 150g','スキンパック'], was:4750, now:3750},
+     spec:['1枚 150g'], was:4750, now:3750},
     {pid:'SENKOU-05', vid:'SENKOU-AKAMI-SLICE', cat:'slice', img:'wagyu-slice.jpg',
      label:'赤身スライス', w:'200g',
-     spec:['1袋 200g','脱気包装'], was:2600, now:2000},
+     spec:['1袋 200g'], was:2600, now:2000},
     {pid:'SENKOU-06', vid:'SENKOU-SHIMOFURI-SLICE', cat:'slice', img:'shimofuri-slice.jpg',
      label:'霜降スライス', w:'200g',
-     spec:['1袋 200g','脱気包装'], was:3700, now:2680},
+     spec:['1袋 200g'], was:3700, now:2680},
     {pid:'SENKOU-07', vid:'SENKOU-HAMBURG', cat:'kakou', img:'hamburg.jpg',
      label:'ハンバーグ', w:'130g',
-     spec:['1個 130g','脱気包装'], was:760, now:600},
+     spec:['1個 130g'], was:760, now:600},
     {pid:'SENKOU-08', vid:'SENKOU-RAW-HAM', cat:'kakou', img:'raw-ham-2026.jpg',
-     label:'生ハム', w:'50g',
-     spec:['個包装 50g'], was:1250, now:870},
+     label:'生ハム', w:'40g',
+     spec:['40g'], was:1250, now:870},
 
     /* ───── オンラインショップに出していない希少部位・5品（先行販売限定） ───── */
     {pid:'SENKOU-09', vid:'SENKOU-HARAMI', cat:'kishou', img:'harami-new.jpg',
      label:'江田和牛ハラミ', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:2680},
+     spec:['1袋 200g'], was:null, now:2680},
     {pid:'SENKOU-10', vid:'SENKOU-TONGUE', cat:'kishou', img:'tongue-new.jpg',
      label:'江田和牛タン', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:2980},
+     spec:['1袋 200g'], was:null, now:2980},
     {pid:'SENKOU-11', vid:'SENKOU-SAGARI', cat:'kishou', img:'sagari-new.jpg',
      label:'江田和牛サガリ', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:2480},
+     spec:['1袋 200g'], was:null, now:2480},
     {pid:'SENKOU-12', vid:'SENKOU-TAIL', cat:'kishou', img:'tail-new.jpg',
      label:'江田和牛テール', w:'500g', rare:true,
-     spec:['1袋 500g','輪切り'], was:null, now:2800},
+     spec:['1袋 500g'], was:null, now:2800},
     {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'kishou', img:'tsurami-new.jpg',
      label:'江田和牛ツラミ', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:1880}
+     spec:['1袋 200g'], was:null, now:1880},
+
+    /* 🧴 刃ソース単品（2026-12-03 田崎さん決裁で保留解除・定価で追加）。
+       🔴 定価なので値引き表示をしない（was は入れない）。flat:true で
+          「通常 ¥◯（取り消し線）」でも「特別価格」でもなく「定価」と出す。
+       🔴 rare は付けない。「特別販売」「超希少」は希少部位5品だけの印で、
+          これは EC の通常販売品（本番DB P091・published ✔）。
+       🔴 label は本番DBの name と1文字も変えない（在庫減算が名前の完全一致）。
+       🧊 temp:'' ＝ 冷凍バッジを出さない。本番DBの P091 は temp='冷凍' だが、
+          これは「お肉と同じ冷凍便に同梱する」という配送便の印で、保存方法ではない
+          （常温にすると常温便として ¥1,100 余計に送料がかかるため冷凍にしてある。
+           products-master.js の P091 のコメントに経緯あり）。商品ページ(product.html)も
+          保存方法「直射日光を避けて保存してください」／配送「冷凍便（お肉と同じ便で
+          同梱してお届けします）」と分けて出している。カードに「冷凍」とだけ出すと
+          保存方法を誤って伝えるので出さない。 */
+    {pid:'SENKOU-14', vid:'SENKOU-YAIBA-SAUCE', cat:'kakou', img:'yaiba-sauce.jpg',
+     label:'YAIBA JAPANESE EXPERIENCE SAUCE', w:'80ml', flat:true, temp:'',
+     spec:['1本 80ml'], was:null, now:3240}
   ];
   /* 🔴 受注上限は public/js/senkou-limits.js が正本（GAS 側も同じ表を見る）。
      ここには数を書かない。表に無い品は 0＝買えない、にしておく（取り違えより安全）。 */
@@ -589,7 +715,10 @@ body.has-cart{padding-bottom:92px}
       + '<div class="card-media">'
       +   (off > 0 ? '<span class="badge-off">' + off + '% OFF</span>' : '')
       +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
-      +   '<span class="badge-temp">冷凍</span>'
+      /* 🧊 温度帯のバッジ。既定は冷凍。it.temp に '' を入れた品は出さない
+         （刃ソースは常温保存で、冷凍便は同梱のための便であって保存方法ではない）。 */
+      +   (function () { var t = (it.temp === undefined) ? '冷凍' : it.temp;
+                         return t ? '<span class="badge-temp">' + t + '</span>' : ''; })()
       +   '<img src="' + IMG + it.img + '" alt="' + it.label + '" loading="lazy">'
       +   '<span class="badge-weight">' + it.w + '</span>'
       +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
@@ -600,13 +729,47 @@ body.has-cart{padding-bottom:92px}
       +   '<div class="card-price">'
       +     (it.was
             ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
-            : '<span class="was" style="text-decoration:none;color:#6f6c66">特別価格</span>')
+            : '<span class="was" style="text-decoration:none;color:#6f6c66">' + (it.flat ? '定価' : '特別価格') + '</span>')
       +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
-      +     '<button class="btn btn-add" type="button" data-vid="' + it.vid + '"' + (out ? ' disabled' : '') + '>'
-      +       (out ? (closed() ? '締切' : '完売') : 'カートに入れる') + '</button>'
+      +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
       +   '</div>'
       + '</div>'
       + '</article>';
+  }
+
+  /* カードの購入エリア。カートに入っていれば数量の増減、入っていなければボタン。
+     🔴 数量の正は localStorage の 'eda-cart'（決済ページと同じ1か所）。
+        このページは読んで描くだけで、別の持ち方はしない＝二重管理にしない。 */
+  function actionsHtml(it) {
+    var out = (it.stock <= 0) || closed();
+    if (out) {
+      return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '" disabled>'
+           + (closed() ? '締切' : '完売') + '</button>';
+    }
+    var q = cartQtyOf(it.vid);
+    if (!q) {
+      return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '">カートに入れる</button>';
+    }
+    var atMax = q >= it.stock;
+    return '<div class="qty">'
+         +   '<button class="qty-btn qty-minus" type="button" data-vid="' + it.vid + '" aria-label="1つ減らす">−</button>'
+         +   '<span class="qty-num">' + q + '<small>点</small></span>'
+         +   '<button class="qty-btn qty-plus" type="button" data-vid="' + it.vid + '" aria-label="1つ増やす"'
+         +     (atMax ? ' disabled title="これ以上お作りできません"' : '') + '>＋</button>'
+         + '</div>'
+         + (atMax ? '<span class="qty-max">ご用意できる数に達しました</span>' : '');
+  }
+
+  /* そのカードの購入エリアだけ描き直す（画像を読み直さないため、全体は作り直さない） */
+  function paintCardActions(vid) {
+    var it = byVid(vid);
+    var box = document.querySelector('.card-actions[data-vid="' + vid + '"]');
+    if (it && box) box.innerHTML = actionsHtml(it);
+  }
+
+  function cartQtyOf(vid) {
+    var hit = readCart().filter(function (c) { return c && c.variantId === vid; })[0];
+    return hit ? (Number(hit.qty) || 0) : 0;
   }
 
   function render() {
@@ -643,8 +806,54 @@ body.has-cart{padding-bottom:92px}
         window.edaAnalytics.addToCart(it.pid, it.now, { source: 'senkou', variant: it.variant });
       }
     } catch (e) {}
-    btn.textContent = 'カートに入れました ✓';
-    setTimeout(function () { btn.textContent = 'カートに入れる'; }, 1800);
+    /* 入れた直後に数量の増減へ切り替える（押した感触が残るよう一瞬だけ文言を出す） */
+    if (btn) {
+      btn.textContent = 'カートに入れました ✓';
+      setTimeout(function () { paintCardActions(it.vid); }, 900);
+    } else {
+      paintCardActions(it.vid);
+    }
+  }
+
+  /* 🔴 カートから先行品が1点も無くなったら、お届け方法の控えも消す。
+     stampCart が書いた 'eda-senkou-delivery' と 'eda-deliv-date'（12/30 など）が残ると、
+     checkout.html は先行品の有無に関係なくその日付を入れるので、
+     あとで買う通常の注文のお届け希望日まで 12/30 で埋まってしまう。 */
+  function syncSenkouKeys() {
+    var hasSenkou = readCart().some(function (c) { return c && c.senkou && (c.qty || 0) > 0; });
+    if (hasSenkou) return;
+    try {
+      /* 🔴 'eda-deliv-date' はこのページ専用のキーではない。
+         shop.html / products.html のカート内「お届け希望日」も同じキーに書く。
+         無条件に消すと、ショップで選んだお届け希望日が無言で消える。
+         このページが書いた値（同梱の 12/30 か、控えに残っている指定日）と
+         一致するときだけ消す。控え自体は無条件に消してよい。 */
+      var mine = '';
+      try {
+        var sk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null');
+        if (sk) mine = (sk.method === 'teikibin') ? TEIKIBIN_DATE : (sk.date || '');
+      } catch (e2) {}
+      var cur = localStorage.getItem('eda-deliv-date');
+      if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+      localStorage.removeItem(DELIV_KEY);
+    } catch (e) {}
+  }
+
+  /* 数量を1つ増減する。0になったらカートから外す。
+     カート行の形は addToCart と同じ（title/displayTitle/maxQty/variant… ＝決済ページが読む形）。 */
+  function changeQty(it, delta) {
+    if (closed()) return;
+    var cart = readCart();
+    var idx = -1;
+    for (var i = 0; i < cart.length; i++) { if (cart[i] && cart[i].variantId === it.vid) { idx = i; break; } }
+    if (idx < 0) { if (delta > 0) addToCart(it, null); return; }
+    var next = (Number(cart[idx].qty) || 0) + delta;
+    if (next > it.stock) next = it.stock;
+    if (next <= 0) cart.splice(idx, 1);
+    else { cart[idx].qty = next; cart[idx].maxQty = it.stock; }
+    writeCart(cart);
+    syncSenkouKeys();
+    paintCardActions(it.vid);
   }
 
   function paintCartBar() {
@@ -690,6 +899,10 @@ body.has-cart{padding-bottom:92px}
     });
     writeCart(cart);
     try {
+      /* 🔴 書き換える前に、前回このページが書いた控えを取っておく。
+         下で 'eda-deliv-date' を消してよいかの判断に使う。 */
+      var prevSk = null;
+      try { prevSk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null'); } catch (e2) {}
       /* localStorage 側（決済ページのバナー表示用）には日付も持たせる。
          こちらは画面に出すだけで、注文データの日付は checkout.html のお届け希望日が正。 */
       localStorage.setItem(DELIV_KEY, JSON.stringify({
@@ -699,7 +912,16 @@ body.has-cart{padding-bottom:92px}
          日付は選ばせないので、ここで決め打ちして決済ページへ渡す。 */
       if (m === 'teikibin') localStorage.setItem('eda-deliv-date', TEIKIBIN_DATE);
       else if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
-      else localStorage.removeItem('eda-deliv-date');
+      else {
+        /* 「ギフトとして送る」＝このページではお届け日を指定しない。
+           🔴 'eda-deliv-date' はこのページ専用のキーではない（shop.html / products.html の
+              カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様が
+              ショップで選んだお届け希望日が無言で消える。syncSenkouKeys と同じく
+              **前回このページが書いた値と一致するときだけ**消す。 */
+        var mine = prevSk ? ((prevSk.method === 'teikibin') ? TEIKIBIN_DATE : (prevSk.date || '')) : '';
+        var cur = localStorage.getItem('eda-deliv-date');
+        if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+      }
     } catch (e) {}
   }
 
@@ -740,21 +962,48 @@ body.has-cart{padding-bottom:92px}
         if (typeof left === 'number' && left !== it.stock) { it.stock = left; changed = true; }
       });
       if (changed) {
-        render();
-        /* カートに入れすぎている分は残数まで減らす */
+        /* 🔴 先にカートを残数まで直してから描く。
+           順番が逆だと、カードの数量だけ古い数のまま残り（例「5点」）、
+           カートバーと決済ページは減った数（例「2点」）になる＝
+           注文に入らない数量をお客様の画面に出してしまう。 */
+        var reduced = [];
         var cart = readCart().map(function (c) {
           if (!c || !c.senkou) return c;
           var it = byVid(c.variantId);
-          if (it) { c.maxQty = it.stock; if (c.qty > it.stock) c.qty = it.stock; }
+          if (it) {
+            c.maxQty = it.stock;
+            if ((c.qty || 0) > it.stock) {
+              /* 🔴 数は出さない（558行の方針と同じ）。何が減ったか／完売かだけ伝える。
+                 いくつになったかはカードの「− N点 ＋」で分かる。
+                 🔴 語尾は1項目ごとに付ける。「◯◯／△△は完売」と書くと、
+                    前半の ◯◯ まで完売に読めてしまう。 */
+              reduced.push(it.label + (it.stock > 0 ? 'は数量を調整' : 'は完売'));
+              c.qty = it.stock;
+            }
+          }
           return c;
         }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
         writeCart(cart);
+        syncSenkouKeys();
+        render();                      /* カートを直したあとに描く＝画面と注文が必ずそろう */
+        /* 無言で減らさない。何をいくつにしたかを伝える。 */
+        if (reduced.length) {
+          var note = document.getElementById('stockNote');
+          if (note) {
+            note.textContent = 'ご用意できる数に達したため、カートの内容を調整いたしました（'
+              + reduced.join('／') + '）。';
+            note.classList.add('on');
+          }
+        }
       }
     }).catch(function () { /* 取れなければ上限のまま。最後は GAS が弾く */ });
   }
 
   /* ---------- 起動 ---------- */
   function init() {
+    /* 🔴 先行品がカートに1点も無い状態で開いたときも、前回の控えを片付けておく
+       （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。 */
+    syncSenkouKeys();
     render();
     paintCartBar();
     syncRemaining();
@@ -768,10 +1017,17 @@ body.has-cart{padding-bottom:92px}
     });
 
     document.getElementById('cards').addEventListener('click', function (e) {
-      var b = e.target.closest('.btn-add');
-      if (!b || b.disabled) return;
-      var it = byVid(b.dataset.vid);
-      if (it) addToCart(it, b);
+      var add = e.target.closest('.btn-add');
+      if (add && !add.disabled) {
+        var it0 = byVid(add.dataset.vid);
+        if (it0) addToCart(it0, add);
+        return;
+      }
+      var step = e.target.closest('.qty-btn');
+      if (step && !step.disabled) {
+        var it1 = byVid(step.dataset.vid);
+        if (it1) changeQty(it1, step.classList.contains('qty-plus') ? 1 : -1);
+      }
     });
 
     document.querySelectorAll('input[name="delivery"]').forEach(function (r) {

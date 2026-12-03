@@ -1668,6 +1668,13 @@ async function runSenkouSubscriberCheck() {
     /* 🔴 明細の variant 末尾（senkou.html の stampCart が付けた「／お届け: 年末の定期便に同梱」）も
        書き直す。ここを残すと、ご注文確認メールの全明細に「年末の定期便に同梱」が印字される。
        12/30 を入れてあった eda-deliv-date も消す。 */
+    /* 🔴 SENKOU_SUB_GATE_STRICT = false の間はここに来ないので直していないが、
+       strict を true にするときは下の2つを changeCartQty と同じ形に直すこと
+       （2026-12-03 レビュー指摘・記録）:
+       ・'eda-deliv-date' の無条件削除 … ショップ(shop.html / products.html)で選ばれた
+         お届け希望日まで消える。このページが書いた値と一致するときだけ消す
+       ・saveCheckoutForm() を呼んでいない … 控えに古い日付が残り、再読込で
+         restoreCheckoutForm() が戻してしまう */
     restampSenkouVariants(sk.label);
     try { localStorage.removeItem('eda-deliv-date'); } catch (e) {}
     destinations.forEach(function (d) {
@@ -2161,6 +2168,7 @@ function isRiceItem(it) {
       のしは お届け先ごと(dest.noshi) なので品物が増えても変わらない。
       化粧箱に入れるか別添えにするかを決める処理はコードに無い＝現場の作業。
    ============================================================ */
+var gSauceDeduped = false;   /* 先行の刃ソースと重なってアドオン側を外した＝案内を出す */
 var SAUCE_TITLE      = 'YAIBA JAPANESE EXPERIENCE SAUCE';
 var SAUCE_PRICE      = 3240;
 var SAUCE_VARIANT    = '1本 80ml';
@@ -2178,10 +2186,47 @@ function sauceIndex() {
  }
  return -1;
 }
+/* 🎍 先行販売(senkou.html)の刃ソース。
+   🔴 カートの行は '先行｜YAIBA JAPANESE EXPERIENCE SAUCE' で入る。
+      sauceIndex() は '先行｜' の無い名前の完全一致なのでこれを拾えず、
+      拾えないままだとアドオンの「追加する」が出て、同じ1本が
+      「先行の刃ソース」＋「アドオンの刃ソース」で同じ注文に2回入る。
+      どちらも ¥3,240 で金額の食い違いは起きないが、二重購入そのものを塞ぐ。
+   🔴 先行の行は外さない（senkou.html 側の数量・上限・締切の管理下にある）。
+      塞ぐのはアドオン側だけ。もう1本欲しい方は先行のカードの ＋ で増やせる。 */
+/* 🔴 SENKOU_PREFIX はこの下（先行販売のブロック）で代入される var なので、
+   ここで `SENKOU_PREFIX + SAUCE_TITLE` を定数に畳むと 'undefined…' になる（実測）。
+   関数の中で、呼ばれた時点の値を読む。 */
+function senkouSauceTitle() { return SENKOU_PREFIX + SAUCE_TITLE; }
+function senkouSauceIndex() {
+ var want = senkouSauceTitle();
+ for (var i = 0; i < cartItems.length; i++) {
+  if (String((cartItems[i] && cartItems[i].title) || '').trim() === want) return i;
+ }
+ return -1;
+}
+/* 先行の刃ソースが入っているのにアドオンの刃ソースも入っていたら、アドオン側を外す。
+   （ショップでアドオンを足した後に先行ページで刃ソースを足した、の順でも二重になるため）
+   戻り: 外したら true。 */
+function dedupeSauceWithSenkou() {
+ if (senkouSauceIndex() < 0) return false;
+ var idx = sauceIndex();
+ if (idx < 0) return false;
+ cartItems.splice(idx, 1);
+ destinations.forEach(function (d) {
+  d.itemIds = (d.itemIds || [])
+   .filter(function (id) { return id !== idx; })
+   .map(function (id) { return id > idx ? id - 1 : id; });
+ });
+ try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {}
+ return true;
+}
 /* ボタンを出してよいか。定期便はプラン内容が決まっているので対象外。
    同梱できる相手（冷凍便のお肉）が1点も無いときは出さない。 */
 function sauceEligible() {
  if (subscription) return false;
+ /* 🎍 先行販売で刃ソースをご注文済みのときは出さない（同じ1本の二重購入になる） */
+ if (senkouSauceIndex() >= 0) return false;
  var si = sauceIndex();
  return cartItems.some(function (it, i) {
   if (i === si || !it) return false;
@@ -2318,6 +2363,34 @@ function restampSenkouVariants(fallbackLabel) {
  });
  if (changed) { try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {} }
  return changed;
+}
+
+/* 🎍 カートに先行品が1点も無くなったら、先行販売の控えを片付ける。
+   'eda-senkou-delivery' と、それが書いた 'eda-deliv-date'（同梱の 12/30 など）が残ると、
+   下の「カートで選んだ希望日を自宅に引き継ぐ」処理が、先行品の有無を見ずに
+   その日付を入れてしまう（通常注文の上限は now+1か月＝12/30 は通る）。
+   🔴 'eda-deliv-date' は先行販売専用のキーではない（shop.html / products.html の
+      カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様がショップで
+      選んだ希望日が無言で消える。**このページが書いた値と一致するときだけ**消す。
+   戻り: 片付けたら true。 */
+function senkouForgetDeliveryIfEmpty() {
+ try {
+  if (senkouInCart()) return false;
+  const raw = localStorage.getItem('eda-senkou-delivery');
+  if (!raw) return false;
+  let sk = null; try { sk = JSON.parse(raw); } catch (e) { sk = null; }
+  let mine = '';
+  if (sk) {
+   mine = (sk.method === 'teikibin')
+    ? ((window.EDA_SENKOU_DELIVERY && window.EDA_SENKOU_DELIVERY.TEIKIBIN_DATE) || '2026-12-30')
+    : (sk.date || '');
+  }
+  const cur = localStorage.getItem('eda-deliv-date');
+  if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+  localStorage.removeItem('eda-senkou-delivery');
+  if (destinations[0]) delete destinations[0].senkou;
+  return true;
+ } catch (e) { return false; }
 }
 
 /* 🎁「年末の定期便に同梱」が選ばれているか。senkou.html から localStorage で渡ってきて、
@@ -2487,7 +2560,15 @@ async function checkCartStock() {
 function renderStockAlert() {
  const area = document.getElementById('stockAlertArea');
  if (!area) return;
- if (!gStockBlocked.length) { area.innerHTML = ''; return; }
+ /* 🧴 先行の刃ソースと重なったアドオンを外したときのご案内。無言で消さない。 */
+ const _sauceNote = gSauceDeduped
+  ? '<div style="margin:0 0 14px;padding:14px 16px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);'
+    + 'border-radius:10px;font-size:13px;line-height:1.7;color:#6B4E12">'
+    + '刃ソースは先行販売のぶんがカートに入っていましたので、<strong>「無添加 刃ソースもつける」の追加分は外しました</strong>'
+    + '（同じ商品が2本になってしまうため）。本数を増やしたい場合は先行販売のページでご指定ください。'
+    + '</div>'
+  : '';
+ if (!gStockBlocked.length) { area.innerHTML = _sauceNote; return; }
  /* 🎍 お客様に見せる名前は displayTitle（先行販売の内部名 '先行｜…' を出さない） */
  const _disp = function (t) {
   var hit = (cartItems || []).filter(function (c) { return c && c.title === t; })[0];
@@ -2498,7 +2579,7 @@ function renderStockAlert() {
     : (b.stock > 0 ? ('残り ' + b.stock + ' 点（ご注文 ' + b.need + ' 点）') : '売り切れ');
   return '<li style="margin:2px 0"><strong>' + _disp(b.title) + '</strong> — ' + label + '</li>';
  }).join('');
- area.innerHTML =
+ area.innerHTML = _sauceNote +
   '<div style="margin:0 0 14px;padding:14px 16px;background:rgba(200,16,46,0.06);border:1px solid rgba(200,16,46,0.35);border-radius:10px;font-size:13px;line-height:1.6;color:var(--color-forest)">'
   + '<strong style="display:block;margin-bottom:6px;color:#C8102E">⚠ 現在ご購入いただけない商品がカートに入っています</strong>'
   + '<ul style="margin:0 0 10px;padding-left:18px">' + rows + '</ul>'
@@ -2632,6 +2713,13 @@ function init() {
  // カート(ドロワー)で選んだ希望日時を自宅(self)に引き継ぐ
  destinations[0].delivery = destinations[0].delivery || { mode: '', date: '', time: DELIV_DEFAULT_TIME };
  try {
+ /* 🎍 先行品が1点も無いのに先行販売の控えが残っていたら、ここで片付ける
+    （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。
+    ショップで選ばれた希望日はそのまま使う＝従来どおりの引き継ぎは変えない。 */
+ senkouForgetDeliveryIfEmpty();
+ /* 🧴 先行の刃ソースとアドオンの刃ソースが両方入っていたら、アドオン側を外す。
+    無言で消さず、下の案内(renderStockAlert の前)に一行出す。 */
+ gSauceDeduped = dedupeSauceWithSenkou();
  const _b = _deliveryBounds();
  const cd = localStorage.getItem('eda-deliv-date');
  if (cd && cd >= _b.min && cd <= _b.max) destinations[0].delivery.date = cd;
@@ -2648,6 +2736,11 @@ function init() {
  renderOrderList();
  renderDestinations();
  renderSummary();
+ /* 🧴 刃ソースの重複を外したご案内は renderStockAlert() が出す。
+    🔴 そこを checkCartStock() 任せにすると、eda-bundle.js(EDA_API) が
+       5秒以内に読めなかったときに一度も呼ばれず、アドオンが無言で外れたままになる。
+       ここで必ず1回呼ぶ（中身が無ければ空を描くだけなので、通常時に害はない）。 */
+ renderStockAlert();
  lockPaymentMethodForSubscription();
  updatePaymentUI();
  checkCartStock();   // カートの中身が今も買えるか、開いた時点で確かめる
@@ -2843,6 +2936,12 @@ function changeCartQty(index, delta) {
     products 未登録の品は裏側の validateStockBeforeCheckout が効かない（fail-open）ため、
     上限はここで止めるしかない。 */
  const _max = itemMaxQty(item);
+ /* 🎍 どの宛先に先行品が入っていたかを、カートを書き換える前に数えておく。
+    外したあとでは destHasSenkou() が全宛先で偽になり、直す宛先が分からなくなる。 */
+ const _senkouDestIdx = (destinations || []).reduce(function (a, d, i) {
+  if (destHasSenkou(d)) a.push(i);
+  return a;
+ }, []);
  let newQty = item.qty + delta;
  if (delta > 0 && newQty > _max) newQty = Math.max(item.qty, _max);
  if (newQty <= 0) {
@@ -2857,6 +2956,35 @@ function changeCartQty(index, delta) {
   item.qty = newQty;
  }
  localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
+ /* 🎍 最後の先行品を外したら、先行販売の控えも片付ける（残すと次の注文に 12/30 が入る）。
+    🔴 日付を消すのは**先行品が入っていた宛先だけ**。全宛先を空にすると、
+       通常品だけのギフト宛（お客様がご自分で選んだ希望日）まで消える。
+    🔴 senkouForgetDeliveryIfEmpty() が残した 'eda-deliv-date'（＝ショップで選ばれた
+       希望日。先行販売が書いた値ではないので消していない）が今も有効な範囲なら、
+       空にするのではなくその日に戻す。
+    🔴 ただし戻すのは**ご自宅宛（destinations[0] の非ギフト）だけ**。
+       'eda-deliv-date' はショップのカートで選ばれたご自宅宛の希望日で、
+       init（上の「カート(ドロワー)で選んだ希望日時を自宅(self)に引き継ぐ」）も
+       destinations[0] にしか入れていない。ギフト宛に配ると、お客様が指定して
+       いない日付が贈り先に入る（範囲内なので画面でも気づきにくい）。
+       ギフト宛は '' ＝未指定（最短）に戻す。 */
+ if (senkouForgetDeliveryIfEmpty()) {
+  let _fallback = '';
+  try {
+   const _shopDate = localStorage.getItem('eda-deliv-date') || '';
+   const _b = _deliveryBounds();
+   if (_shopDate && _b && _shopDate >= _b.min && _shopDate <= _b.max) _fallback = _shopDate;
+  } catch (e) {}
+  _senkouDestIdx.forEach(function (i) {
+   const d = destinations[i];
+   if (!d || !d.delivery || !d.delivery.date) return;
+   const _isSelf = (i === 0 && d.type !== 'gift');
+   d.delivery.date = _isSelf ? _fallback : '';
+  });
+  /* 🔴 控え(eda-checkout-form)にも書き戻す。呼ばないと古い日付が残り、
+     再読込で restoreCheckoutForm() が 12/30 を復元する＝同じ穴が開く。 */
+  saveCheckoutForm();
+ }
  renderOrderList();
  renderDestinations();
  renderSummary();
