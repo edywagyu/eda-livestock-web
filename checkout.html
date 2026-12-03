@@ -1668,13 +1668,7 @@ async function runSenkouSubscriberCheck() {
     /* 🔴 明細の variant 末尾（senkou.html の stampCart が付けた「／お届け: 年末の定期便に同梱」）も
        書き直す。ここを残すと、ご注文確認メールの全明細に「年末の定期便に同梱」が印字される。
        12/30 を入れてあった eda-deliv-date も消す。 */
-    cartItems.forEach(function (c) {
-      if (!c || !c.senkou) return;
-      var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
-      c.variantBase = base;
-      c.variant = base + '／お届け: ' + sk.label;
-    });
-    try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {}
+    restampSenkouVariants(sk.label);
     try { localStorage.removeItem('eda-deliv-date'); } catch (e) {}
     destinations.forEach(function (d) {
       if (destHasSenkou(d) && d.delivery) d.delivery.date = '';   /* 12/30 をやめて最短に戻す */
@@ -2296,6 +2290,32 @@ function senkouMinDateFor(pref) {
   var D = window.EDA_SENKOU_DELIVERY;
   return D ? D.minDateFor(pref) : '2026-12-22';   /* 読めないときも遅い方に倒す */
 }
+/* 🎁 先行販売の明細に付いている「／お届け: ◯◯」を書き直す。
+   ここを直さないと、ご注文確認メールの明細に事実でないお届け方法が印字される
+   （variant は items_json にそのまま入り、メールがそれを読む）。 */
+function restampSenkouVariants(fallbackLabel) {
+ var changed = false;
+ (cartItems || []).forEach(function (c, i) {
+  if (!c || !c.senkou) return;
+  /* 🔴 明細ごとに、その品が実際に行く先で決める。
+     1つの注文でも「自宅の品は同梱・ギフト宛の品は別送」が同時に起きるので、
+     全行を同じ文言にすると片方が事実と違う（メールにそのまま出る）。 */
+  var label = fallbackLabel || 'お届け日を指定する';
+  var d = (typeof findItemDestination === 'function') ? findItemDestination(i) : null;
+  if (d) {
+   var idx = (destinations || []).indexOf(d);
+   if (destIsSenkouTeikibin(d, idx)) label = '年末の定期便に同梱';
+   else if (d.type === 'gift') label = 'ギフトとして送る';
+  }
+  var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
+  var next = base + '／お届け: ' + label;
+  c.variantBase = base;
+  if (c.variant !== next) { c.variant = next; changed = true; }
+ });
+ if (changed) { try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {} }
+ return changed;
+}
+
 /* 🎁「年末の定期便に同梱」が選ばれているか。senkou.html から localStorage で渡ってきて、
    init が destinations[0].senkou に積んでいる。 */
 function senkouMethod() {
@@ -3819,8 +3839,28 @@ function refreshSenkouDeliveryUi(dIdx) {
  }
 }
 
+/* 🎁 同梱を選んだまま、先行品がギフト宛にだけ置かれていないか。
+   同梱はご自宅の箱に入れる方法なので、ギフト宛は実際には個別の送り状で別送になる。
+   明細の「／お届け: 年末の定期便に同梱」が残るとメールに事実でないことが出るので書き直す。
+   戻り: ギフト宛に先行品がある（＝注記を出す）かどうか。 */
+function senkouGiftConflict() {
+ if (!senkouInCart()) return false;
+ var giftHas = false;
+ (destinations || []).forEach(function (d, i) {
+  if (!destHasSenkou(d)) return;
+  if (!(i === 0 && d.type !== 'gift')) giftHas = true;
+ });
+ /* 明細の「／お届け: ◯◯」を、いまの割り当てに合わせて毎回そろえる。
+    品をギフト宛へ動かした／自宅へ戻した、のどちらでも実態に追従する。 */
+ var sk = (destinations[0] && destinations[0].senkou) || {};
+ restampSenkouVariants(sk.label || 'お届け日を指定する');
+ /* 注記を出すのは「同梱を選んでいるのにギフト宛がある」ときだけ */
+ return giftHas && senkouMethod() === 'teikibin';
+}
+
 /* お届け先カード内に出す「お届け日時」ブロック（destination の種別で出し分け） */
 function deliveryFieldHtml(dest, dIdx) {
+ senkouGiftConflict();        /* 🎁 同梱×ギフト宛の食い違いを、描くたびに直す */
  const isGift = dest.type === 'gift';
  const isSelf = !isGift && dIdx === 0;
  const hasSub = !!(subscription && PLANS[subscription.plan]);
@@ -3881,7 +3921,17 @@ function deliveryFieldHtml(dest, dIdx) {
  const wrap = (inner) => `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)"><div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>${inner}${preNote}${senkouNote}</div>`;
  const timeOnly = `<div class="dest-form-row"><div class="dest-field"><label>お届け時間帯</label>${timeSel}</div></div>`;
 
- if (isGift) return wrap(pair('お届け希望日', `未指定＝最短でお届け（最短 ${b.minLabel}〜1か月先まで指定可）`));
+ if (isGift) {
+  /* 🎁 同梱を選んでいてもギフト宛は同梱できない（ご自宅の箱に入れる方法のため）。
+     この宛先は個別の送り状で別送になることを、その場で伝える。 */
+  const giftSenkouNote = (destHasSenkou(dest) && senkouMethod() === 'teikibin')
+   ? `<div style="margin-top:12px;background:#FFF3F3;border:1px solid rgba(200,16,46,.35);border-left:3px solid #C8102E;border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#7A2230;line-height:1.7">`
+     + `このお届け先は<strong>定期便のお箱に同梱できません</strong>（同梱はご自宅へのお届けにかぎります）。<br>`
+     + `こちらの宛先へは、先行販売の商品を<strong>個別にお届け</strong>いたします。`
+     + `</div>`
+   : '';
+  return wrap(pair('お届け希望日', `未指定＝最短でお届け（最短 ${b.minLabel}〜1か月先まで指定可）`) + giftSenkouNote);
+ }
 
  if (isSelf) {
   const selfHasItems = (dest.itemIds || []).length > 0;
