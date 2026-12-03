@@ -650,7 +650,24 @@ body.has-cart{padding-bottom:92px}
      spec:['1袋 500g'], was:null, now:2800},
     {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'kishou', img:'tsurami-new.jpg',
      label:'江田和牛ツラミ', w:'200g', rare:true,
-     spec:['1袋 200g'], was:null, now:1880}
+     spec:['1袋 200g'], was:null, now:1880},
+
+    /* 🧴 刃ソース単品（2026-12-03 田崎さん決裁で保留解除・定価で追加）。
+       🔴 定価なので値引き表示をしない（was は入れない）。flat:true で
+          「通常 ¥◯（取り消し線）」でも「特別価格」でもなく「定価」と出す。
+       🔴 rare は付けない。「特別販売」「超希少」は希少部位5品だけの印で、
+          これは EC の通常販売品（本番DB P091・published ✔）。
+       🔴 label は本番DBの name と1文字も変えない（在庫減算が名前の完全一致）。
+       🧊 temp:'' ＝ 冷凍バッジを出さない。本番DBの P091 は temp='冷凍' だが、
+          これは「お肉と同じ冷凍便に同梱する」という配送便の印で、保存方法ではない
+          （常温にすると常温便として ¥1,100 余計に送料がかかるため冷凍にしてある。
+           products-master.js の P091 のコメントに経緯あり）。商品ページ(product.html)も
+          保存方法「直射日光を避けて保存してください」／配送「冷凍便（お肉と同じ便で
+          同梱してお届けします）」と分けて出している。カードに「冷凍」とだけ出すと
+          保存方法を誤って伝えるので出さない。 */
+    {pid:'SENKOU-14', vid:'SENKOU-YAIBA-SAUCE', cat:'kakou', img:'yaiba-sauce.jpg',
+     label:'YAIBA JAPANESE EXPERIENCE SAUCE', w:'80ml', flat:true, temp:'',
+     spec:['1本 80ml'], was:null, now:3240}
   ];
   /* 🔴 受注上限は public/js/senkou-limits.js が正本（GAS 側も同じ表を見る）。
      ここには数を書かない。表に無い品は 0＝買えない、にしておく（取り違えより安全）。 */
@@ -694,7 +711,10 @@ body.has-cart{padding-bottom:92px}
       + '<div class="card-media">'
       +   (off > 0 ? '<span class="badge-off">' + off + '% OFF</span>' : '')
       +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
-      +   '<span class="badge-temp">冷凍</span>'
+      /* 🧊 温度帯のバッジ。既定は冷凍。it.temp に '' を入れた品は出さない
+         （刃ソースは常温保存で、冷凍便は同梱のための便であって保存方法ではない）。 */
+      +   (function () { var t = (it.temp === undefined) ? '冷凍' : it.temp;
+                         return t ? '<span class="badge-temp">' + t + '</span>' : ''; })()
       +   '<img src="' + IMG + it.img + '" alt="' + it.label + '" loading="lazy">'
       +   '<span class="badge-weight">' + it.w + '</span>'
       +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
@@ -705,7 +725,7 @@ body.has-cart{padding-bottom:92px}
       +   '<div class="card-price">'
       +     (it.was
             ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
-            : '<span class="was" style="text-decoration:none;color:#6f6c66">特別価格</span>')
+            : '<span class="was" style="text-decoration:none;color:#6f6c66">' + (it.flat ? '定価' : '特別価格') + '</span>')
       +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
       +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
       +   '</div>'

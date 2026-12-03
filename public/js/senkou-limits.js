@@ -31,7 +31,10 @@
     { label: '江田和牛タン',                           limit: 6 },
     { label: '江田和牛サガリ',                         limit: 5 },
     { label: '江田和牛テール',                         limit: 2 },
-    { label: '江田和牛ツラミ',                         limit: 4 }
+    { label: '江田和牛ツラミ',                         limit: 4 },
+    /* 🧴 刃ソース単品（2026-12-03 田崎さん決裁で保留解除・定価で追加）。
+       本番DB P091 と同じ名前・同じ定価 ¥3,240。値引きはしない。 */
+    { label: 'YAIBA JAPANESE EXPERIENCE SAUCE',        limit: 20 }
   ];
 
   /* 内部名（title）→ 上限 */

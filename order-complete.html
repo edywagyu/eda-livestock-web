@@ -1341,17 +1341,25 @@ if (header) {
        気づかないまま別の人へ送ってしまう（誤配送）ため。
     🔴 消すのは注文が終わったここだけ。決済画面へ送り出す瞬間に消すと、
        Stripe で払うのをやめて戻ってきた人に再入力させることになる。
-    🔴 「お届け希望日」も必ず消す（r.delivery）。お届け希望日は1回の注文ごとの
-       ご希望で、ご住所と違って次の注文に引き継ぐものではない。残すと
+    🔴 「お届け希望日」の**日付だけ**消す（r.delivery.date）。お届け希望日は
+       1回の注文ごとのご希望で、ご住所と違って次の注文に引き継ぐものではない。残すと
        restoreCheckoutForm() が次の注文で復元してしまい、同梱(12/30)で買われた方が
        年内に通常商品を買ったときにお届け希望日が 12/30 で埋まる（2026-12-03 実測）。
        カート内で選ばれた希望日は 'eda-deliv-date' が別に持っているので、
-       ここで消しても通常の引き継ぎは壊れない。 */
+       ここで消しても通常の引き継ぎは壊れない。
+    🔴 delivery を丸ごと消してはいけない。{ mode, date, time } の3点セットで、
+       ・time … 毎回「18:00 - 20:00（推奨）」に戻る。毎回「午前中」を選んでいる
+                 常連の方が、気づかないまま夜の指定で注文することになる
+       ・mode … 'separate'（先に自宅へ・日付指定）が消えて既定に戻り、定期便を
+                 お持ちの方が単品を買うとお届けが翌月1日になる
+                 （resolveDestDelivery が mode !== 'separate' で _deliveryBounds().first
+                  を使うため）。手管理23軒に効く
+       日付だけ落とせば mode/time は復元され、日付は dv.date || '' ＝未指定（最短）になる。 */
  try {
  const _f = JSON.parse(localStorage.getItem('eda-checkout-form') || 'null');
  if (_f && Array.isArray(_f.rows)) {
  const _keep = _f.rows.filter(function (r) { return r && r.type !== 'gift'; })
-                      .map(function (r) { delete r.delivery; return r; });
+                      .map(function (r) { if (r.delivery) delete r.delivery.date; return r; });
  if (_keep.length) localStorage.setItem('eda-checkout-form', JSON.stringify({ ts: Date.now(), rows: _keep }));
  else localStorage.removeItem('eda-checkout-form');
  }
