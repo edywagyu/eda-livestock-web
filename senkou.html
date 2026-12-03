@@ -463,6 +463,8 @@ body.has-cart{padding-bottom:92px}
 
 <script src="public/js/analytics.js?v=006" defer></script>
 <script src="public/js/sale-close.js?v=003"></script>
+<!-- 🧮 受注上限表（正本）。下のインライン script より先に読む -->
+<script src="public/js/senkou-limits.js?v=001"></script>
 <script>
 (function () {
   'use strict';
@@ -497,48 +499,62 @@ body.has-cart{padding-bottom:92px}
 
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
-     label:'サーロインステーキ', w:'200g', stock:20,
+     label:'サーロインステーキ', w:'200g',
      spec:['1枚 200g','スキンパック'], was:3600, now:3000},
     {pid:'SENKOU-02', vid:'SENKOU-YAIBA-ROAST', cat:'kakou', img:'yaiba-roast.jpg',
-     label:'YAIBA × 江田和牛 プレミアム生ロースト', w:'200g', stock:20,
+     label:'YAIBA × 江田和牛 プレミアム生ロースト', w:'200g',
      spec:['生ロースト200g','刃ソース80ml'], was:7400, now:5600},
     {pid:'SENKOU-03', vid:'SENKOU-RED-MEAT', cat:'steak', img:'red-meat.jpg',
-     label:'赤身ステーキ', w:'200g', stock:20,
+     label:'赤身ステーキ', w:'200g',
      spec:['1枚 200g','スキンパック'], was:3400, now:2690},
     {pid:'SENKOU-04', vid:'SENKOU-HIRE', cat:'steak', img:'hire-steak.jpg',
-     label:'ヒレステーキ', w:'150g', stock:20,
+     label:'ヒレステーキ', w:'150g',
      spec:['1枚 150g','スキンパック'], was:4750, now:3750},
     {pid:'SENKOU-05', vid:'SENKOU-AKAMI-SLICE', cat:'slice', img:'wagyu-slice.jpg',
-     label:'赤身スライス', w:'200g', stock:20,
+     label:'赤身スライス', w:'200g',
      spec:['1袋 200g','脱気包装'], was:2600, now:2000},
     {pid:'SENKOU-06', vid:'SENKOU-SHIMOFURI-SLICE', cat:'slice', img:'shimofuri-slice.jpg',
-     label:'霜降スライス', w:'200g', stock:20,
+     label:'霜降スライス', w:'200g',
      spec:['1袋 200g','脱気包装'], was:3700, now:2680},
     {pid:'SENKOU-07', vid:'SENKOU-HAMBURG', cat:'kakou', img:'hamburg.jpg',
-     label:'ハンバーグ', w:'130g', stock:20,
+     label:'ハンバーグ', w:'130g',
      spec:['1個 130g','脱気包装'], was:760, now:600},
     {pid:'SENKOU-08', vid:'SENKOU-RAW-HAM', cat:'kakou', img:'raw-ham-2026.jpg',
-     label:'生ハム', w:'50g', stock:15,
+     label:'生ハム', w:'50g',
      spec:['個包装 50g'], was:1250, now:870},
 
     /* ───── オンラインショップに出していない希少部位・5品（先行販売限定） ───── */
     {pid:'SENKOU-09', vid:'SENKOU-HARAMI', cat:'kishou', img:'harami-new.jpg',
-     label:'江田和牛ハラミ', w:'200g', stock:8, rare:true,
+     label:'江田和牛ハラミ', w:'200g', rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:2680},
     {pid:'SENKOU-10', vid:'SENKOU-TONGUE', cat:'kishou', img:'tongue-new.jpg',
-     label:'江田和牛タン', w:'200g', stock:6, rare:true,
+     label:'江田和牛タン', w:'200g', rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:2980},
     {pid:'SENKOU-11', vid:'SENKOU-SAGARI', cat:'kishou', img:'sagari-new.jpg',
-     label:'江田和牛サガリ', w:'200g', stock:5, rare:true,
+     label:'江田和牛サガリ', w:'200g', rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:2480},
     {pid:'SENKOU-12', vid:'SENKOU-TAIL', cat:'kishou', img:'tail-new.jpg',
-     label:'江田和牛テール', w:'500g', stock:2, rare:true,
+     label:'江田和牛テール', w:'500g', rare:true,
      spec:['1袋 500g','輪切り'], was:null, now:2800},
     {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'kishou', img:'tsurami-new.jpg',
-     label:'江田和牛ツラミ', w:'200g', stock:4, rare:true,
+     label:'江田和牛ツラミ', w:'200g', rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:1880}
   ];
-  ITEMS.forEach(function (it) { it.name = PREFIX + it.label; it.variant = it.spec.join('／'); });
+  /* 🔴 受注上限は public/js/senkou-limits.js が正本（GAS 側も同じ表を見る）。
+     ここには数を書かない。表に無い品は 0＝買えない、にしておく（取り違えより安全）。 */
+  var LIMITS = (typeof window !== 'undefined' && window.EDA_SENKOU_LIMITS) || null;
+  ITEMS.forEach(function (it) {
+    it.name = PREFIX + it.label;
+    it.variant = it.spec.join('／');
+    var lim = LIMITS ? LIMITS.limitFor(it.label) : null;
+    it.limit = (typeof lim === 'number') ? lim : 0;
+    it.stock = it.limit;                 /* 受注済みを引く前の初期値。下で GAS に聞いて上書きする */
+  });
+
+  /* 🧮 残数（上限 − 受注済み）は GAS に聞く。同じ上限表をサーバー側も見ていて、
+     決済の直前にも検査している（画面だけでは同時注文を止められないため）。
+     取れなかったときは上限そのままで描く＝買えるが、最後は GAS が弾く。 */
+  var REMAINING_URL = 'https://script.google.com/macros/s/AKfycbx7u3D5mMFGW4FMTLy5eeH6BjOtnSuzIzEmjtHu5hy7O8YcPpeou3DJyyesuffDHTFFyQ/exec?action=senkou_remaining';
 
   var CART_KEY = 'eda-cart';
   var DELIV_KEY = 'eda-senkou-delivery';
@@ -702,10 +718,35 @@ body.has-cart{padding-bottom:92px}
     }
   }
 
+  /* 残数を GAS に聞いて、売り切れた品を「完売しました」に切り替える。
+     カードは消さずに残す（何を出していたかが分かるように）。 */
+  function syncRemaining() {
+    fetch(REMAINING_URL).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok || !res.remaining) return;
+      var changed = false;
+      ITEMS.forEach(function (it) {
+        var left = res.remaining[it.name];
+        if (typeof left === 'number' && left !== it.stock) { it.stock = left; changed = true; }
+      });
+      if (changed) {
+        render();
+        /* カートに入れすぎている分は残数まで減らす */
+        var cart = readCart().map(function (c) {
+          if (!c || !c.senkou) return c;
+          var it = byVid(c.variantId);
+          if (it) { c.maxQty = it.stock; if (c.qty > it.stock) c.qty = it.stock; }
+          return c;
+        }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
+        writeCart(cart);
+      }
+    }).catch(function () { /* 取れなければ上限のまま。最後は GAS が弾く */ });
+  }
+
   /* ---------- 起動 ---------- */
   function init() {
     render();
     paintCartBar();
+    syncRemaining();
 
     document.getElementById('filters').addEventListener('click', function (e) {
       var b = e.target.closest('.fbtn');
