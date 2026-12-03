@@ -654,12 +654,18 @@ function createCheckout(body) {
     checkoutParams.discounts = [{ coupon: demoCoupon }];
   }
 
-  /* ⏳ 先行販売は受注上限の枠を30分で見ている（SENKOU_PENDING_WINDOW_MIN_）。
+  /* ⏳ 先行販売は受注上限の枠を SENKOU_PENDING_WINDOW_MIN_ 分で見ている。
      Stripe のセッションは既定で24時間払えるので、枠が戻った後に払われると
-     上限を超えて受注してしまう。先行品を含むときだけ、決済の有効期限を
-     同じ30分（Stripe の最小値）にそろえる。🔴 通常の注文には付けない。 */
+     上限を超えて受注してしまう。先行品を含むときだけ、決済の有効期限を付ける。
+     🔴 Stripe の仕様は「作成から30分〜24時間」。ちょうど30分だと
+        Math.floor の切り捨てと GAS→Stripe の往復で Stripe 側の受信時刻からは
+        30分を下回り、セッション作成そのものが弾かれる（＝1件も決済できない）。
+        余裕を持たせた SENKOU_SESSION_EXPIRE_MIN_(33分) を使う。
+     🔴 期限 < 枠の窓 の関係を必ず保つこと（33分 < 35分）。
+        窓より期限が長いと、枠が戻った後に払われる穴が開く。
+     🔴 通常の注文には付けない。 */
   if (senkouHasItem_(items)) {
-    checkoutParams.expires_at = Math.floor(Date.now() / 1000) + SENKOU_PENDING_WINDOW_MIN_ * 60;
+    checkoutParams.expires_at = Math.floor(Date.now() / 1000) + SENKOU_SESSION_EXPIRE_MIN_ * 60;
   }
 
   const params = flattenForm(checkoutParams);
@@ -4261,8 +4267,13 @@ var SENKOU_MIN_DELIVERY_EAST_ = '2026-12-22';
 function senkouMinDeliveryYmd_(pref) {
   return shipEtaTransitDays_(pref) <= 1 ? SENKOU_MIN_DELIVERY_WEST_ : SENKOU_MIN_DELIVERY_EAST_;
 }
-/* 受注上限の予約とみなす時間（分）。カート確保と同じ考え方。 */
-var SENKOU_PENDING_WINDOW_MIN_ = 30;
+/* 受注上限の予約とみなす時間（分）。カート確保と同じ考え方。
+   🔴 下の SENKOU_SESSION_EXPIRE_MIN_ より必ず長くすること。 */
+var SENKOU_PENDING_WINDOW_MIN_ = 35;
+/* 先行品を含む決済セッションの有効期限（分）。
+   Stripe の下限は30分ちょうどで、往復の遅れで割り込むと作成が弾かれるため余裕を持たせる。
+   枠の窓(35分)より短いので、期限が切れた後に払われることはない。 */
+var SENKOU_SESSION_EXPIRE_MIN_ = 33;
 
 /* 🚚 先行販売(senkou.html)の送料表 — 都道府県ごと（2026-12-03 田崎さん確定）
    🔴 この表は手で書かない。正本は public/js/senkou-shipping.js で、
@@ -4408,7 +4419,9 @@ function senkouShipping_(items, body) {
      ① orders           … 取消・返金・失敗を除く全行（確定ぶん）
      ② pending_orders   … 直近 N 分（決済手続き中）
      ③ senkou_holds     … 直近 N 分（このロックで書く予約。Stripe を呼ぶ前に押さえる）
-   30分を過ぎた予約・手続き中は数えない＝カゴ落ちは自動で戻る。
+   SENKOU_PENDING_WINDOW_MIN_ を過ぎた予約・手続き中は数えない＝カゴ落ちは自動で戻る。
+   🔴 決済セッションの有効期限(SENKOU_SESSION_EXPIRE_MIN_)は必ずこの窓より短くすること。
+      長いと、枠が戻ったあとに支払われて上限を超える。
    🔴 同じお客様の前の予約は数えない（exclude）。Stripe の画面から戻って押し直した人が
       自分の枠で「完売」になるのを防ぐ。確定した注文(①)は本人のものでも必ず数える。 */
 function senkouHoldsSheet_() {
@@ -4426,10 +4439,6 @@ function senkouBuyerKeys_(body) {
   var uid = String((body && body.customer && body.customer.line_uid) || '').trim();
   if (uid) keys.push('uid:' + uid);
   return keys;
-}
-function senkouBuyerKey_(body) {
-  var keys = senkouBuyerKeys_(body);
-  return keys.length ? keys.join(' ') : '';
 }
 /* pending_orders の customer_json から同じ形の目印を作る（突き合わせ用） */
 function senkouPendingKeys_(customerJson) {
@@ -4655,14 +4664,48 @@ function senkouReleaseHold_(orderNum) {
   } catch (e) { log('senkou_hold_release_error', { order: orderNum, error: e.message }); }
 }
 
+/* 確定ぶんだけを数える（orders のみ・取消/返金/失敗を除く）。
+   🔴 上限超過の警告はこれを使う。senkouAcceptedCounts_ は手続き中(pending/holds)も
+      含むので、押し直したお客様が払い終えた直後は orders(新番号)＋pending(旧番号)が
+      二重に乗り、売り越していないのに警告が飛ぶ（2026-12-03 レビュー指摘）。 */
+function senkouConfirmedCounts_() {
+  var counts = {};
+  var osh = ss().getSheetByName('orders');
+  if (!osh) return counts;
+  var od = osh.getDataRange().getValues();
+  var OH = od[0] || [];
+  var oItems = OH.indexOf('items_json'), oDest = OH.indexOf('destinations_json'), oStat = OH.indexOf('payment_status');
+  for (var r = 1; r < od.length; r++) {
+    var st = String((oStat >= 0 ? od[r][oStat] : '') || '').toLowerCase();
+    if (st === 'cancelled' || st === 'canceled' || st === 'refunded' || st === 'failed') continue;
+    var arr = [];
+    try { arr = JSON.parse((oItems >= 0 ? od[r][oItems] : '') || '[]') || []; } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    if (!arr.length && oDest >= 0) {
+      try {
+        (JSON.parse(od[r][oDest] || '[]') || []).forEach(function (d) {
+          (d && Array.isArray(d.items) ? d.items : []).forEach(function (it) { arr.push(it); });
+        });
+      } catch (e) {}
+    }
+    arr.forEach(function (it) {
+      var t = String((it && it.title) || '').trim();
+      if (t.indexOf(SENKOU_PREFIX_) !== 0) return;
+      counts[t] = (counts[t] || 0) + (Number(it.qty) || 0);
+    });
+  }
+  return counts;
+}
+
 /* 🚨 保険: 上限を超えた注文が確定してしまっていないか見て、超えていたら社内に知らせる。
-   finalizeOrder から呼ぶ。お客様の決済は止めない（もう払われている）。 */
+   finalizeOrder から呼ぶ。お客様の決済は止めない（もう払われている）。
+   🔴 数えるのは確定ぶん(orders)だけ。手続き中を混ぜると誤報になる。 */
 function senkouAlertIfOverLimit_(orderNum, itemsJson) {
   try {
     var arr = [];
     try { arr = JSON.parse(itemsJson || '[]') || []; } catch (e) { arr = []; }
     if (!senkouHasItem_(arr)) return;
-    var accepted = senkouAcceptedCounts_([]);
+    var accepted = senkouConfirmedCounts_();
     var over = [];
     Object.keys(SENKOU_LIMIT_BY_TITLE_).forEach(function (t) {
       var got = accepted[t] || 0;
@@ -5101,6 +5144,12 @@ function customerOrderItemLines_(meta, asHtml) {
   if (!items.length) return '';
   var lines = items.map(function (it) {
     var v = String(it.variant || '');
+    /* 🎍 先行販売はお届け方法を variant の末尾に持っている
+       （例「1袋 200g／脱気包装／お届け: ギフトとして送る」）。
+       そのまま括弧に入れると読みにくいので、品名の括弧からは外して次の行に出す。 */
+    var way = '';
+    var wi = v.indexOf('／お届け: ');
+    if (wi >= 0) { way = v.slice(wi + 6).trim(); v = v.slice(0, wi); }
     var mk = v.indexOf('🎁');
     var setLabel = (mk >= 0 ? v.slice(0, mk).replace(/[／\/]\s*$/, '') : v).trim();
     /* 🎍 お客様向けの文面は displayTitle を優先（先行販売の内部名 '先行｜…' を出さない） */
@@ -5109,6 +5158,8 @@ function customerOrderItemLines_(meta, asHtml) {
       + (setLabel && setLabel !== '1つ' ? '（' + setLabel + '）' : '')
       + ' ×' + (it.qty || 1) + packCountSuffix_(it)
       + (mk >= 0 ? '  ※' + v.slice(mk + 2).trim() + '・無料' : '');
+    if (way) body += (asHtml ? '<br>　<span style="color:#6B6B6B">お届け方法：' + way + '</span>'
+                             : '\n　お届け方法：' + way);
     return body;
   });
   return asHtml ? lines.join('<br>') : lines.map(function (l) { return '・' + l; }).join('\n');

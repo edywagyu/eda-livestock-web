@@ -3745,6 +3745,16 @@ function deliveryFieldHtml(dest, dIdx) {
  const hasSub = !!(subscription && PLANS[subscription.plan]);
  const dv = dest.delivery || (dest.delivery = { mode: '', date: '', time: DELIV_DEFAULT_TIME });
  const b = _deliveryBounds(dest);
+ /* 🎍 先行販売は宛先の都道府県・お届け方法でお届け日の下限が変わる。
+    描く前にここで丸めておく＝画面に出る日付と destinations[].delivery.date が必ずそろう。
+    🔴 丸める場所をここ1か所にしているのは、下限が動く経路が複数あるため:
+       都道府県を選び直す／郵便番号から自動で入る／商品を別の宛先に割り当て直す。
+       どれも最後は renderDestinations() → この関数を通る。 */
+ if (destIsSenkouTeikibin(dest)) {
+  dv.date = senkouTeikibinDate();          /* 同梱は 12/30 固定 */
+ } else if (destHasSenkou(dest) && dv.date && dv.date < b.min) {
+  dv.date = b.min;
+ }
  const timeSel = _timeSelectHtml(dIdx, dv.time);
  const pair = (label, hint) => `
   <div class="dest-form-row cols2">

@@ -196,8 +196,9 @@ const shipping = invoiceShippingOverride_(body,
 
 希望日のない注文で `shipEtaDayNum_` が「注文の2〜3日後に発送」と計算してしまうため、
 先行品を含む注文は **2026-12-20 より前にならない**よう床を入れました。
-画面側（`checkout.html` の `resolveDestDelivery`）も希望日なしの先行宛先に `2026-12-21` を
-入れて送るので二重の守りです。
+画面側（`checkout.html` の `resolveDestDelivery`）も、希望日なしの先行宛先に
+**その宛先の都道府県の最短お届け日**（西日本22県＝12/21 ／ それ以外＝12/22 ／
+「年末の定期便に同梱」＝12/30）を入れて送るので、二重の守りになっています。
 
 
 ---
