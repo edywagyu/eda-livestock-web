@@ -1374,7 +1374,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 </div>
 
 <!-- ============ SCRIPTS ============ -->
-<script src="public/data/products-master.js?v=2026-12-03-480-p076-hide-from-wakeari"></script>
+<script src="public/data/products-master.js?v=2026-12-03-481-preorder-off"></script>
 <script src="public/data/pdp-content.js?v=2026-11-04-p076"></script>
 <script src="public/js/cut-map.js?v=2026-10-01c"></script>
 <script src="public/js/wakeari-compare.js?v=004"></script>
@@ -2141,8 +2141,28 @@ details[open] .pdp-detail-summary::after { content: '−'; }
       });
     });
     document.getElementById('pdpBdBtn').addEventListener('click', function () {
-      const on = this.__items || [];
+      let on = this.__items || [];
       if (!on.length) return;
+      /* 🚫 在庫0の品はここから積ませない（2026-12-03 予約注文の全停止に合わせて追加）。
+         このセクションは同梱の products-master.js の在庫で一度だけ組み立てられ、
+         GAS のライブ在庫が届いても組み直されない。そのため在庫0の品が
+         チェック済みのまま残り、「この商品」枠は在庫0でも必ず並ぶ。
+         予約注文を止めた（public/js/preorder.js の PREORDER_ENABLED=false）ので、
+         ここが在庫0の品をカートに入れる最後の抜け道になる。
+         押された瞬間にライブ在庫で引き直して落とす。 */
+      const _liveById = {};
+      ((window.EDA_PRODUCTS_MASTER && window.EDA_PRODUCTS_MASTER.products) || [])
+        .forEach(function (lp) { if (lp && lp.productId) _liveById[lp.productId] = lp; });
+      const _out = on.filter(function (x) {
+        const lp = _liveById[x.p.productId];
+        return !!lp && Number(lp.stock || 0) <= 0;
+      });
+      if (_out.length) {
+        alert('「' + _out.map(function (x) { return x.p.name; }).join('」「')
+          + '」はただいま売り切れです。\n再入荷までお待ちください。');
+        on = on.filter(function (x) { return _out.indexOf(x) === -1; });
+        if (!on.length) return;
+      }
       /* 既存の pdpPushToCart と同じ localStorage 'eda-cart' 形式で積む */
       try {
         const cart = JSON.parse(localStorage.getItem('eda-cart') || '[]');
@@ -2631,7 +2651,7 @@ function giftThisProduct() {
 }
 </script>
 <script src="public/js/sale-close.js?v=002"></script>
-<script src="public/js/preorder.js?v=005"></script>
+<script src="public/js/preorder.js?v=006"></script>
 <script src="public/js/products-loader.js?v=011" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->

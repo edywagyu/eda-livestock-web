@@ -27,6 +27,29 @@
 (function () {
   'use strict';
 
+  /* ============================================================
+     🚫 予約注文 全体スイッチ（2026-12-03 田崎さん指示で OFF）
+     ------------------------------------------------------------
+     false にすると「在庫0でも注文を受ける」仕組みが全ページで止まる。
+     ・商品ページ / 商品一覧 / shop / ギフト → 在庫0は「売り切れ」でボタンが止まる
+     ・カート・ご注文手続き → 在庫0の品は在庫不足として止まる
+     ・在庫0の品の「次回最短お届け日」は一切出さない
+
+     ここだけ true に戻せば元の挙動に完全に戻る（商品ごとの noPreorder 列は
+     そのまま残してあるので、個別運用も生きたまま）。
+
+     🔴 バックエンドにも同じスイッチがある。
+        本番GAS「江田畜産_EC_API_v1」の Script Property PREORDER_ENABLED。
+        ここを false にするだけでは決済側（validateStockBeforeCheckout）は
+        まだ在庫0を通すので、サイト反映のあとに GAS 側も false にする。
+        順番を逆にすると「カートに入るのに決済で弾かれる」状態になる。
+
+     ⚠ 残す機能（このスイッチでは止まらない）:
+        ・limitedStartAt による発売日予約・先行販売（public/js/limited-stock.js）
+        ・shipFrom による「在庫はあるが◯日以降の着日だけ」制限（下の shipFromOf）
+     ============================================================ */
+  var PREORDER_ENABLED = false;
+
   var LEAD_DAYS = 9;
   var WDAY = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -110,6 +133,7 @@
 
   /* 在庫が無い＝予約受付の対象か */
   function isPreorder(product) {
+    if (!PREORDER_ENABLED) return false;          /* 🚫 全体スイッチ OFF＝どの商品も予約を受けない */
     if (noPreorder(product)) return false;
     var s = stockOf(product);
     return s !== null && s <= 0;
@@ -118,6 +142,15 @@
   /* 「次回最短お届け日」。在庫があり shipFrom も無いなら null（＝何も出さない） */
   function dateFor(product) {
     var sf = shipFromOf(product);
+    /* 🚫 予約を受けないのに在庫0の品へ日付を出すと、各ページが「予約可」と
+       誤判定してボタンを生かしてしまう（product.html の _canPreorder は
+       dateFor が日付を返すかどうかだけを見ている）。在庫0なら shipFrom が
+       入っていても何も返さない＝完全に「売り切れ」で止める。 */
+    if (!PREORDER_ENABLED) {
+      var s0 = stockOf(product);
+      if (s0 !== null && s0 <= 0) return null;
+      return sf;
+    }
     if (!isPreorder(product)) return sf;      /* 在庫あり → shipFrom があればそれだけ効く */
     var base = parseDate(product.soldOutAt || product.soldoutAt || product.sold_out_at);
     var d = base ? addDays(base, LEAD_DAYS) : null;
@@ -167,6 +200,7 @@
   }
 
   window.EDA_PREORDER = {
+    ENABLED: PREORDER_ENABLED,
     LEAD_DAYS: LEAD_DAYS,
     noPreorder: noPreorder,
     isPreorder: isPreorder,
