@@ -97,13 +97,18 @@ body{
   border:1px solid var(--gold);
 }
 .deadline-in{
-  display:flex;align-items:baseline;justify-content:center;
-  flex-wrap:wrap;gap:8px 16px;padding:22px 24px;
+  /* 🔴 PC・スマホとも必ず2段。折り返し任せ(flex-wrap)だと画面幅で1段になる。
+     1列目＝金枠のラベル／2列目＝日付。列幅は広いほうのラベルにそろうので、
+     「ご注文期限」と「発送」の枠幅が同じになり、日付の頭も縦一直線になる。 */
+  display:grid;
+  grid-template-columns:max-content max-content;
+  justify-content:center;align-items:center;
+  gap:12px 16px;padding:22px 24px;
 }
 .deadline-k{
   font-size:11.5px;letter-spacing:.2em;color:var(--gold);
   border:1px solid rgba(212,169,59,.5);padding:3px 10px;
-  position:relative;top:-3px;white-space:nowrap;
+  white-space:nowrap;text-align:center;align-self:center;
 }
 .deadline-d{
   font-family:'Shippori Mincho',serif;font-size:clamp(22px,4.4vw,30px);
@@ -111,11 +116,11 @@ body{
 }
 .deadline-d .u{font-size:.58em;margin:0 .08em;font-weight:500}
 .deadline-d .dow{font-size:.48em;margin-left:.3em;color:#cfc6a8;font-weight:500}
-.deadline-arrow{color:var(--gold);font-size:12px;position:relative;top:-4px}
 @media(max-width:620px){
   .letter{margin-top:26px;padding:24px 20px}
   .letter p{font-size:13.5px;line-height:2.15}
-  .deadline-in{padding:18px 16px;gap:6px 10px}
+  .deadline-in{padding:18px 14px;gap:10px 12px}
+  .deadline-k{letter-spacing:.14em;padding:3px 7px}
 }
 
 /* ───────── FILTERS ───────── */
@@ -474,7 +479,6 @@ body.has-cart{padding-bottom:92px}
     <div class="deadline-in">
       <span class="deadline-k">ご注文期限</span>
       <strong class="deadline-d">12<span class="u">月</span>10<span class="u">日</span><span class="dow">（木）</span></strong>
-      <span class="deadline-arrow">▶</span>
       <span class="deadline-k">発送</span>
       <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
     </div>
@@ -608,45 +612,45 @@ body.has-cart{padding-bottom:92px}
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
      label:'サーロインステーキ', w:'200g',
-     spec:['1枚 200g','スキンパック'], was:3600, now:3000},
+     spec:['1枚 200g'], was:3600, now:3000},
     {pid:'SENKOU-02', vid:'SENKOU-YAIBA-ROAST', cat:'kakou', img:'yaiba-roast.jpg',
      label:'YAIBA × 江田和牛 プレミアム生ロースト', w:'200g',
      spec:['生ロースト200g','刃ソース80ml'], was:7400, now:5600},
     {pid:'SENKOU-03', vid:'SENKOU-RED-MEAT', cat:'steak', img:'red-meat.jpg',
      label:'赤身ステーキ', w:'200g',
-     spec:['1枚 200g','スキンパック'], was:3400, now:2690},
+     spec:['1枚 200g'], was:3400, now:2690},
     {pid:'SENKOU-04', vid:'SENKOU-HIRE', cat:'steak', img:'hire-steak.jpg',
      label:'ヒレステーキ', w:'150g',
-     spec:['1枚 150g','スキンパック'], was:4750, now:3750},
+     spec:['1枚 150g'], was:4750, now:3750},
     {pid:'SENKOU-05', vid:'SENKOU-AKAMI-SLICE', cat:'slice', img:'wagyu-slice.jpg',
      label:'赤身スライス', w:'200g',
-     spec:['1袋 200g','脱気包装'], was:2600, now:2000},
+     spec:['1袋 200g'], was:2600, now:2000},
     {pid:'SENKOU-06', vid:'SENKOU-SHIMOFURI-SLICE', cat:'slice', img:'shimofuri-slice.jpg',
      label:'霜降スライス', w:'200g',
-     spec:['1袋 200g','脱気包装'], was:3700, now:2680},
+     spec:['1袋 200g'], was:3700, now:2680},
     {pid:'SENKOU-07', vid:'SENKOU-HAMBURG', cat:'kakou', img:'hamburg.jpg',
      label:'ハンバーグ', w:'130g',
-     spec:['1個 130g','脱気包装'], was:760, now:600},
+     spec:['1個 130g'], was:760, now:600},
     {pid:'SENKOU-08', vid:'SENKOU-RAW-HAM', cat:'kakou', img:'raw-ham-2026.jpg',
      label:'生ハム', w:'50g',
-     spec:['個包装 50g'], was:1250, now:870},
+     spec:['50g'], was:1250, now:870},
 
     /* ───── オンラインショップに出していない希少部位・5品（先行販売限定） ───── */
     {pid:'SENKOU-09', vid:'SENKOU-HARAMI', cat:'kishou', img:'harami-new.jpg',
      label:'江田和牛ハラミ', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:2680},
+     spec:['1袋 200g'], was:null, now:2680},
     {pid:'SENKOU-10', vid:'SENKOU-TONGUE', cat:'kishou', img:'tongue-new.jpg',
      label:'江田和牛タン', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:2980},
+     spec:['1袋 200g'], was:null, now:2980},
     {pid:'SENKOU-11', vid:'SENKOU-SAGARI', cat:'kishou', img:'sagari-new.jpg',
      label:'江田和牛サガリ', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:2480},
+     spec:['1袋 200g'], was:null, now:2480},
     {pid:'SENKOU-12', vid:'SENKOU-TAIL', cat:'kishou', img:'tail-new.jpg',
      label:'江田和牛テール', w:'500g', rare:true,
-     spec:['1袋 500g','輪切り'], was:null, now:2800},
+     spec:['1袋 500g'], was:null, now:2800},
     {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'kishou', img:'tsurami-new.jpg',
      label:'江田和牛ツラミ', w:'200g', rare:true,
-     spec:['1袋 200g','焼肉用'], was:null, now:1880}
+     spec:['1袋 200g'], was:null, now:1880}
   ];
   /* 🔴 受注上限は public/js/senkou-limits.js が正本（GAS 側も同じ表を見る）。
      ここには数を書かない。表に無い品は 0＝買えない、にしておく（取り違えより安全）。 */
