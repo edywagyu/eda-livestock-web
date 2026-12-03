@@ -146,7 +146,9 @@ body{
 }
 @media(min-width:900px){
   #cards{grid-template-columns:repeat(3,1fr);gap:24px}
-  #cards > .card:last-child:nth-child(3n+1){grid-column:2}
+  /* 3列の最後の1枚を中央に。絞り込みで display:none のカードが混ざると
+     :nth-child() は数を数え違えるので、JS が付けるクラスで寄せる。 */
+  #cards > .card.center-last{grid-column:2}
 }
 .card{
   background:var(--panel);border:1px solid rgba(212,169,59,.2);
@@ -360,7 +362,7 @@ body.has-cart{padding-bottom:92px}
     <p class="hero-eyebrow">宮崎県産・黒毛和牛</p>
     <h1 class="mincho">江田和牛<em>特別価格のご案内</em></h1>
     <p class="hero-sub">国産・無投薬にこだわった<br>安心でおいしいお肉を産地直送</p>
-    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・ホルモン剤を用いず三十五ヶ月以上かけて育てた和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
+    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・成長促進剤・強ホルモン剤すべて不使用、35ヶ月以上飼育した和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
   </div>
 </header>
 
@@ -372,8 +374,8 @@ body.has-cart{padding-bottom:92px}
 
   <section class="letter">
     <p>いつも定期便をご利用いただき誠にありがとうございます。</p>
-    <p>日頃の感謝を込めて、特別価格で定期便ご利用の方々に先行販売をさせていただきます。ECサイトには販売されていない部位もございますので、この機会に是非お試しくださいませ。</p>
-    <p>年末の定期便への同梱も可能ですので、ご注文時に選択してください。年末年始にどうぞ江田和牛をご堪能くださいませ。</p>
+    <p>日頃の感謝を込めて、定期便ご利用の方々に、特別価格で先行販売をさせていただきます。オンラインショップでは販売していない部位もございますので、この機会に是非お試しくださいませ。</p>
+    <p>年末の定期便への同梱も可能ですので、ご注文時にお選びください。年末年始にどうぞ江田和牛をご堪能くださいませ。</p>
     <p class="letter-note">※ ギフトとして、ご指定のご住所へ直接お届けすることもできます。</p>
   </section>
 
@@ -391,7 +393,7 @@ body.has-cart{padding-bottom:92px}
     <button type="button" class="fbtn is-on" data-cat="all">すべて</button>
     <button type="button" class="fbtn" data-cat="slice">スライス</button>
     <button type="button" class="fbtn" data-cat="steak">ステーキ</button>
-    <button type="button" class="fbtn" data-cat="naizo">内臓</button>
+    <button type="button" class="fbtn" data-cat="kishou">希少部位</button>
     <button type="button" class="fbtn" data-cat="kakou">加工品</button>
   </nav>
 
@@ -412,16 +414,16 @@ body.has-cart{padding-bottom:92px}
         <input type="radio" name="delivery" value="teikibin">
         <span class="dopt-box">
           <span class="dopt-n">年末の定期便に同梱</span>
-          <span class="dopt-d">12月の定期便と同じお箱でお届けします。<br>送料はかかりません。</span>
+          <span class="dopt-d">12月の定期便と同じお箱でお届けします。</span>
         </span>
       </label>
       <label class="dopt">
         <input type="radio" name="delivery" value="date">
         <span class="dopt-box">
           <span class="dopt-n">お届け日を指定する</span>
-          <span class="dopt-d">12月20日（日）以降でお選びいただけます。</span>
+          <span class="dopt-d">12月21日（月）以降でお選びいただけます。</span>
           <span class="dopt-date">
-            <input type="date" id="deliveryDate" min="2026-12-20" value="2026-12-20" disabled>
+            <input type="date" id="deliveryDate" min="2026-12-21" value="2026-12-21" disabled>
           </span>
         </span>
       </label>
@@ -432,9 +434,9 @@ body.has-cart{padding-bottom:92px}
   <section class="note">
     <h3>ご案内</h3>
     <ul>
-      <li>価格はすべて税込・送料込みです。</li>
-      <li>北海道・沖縄・離島へのお届けは別途送料を頂戴いたします。</li>
-      <li>冷凍便でお届けいたします。最短のお届けはご注文から3日後です。</li>
+      <li>価格はすべて税込です。</li>
+      <li>送料は全国一律 800円（税込）を頂戴いたします。</li>
+      <li>冷凍便でお届けいたします。</li>
       <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
       <li>12月10日（木）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
       <li>年末の定期便への同梱をご希望の場合は、ご注文時にお選びください。</li>
@@ -471,7 +473,7 @@ body.has-cart{padding-bottom:92px}
         「登録しない」ため、decrementStockAfterOrder は name が一致せず
         素通りする ＝ 既存商品の在庫も価格も一切動かさない。
         お歳暮(P051〜P057)とまったく同じ建て方。
-        ＝ 内臓5品の特別価格が products に恒久的な価格として残らない。
+        ＝ 希少部位5品の特別価格が products に恒久的な価格として残らない。
      🔴 そのぶん validateStockBeforeCheckout も効かない（未登録品は
         fail-open で通る）ので、受注の上限は下の stock で持つ。
         画面には数を出さない（「残り◯個」は出さない方針）。
@@ -479,7 +481,7 @@ body.has-cart{padding-bottom:92px}
      🔴 detailId は付けない。product.html は products-master.js を読むので、
         そこに無い品へ飛ばすと別商品に化ける。
      ⏳ 仮置き：定番7品の stock(受注上限) は田崎さんの確定待ち。20 で置いてある。
-        生ハム15・内臓5品(8/6/5/2/4) は田崎さん確定値。
+        生ハム15・希少部位5品(8/6/5/2/4) は田崎さん確定値。
      ============================================================ */
 
   var IMG = 'public/images/products/drive/';
@@ -488,8 +490,9 @@ body.has-cart{padding-bottom:92px}
   /* ご注文期限。sale-close.js の CLOSE_AT と同じ時刻にそろえてある
      （あちらは秒を補わないので「12/11 00:00」と書いて 12/10 いっぱいで閉じる）。 */
   var ORDER_CLOSE_AT = new Date('2026-12-11T00:00:00+09:00');
-  /* お届け日の下限。checkout.html の _deliveryBounds も同じ日付で床を上げている。 */
-  var DELIV_MIN = '2026-12-20';
+  /* お届け日の下限。12/20 発送なので着は 12/21（月）以降。
+     checkout.html の SENKOU_MIN_DATE も同じ日付で床を上げている。 */
+  var DELIV_MIN = '2026-12-21';
 
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
@@ -514,23 +517,23 @@ body.has-cart{padding-bottom:92px}
      label:'ハンバーグ', w:'130g', stock:20,
      spec:['1個 130g','脱気包装'], was:760, now:600},
     {pid:'SENKOU-08', vid:'SENKOU-RAW-HAM', cat:'kakou', img:'raw-ham-2026.jpg',
-     label:'生ハム', w:'50g', stock:15, rare:true,
+     label:'生ハム', w:'50g', stock:15,
      spec:['個包装 50g'], was:1250, now:870},
 
-    /* ───── ECに出していない希少部位・5品（先行販売限定） ───── */
-    {pid:'SENKOU-09', vid:'SENKOU-HARAMI', cat:'naizo', img:'harami-new.jpg',
+    /* ───── オンラインショップに出していない希少部位・5品（先行販売限定） ───── */
+    {pid:'SENKOU-09', vid:'SENKOU-HARAMI', cat:'kishou', img:'harami-new.jpg',
      label:'江田和牛ハラミ', w:'200g', stock:8, rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:2680},
-    {pid:'SENKOU-10', vid:'SENKOU-TONGUE', cat:'naizo', img:'tongue-new.jpg',
+    {pid:'SENKOU-10', vid:'SENKOU-TONGUE', cat:'kishou', img:'tongue-new.jpg',
      label:'江田和牛タン', w:'200g', stock:6, rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:2980},
-    {pid:'SENKOU-11', vid:'SENKOU-SAGARI', cat:'naizo', img:'sagari-new.jpg',
+    {pid:'SENKOU-11', vid:'SENKOU-SAGARI', cat:'kishou', img:'sagari-new.jpg',
      label:'江田和牛サガリ', w:'200g', stock:5, rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:2480},
-    {pid:'SENKOU-12', vid:'SENKOU-TAIL', cat:'naizo', img:'tail-new.jpg',
+    {pid:'SENKOU-12', vid:'SENKOU-TAIL', cat:'kishou', img:'tail-new.jpg',
      label:'江田和牛テール', w:'500g', stock:2, rare:true,
      spec:['1袋 500g','輪切り'], was:null, now:2800},
-    {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'naizo', img:'tsurami-new.jpg',
+    {pid:'SENKOU-13', vid:'SENKOU-TSURAMI', cat:'kishou', img:'tsurami-new.jpg',
      label:'江田和牛ツラミ', w:'200g', stock:4, rare:true,
      spec:['1袋 200g','焼肉用'], was:null, now:1880}
   ];
@@ -574,7 +577,7 @@ body.has-cart{padding-bottom:92px}
       +     (it.was
             ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
             : '<span class="was" style="text-decoration:none;color:#6f6c66">特別価格</span>')
-      +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込・送料込</span></span>'
+      +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
       +     '<button class="btn btn-add" type="button" data-vid="' + it.vid + '"' + (out ? ' disabled' : '') + '>'
       +       (out ? (closed() ? '締切' : '完売') : 'カートに入れる') + '</button>'
       +   '</div>'
@@ -601,7 +604,9 @@ body.has-cart{padding-bottom:92px}
     } else {
       cart.push({
         variantId: it.vid, productId: it.pid,
-        title: it.name,                 /* ← 先行｜… 内部名。突合キー */
+        title: it.name,                 /* ← 先行｜… 内部名。突合キー（決済・在庫・締切の照合用） */
+        displayTitle: it.label,         /* ← お客様に見せる名前。checkout.html がこちらを表示する */
+        maxQty: it.stock,               /* ← 受注上限。checkout.html の ＋ ボタンもここで止まる */
         variant: it.variant,
         variantBase: it.variant,        /* お届け方法を後から付け直すための素の値 */
         price: it.now, qty: 1, img: IMG + it.img, stripePriceId: '',
@@ -681,8 +686,18 @@ body.has-cart{padding-bottom:92px}
   function applyFilter(c) {
     currentCat = c;
     var list = document.querySelectorAll('#cards .card');
+    var shown = [];
     for (var i = 0; i < list.length; i++) {
-      list[i].style.display = (c === 'all' || list[i].dataset.cat === c) ? '' : 'none';
+      var on = (c === 'all' || list[i].dataset.cat === c);
+      list[i].style.display = on ? '' : 'none';
+      list[i].classList.remove('center-last');
+      if (on) shown.push(list[i]);
+    }
+    /* 3列（900px以上）で最後の1枚だけが余るときは中央に寄せる。
+       :nth-child() は display:none のカードも数えてしまうので JS で付ける。
+       2列（スマホ）では CSS のメディアクエリ外なので効かない。 */
+    if (shown.length > 1 && shown.length % 3 === 1) {
+      shown[shown.length - 1].classList.add('center-last');
     }
   }
 
@@ -725,7 +740,7 @@ body.has-cart{padding-bottom:92px}
       var d = pickedDate();
       if (m === 'date' && (!d || d < DELIV_MIN)) {
         warn(true);
-        document.getElementById('delivWarn').textContent = 'お届け日は12月20日（日）以降をお選びください。';
+        document.getElementById('delivWarn').textContent = 'お届け日は12月21日（月）以降をお選びください。';
         return;
       }
       stampCart(m, d);
