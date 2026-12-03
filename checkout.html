@@ -1623,6 +1623,59 @@ var _repeatShipTimer = null;
 function scheduleRepeatShipCheck() {
   if (_repeatShipTimer) clearTimeout(_repeatShipTimer);
   _repeatShipTimer = setTimeout(runRepeatShipCheck, 600);
+  /* 🎁「年末の定期便に同梱」は定期便をご利用の方だけの選択肢。同じタイミングで確かめる。 */
+  if (_senkouSubTimer) clearTimeout(_senkouSubTimer);
+  _senkouSubTimer = setTimeout(runSenkouSubscriberCheck, 700);
+}
+
+/* ============================================================
+   🎁「年末の定期便に同梱」を選べる方かの確認
+   ------------------------------------------------------------
+   同梱する箱が無い方がこれを選ぶと、12/30 の定期便に合流できない注文が入る。
+   メールが確定したら GAS(?action=senkou_is_subscriber)に聞いて、
+   ご利用が確認できなければ「お届け日を指定する」に切り替えてご案内する。
+   🔴 fail-open。通信に失敗したとき・GAS がまだ新しくないとき・判定できないときは
+      そのまま通す。手管理の定期便（EC を通っていない方）が弾かれるのを避けるため。
+      弾く方に倒したくなったら SENKOU_SUB_GATE_STRICT を true にする。
+   ============================================================ */
+var _senkouSubTimer = null;
+var _senkouSubKey = '';
+var SENKOU_SUB_GATE_STRICT = false;
+async function runSenkouSubscriberCheck() {
+  try {
+    if (!senkouInCart() || senkouMethod() !== 'teikibin') return;
+    const email = String((destinations[0] && destinations[0].email) || '').trim();
+    const uid = getLineUid() || '';
+    if (!email && !uid) return;
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+    const key = email + '|' + uid;
+    if (key === _senkouSubKey) return;
+    _senkouSubKey = key;
+    if (!window.EDA_API) return;
+    const r = await window.EDA_API.get('senkou_is_subscriber', { email: email, line_uid: uid });
+    if (!r || r.ok !== true) return;                     /* 判定できない＝通す */
+    if (r.subscriber === true) return;
+    if (!SENKOU_SUB_GATE_STRICT && r.source !== 'none') return;
+    /* ご利用が確認できなかった → 日付指定に切り替えてご案内する */
+    const sk = (destinations[0] && destinations[0].senkou) || {};
+    sk.method = 'date'; sk.label = 'お届け日を指定する';
+    destinations[0].senkou = sk;
+    try { localStorage.setItem('eda-senkou-delivery', JSON.stringify(sk)); } catch (e) {}
+    destinations.forEach(function (d) {
+      if (destHasSenkou(d) && d.delivery) d.delivery.date = '';   /* 12/30 をやめて最短に戻す */
+    });
+    const area = document.getElementById('stockAlertArea');
+    if (area && area.innerHTML.indexOf('senkou-sub-note') < 0) {
+      area.insertAdjacentHTML('afterbegin',
+        '<div class="senkou-sub-note" style="margin:0 0 14px;padding:14px 16px;background:#FFF8E8;'
+        + 'border:1px solid rgba(212,169,59,.5);border-radius:10px;font-size:13px;line-height:1.7;color:#6B4E12">'
+        + '「年末の定期便に同梱」は、定期便をご利用中の方のお箱に入れてお届けする方法です。<br>'
+        + 'ご利用が確認できなかったため、<strong>お届け日を指定してのお届け</strong>に切り替えました。'
+        + 'お心当たりのある方はお手数ですが<a href="https://line.me/R/ti/p/@706sgiuq" target="_blank" rel="noopener" style="color:#06C755;text-decoration:underline">公式LINE</a>までご連絡ください。'
+        + '</div>');
+    }
+    renderDestinations(); renderOrderList(); renderSummary();
+  } catch (e) { /* fail-open */ }
 }
 
 async function runRepeatShipCheck() {
@@ -2240,6 +2293,12 @@ function senkouMethod() {
 function senkouTeikibinDate() {
  var D = window.EDA_SENKOU_DELIVERY;
  return (D && D.TEIKIBIN_DATE) || '2026-12-30';
+}
+/* 同梱の時間帯。定期便の送り状は 0812（午前中）固定なので、それに合わせる。
+   🔴 TIMECODE_TO_TEXT はこの下で const 宣言されるので、読み込み時ではなく
+      呼ばれた時に引く（関数にしないと TDZ でページ全体が止まる）。 */
+function senkouTeikibinTime() {
+ try { return TIMECODE_TO_TEXT['0812']; } catch (e) { return '午前中（〜12:00）'; }
 }
 function senkouTeikibinLabel() {
  var D = window.EDA_SENKOU_DELIVERY;
@@ -3752,6 +3811,10 @@ function deliveryFieldHtml(dest, dIdx) {
        どれも最後は renderDestinations() → この関数を通る。 */
  if (destIsSenkouTeikibin(dest)) {
   dv.date = senkouTeikibinDate();          /* 同梱は 12/30 固定 */
+  /* 🎁 時間帯も定期便の箱と同じ午前中にそろえる。
+     同梱ブロックは時間帯セレクトを出さないので、既定の 18:00-20:00 が残ると
+     注文データ・送り状（1820）・社内通知だけが定期便（0812）と食い違う。 */
+  dv.time = senkouTeikibinTime();
  } else if (destHasSenkou(dest) && dv.date && dv.date < b.min) {
   dv.date = b.min;
  }
@@ -3800,6 +3863,15 @@ function deliveryFieldHtml(dest, dIdx) {
 
  if (isSelf) {
   const selfHasItems = (dest.itemIds || []).length > 0;
+  /* 🎁 先行販売の品がある宛先では「毎月1日」を出さない／使わない。
+     年内の定期便のお届けは 12月30日（水）で、_deliveryBounds().first（翌月1日＝2027-01-01）は
+     先行品の床（12/21・12/22）より後なので上書きもされず、そのまま注文に書き込まれていた
+     （2026-12-03 レビュー指摘）。同梱の宛先は上の destIsSenkouTeikibin で先に返しているので、
+     ここへ来るのは「定期便をお持ちで、先行品を日付指定で受け取る方」。
+     日付指定の欄をそのまま出す。 */
+  if (hasSub && destHasSenkou(dest)) {
+   return wrap(pair('お届け希望日', `未指定＝最短でお届け（最短 ${b.minLabel}〜1か月先まで指定可）`));
+  }
   // 定期便のみ自宅（単品なし）= 毎月1日固定・時間帯のみ
   if (hasSub && !selfHasItems) {
    return wrap(`<div style="background:rgba(212,169,59,0.10);border:1px solid rgba(212,169,59,0.3);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--color-forest);font-weight:600">⭐ 定期便は <strong>毎月1日</strong> にお届け（固定）。時間帯のみご指定ください。</div>${timeOnly}`);
@@ -3844,6 +3916,9 @@ function resolveDestDelivery(d, dIdx) {
  const isSelf = d.type !== 'gift' && dIdx === 0;
  if (isSelf && hasSub) {
   const selfHasItems = (d.itemIds || []).length > 0;
+  /* 🎁 先行品のある宛先に「毎月1日（翌月1日）」を入れない。年内のお届けは 12/30 で、
+     2027-01-01 は先行品の床より後＝上書きされずにそのまま注文へ入ってしまう。 */
+  if (destHasSenkou(d)) return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
   if (!selfHasItems || dv.mode !== 'separate') return _senkouFloor({ date: _deliveryBounds(d).first, time: dv.time || '' });
   return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
  }

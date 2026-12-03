@@ -1,15 +1,16 @@
 diff --git a/gas/Code.gs b/gas/Code.gs
 --- a/gas/Code.gs
 +++ b/gas/Code.gs
-@@ -317,6 +317,7 @@
+@@ -317,6 +317,8 @@
        case 'staff_analytics':   return staffAnalytics(e.parameter);
        case 'b2_csv':            return b2CsvExport(e.parameter);
        /* ===== 経営ダッシュボード追加アクション (Code_v2_Additions.gs に実装) ===== */
 +      case 'senkou_remaining':  return senkouRemaining();        /* 先行販売ページの残数（上限 − 受注済） */
++      case 'senkou_is_subscriber': return senkouIsSubscriber(e.parameter);  /* 「定期便に同梱」を選べる方か（真偽のみ） */
        case 'orders':            return ordersOverview(e.parameter);
        case 'subscriptions':     return subscriptionsOverview(e.parameter);
        case 'customers':         return customersOverview(e.parameter);
-@@ -520,7 +521,9 @@
+@@ -520,7 +522,9 @@
        lineItems.push({
          price_data: {
            currency: 'jpy',
@@ -20,7 +21,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
            unit_amount: Math.round(it.price)
          },
          quantity: it.qty
-@@ -549,8 +552,18 @@
+@@ -549,8 +553,18 @@
    const _freeShipItem = hasFreeShipItem_(items);
    /* 🧾 請求リンク(invoice.html): 送料はスタッフが1件ずつ決める（込み=0 / 実額を指定）。
       mode==='invoice' のときだけ invoice_shipping をそのまま使う＝通常の注文の自動計算には触らない。 */
@@ -40,7 +41,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    if (shipping > 0) {
      lineItems.push({
        price_data: {
-@@ -641,17 +654,54 @@
+@@ -641,17 +655,54 @@
      checkoutParams.discounts = [{ coupon: demoCoupon }];
    }
  
@@ -104,7 +105,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  
    // pending 注文として記録（items も保存＝finalizeOrder が metadata の代わりにここから復元する）
    recordPendingOrder(orderNum, data.id, body, subtotal, shipping, null, items);
-@@ -740,8 +790,18 @@
+@@ -740,8 +791,18 @@
    const _freeShipItem = hasFreeShipItem_(items);
    /* 🧾 請求リンク(invoice.html): 送料はスタッフが1件ずつ決める（込み=0 / 実額を指定）。
       mode==='invoice' のときだけ invoice_shipping をそのまま使う＝通常の注文の自動計算には触らない。 */
@@ -124,7 +125,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  
    // 振込金額: クライアント計算済みの最終合計（クーポン適用後）を信頼。
    //   入金は Tom が実額照合（アナログ）するため、画面表示との一致を優先。無ければ subtotal+shipping。
-@@ -761,7 +821,9 @@
+@@ -761,7 +822,9 @@
  
    const orderNum = generateOrderNumber();
    const cust = body.customer || {};
@@ -135,7 +136,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    const meta = {
      order_number: orderNum,
      mode: body.mode || 'single',
-@@ -790,6 +852,17 @@
+@@ -790,6 +853,17 @@
      'mode','total','shipping','payment_status','payment_method',
      'destinations_json','items_json','metadata_json','line_uid','line_name','contact_method'
    ]);
@@ -153,7 +154,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    const pseudoSession = 'bank-' + orderNum;
    const lock = LockService.getScriptLock();
    try { lock.waitLock(30000); } catch (e) {}
-@@ -2144,13 +2217,28 @@
+@@ -2144,13 +2218,36 @@
    dests.forEach(function (a) {
      var wish = _ymdDayNum((a.delivery || {}).date) || orderWish;
      var T = wish || (baseDayNum != null ? baseDayNum + 3 : null);    // 希望日なし＝最短(起点+3日着・checkout の min と一致)
@@ -171,9 +172,17 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    });
    if (best === null) return null;
 -  return best < today ? today : best;
-+  /* 🎍 先行販売は 12/20 以降の発送。希望日の1日前倒し(ETA_WISH_BUFFER_DAYS)で
-+     12/19 に繰り上がらないよう、発送日そのものにも床を入れる
-+     （12/19 への前倒しは採用しない・2026-12-03 田崎さん）。 */
++  /* 📅 発送予定日が日曜にならないようにする（お客様にお伝えする日付）。
++     日曜スキップは着日にしか効いていなかったため、12/30着の東日本が
++     「12月27日（日）発送」と出ていた（2026-12-03 レビュー指摘）。日曜なら前日（土）へ。
++     🔴 効かせるのは先行販売を含む注文だけ。通常の注文の発送予定日は従来どおり。
++     🔴 下の床より先にやること。床のあとに引くと 12/20 の床を割って 12/19 になる。 */
++  if (senkouHasItemInDests_(dests) && new Date(best * 86400000).getUTCDay() === 0) best = best - 1;
++  /* 🎍 先行販売は 12/20 以降の発送。希望日の1日前倒し(ETA_WISH_BUFFER_DAYS)や
++     上の日曜繰り上げで 12/19 以前にならないよう、発送日そのものにも床を入れる
++     （12/19 への前倒しは採用しない・2026-12-03 田崎さん）。
++     🔴 床の 12/20 は日曜だが、ご案内が「12月20日（日）以降 順次発送」なので
++        ここだけは日曜のままでよい（お伝えしている開始日と一致する）。 */
 +  if (senkouHasItemInDests_(dests)) {
 +    var floorDay = _ymdDayNum(SENKOU_SHIP_FROM_YMD_);
 +    if (floorDay != null && best < floorDay) best = floorDay;
@@ -183,7 +192,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  }
  
  /* 「9月5日（金）」。通知・マイページの表記をこの1本に統一する。 */
-@@ -2554,6 +2642,9 @@
+@@ -2554,6 +2651,9 @@
      lock.releaseLock();
    }
  
@@ -193,7 +202,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
    /* 🧾 請求リンクの控えに結果を書き戻す */
    markInvoiceLink_(meta.invoice_link_id, meta.invoice_no,
      (String(session.payment_status || '').toLowerCase() === 'paid' ? '支払済み（カード）' : '申込あり（' + (session.payment_status || '確認中') + '）'),
-@@ -4153,6 +4244,504 @@
+@@ -4153,6 +4253,570 @@
    }
  }
  
@@ -679,6 +688,72 @@ diff --git a/gas/Code.gs b/gas/Code.gs
 +  } catch (e) { log('senkou_over_limit_alert_error', { order: orderNum, error: e.message }); }
 +}
 +
++
++/* 🎁「年末の定期便に同梱」を選べる方か（定期便をご利用中か）を返す。
++   個人情報は返さず true/false と判定の出どころだけ。repeat_shipping と同じ作り。
++   ?action=senkou_is_subscriber&email=...&line_uid=...
++
++   見るもの（どちらかに当たれば利用中とみなす）:
++     ① subscriptions シートの status が active / trialing の行（メールか line_uid で照合）
++     ② orders の mode が 'subscription' で始まる注文が直近 SENKOU_SUB_LOOKBACK_DAYS 日以内にある
++   🔴 手管理の定期便（EC を通っていない方）はどちらにも出ません。
++      その方々を弾いてしまわないよう、画面側は「判定できなかった／通信に失敗した」ときは
++      通す（fail-open）側にしてあります。 */
++var SENKOU_SUB_LOOKBACK_DAYS = 70;
++
++function senkouIsSubscriber(params) {
++  var email = String((params && params.email) || '').trim().toLowerCase();
++  var uid   = String((params && params.line_uid) || '').trim();
++  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
++    return jsonResponse({ ok: false, error: 'invalid email' });
++  }
++  if (!email && !uid) return jsonResponse({ ok: true, subscriber: false, source: 'none' });
++  try {
++    /* ① subscriptions シート */
++    var ssh = ss().getSheetByName('subscriptions');
++    if (ssh) {
++      var sd = ssh.getDataRange().getValues();
++      var SH = sd[0] || [];
++      var iStat = SH.indexOf('status'), iMeta = SH.indexOf('metadata_json'), iCust = SH.indexOf('customer_id');
++      for (var r = 1; r < sd.length; r++) {
++        var st = String((iStat >= 0 ? sd[r][iStat] : '') || '').toLowerCase();
++        if (st !== 'active' && st !== 'trialing') continue;
++        var blob = ((iMeta >= 0 ? sd[r][iMeta] : '') + ' ' + (iCust >= 0 ? sd[r][iCust] : '')).toLowerCase();
++        if ((email && blob.indexOf(email) >= 0) || (uid && blob.indexOf(uid.toLowerCase()) >= 0)) {
++          return jsonResponse({ ok: true, subscriber: true, source: 'subscriptions' });
++        }
++      }
++    }
++    /* ② 直近の定期便の注文 */
++    var osh = ss().getSheetByName('orders');
++    if (osh) {
++      var od = osh.getDataRange().getValues();
++      var OH = od[0] || [];
++      var iMode = OH.indexOf('mode'), iEm = OH.indexOf('customer_email'),
++          iUid = OH.indexOf('line_uid'), iAt = OH.indexOf('placed_at'), iPs = OH.indexOf('payment_status');
++      var limit = Date.now() - SENKOU_SUB_LOOKBACK_DAYS * 86400000;
++      for (var o = 1; o < od.length; o++) {
++        if (String((iMode >= 0 ? od[o][iMode] : '') || '').indexOf('subscription') !== 0) continue;
++        var ps = String((iPs >= 0 ? od[o][iPs] : '') || '').toLowerCase();
++        if (ps === 'cancelled' || ps === 'canceled' || ps === 'refunded' || ps === 'failed') continue;
++        var at = iAt >= 0 ? od[o][iAt] : null;
++        var ms = (at instanceof Date) ? at.getTime() : Date.parse(String(at || ''));
++        if (!ms || ms < limit) continue;
++        var em2 = String((iEm >= 0 ? od[o][iEm] : '') || '').trim().toLowerCase();
++        var ud2 = String((iUid >= 0 ? od[o][iUid] : '') || '').trim();
++        if ((email && em2 === email) || (uid && ud2 === uid)) {
++          return jsonResponse({ ok: true, subscriber: true, source: 'orders' });
++        }
++      }
++    }
++    return jsonResponse({ ok: true, subscriber: false, source: 'none' });
++  } catch (e) {
++    log('senkou_is_subscriber_error', { error: e.message });
++    /* 判定できないときは通す側（画面も fail-open） */
++    return jsonResponse({ ok: false, error: e.message });
++  }
++}
++
 +/* ページ側が「完売」を出すための残数。?action=senkou_remaining */
 +function senkouRemaining() {
 +  try {
@@ -698,7 +773,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
  function calcShipping(subtotal, pref, halfOff) {
    if (subtotal >= 11000) return 0; // ¥11,000以上 送料無料
    // 北海道/沖縄は追加料金
-@@ -4227,7 +4816,7 @@
+@@ -4227,7 +4891,7 @@
        let idx = hdr.indexOf('items_json');
        if (idx === -1) { sh.getRange(1, hdr.length + 1).setValue('items_json'); idx = hdr.length; }
        sh.getRange(sh.getLastRow(), idx + 1).setValue(JSON.stringify(items.map(function (it) {
@@ -707,7 +782,7 @@ diff --git a/gas/Code.gs b/gas/Code.gs
        })));
      } catch (e) { log('pending_items_write_error', { order: orderNum, error: e.message }); }
    }
-@@ -4555,13 +5144,22 @@
+@@ -4555,13 +5219,22 @@
    if (!items.length) return '';
    var lines = items.map(function (it) {
      var v = String(it.variant || '');
@@ -731,7 +806,58 @@ diff --git a/gas/Code.gs b/gas/Code.gs
      return body;
    });
    return asHtml ? lines.join('<br>') : lines.map(function (l) { return '・' + l; }).join('\n');
-@@ -6609,7 +7207,9 @@
+@@ -6541,8 +7214,17 @@
+   const SUB_CUTOFF = _ymdDayNum(_billY + '-' + _pad2(_billM + 1) + '-20');        // この日以降の課金分が次回発送対象
+   let _arrY = _billY, _arrM = _billM + 1;                                          // 着日=翌月1日
+   if (_arrM > 11) { _arrM = 0; _arrY += 1; }
+-  const SUB_ARRIVE = _arrY + '/' + _pad2(_arrM + 1) + '/01';
++  let SUB_ARRIVE = _arrY + '/' + _pad2(_arrM + 1) + '/01';
++  /* 🎁 年内の定期便のお届けは 2026年12月30日（水）。通常は「翌月1日着」だが、
++     2026年12月20日に課金した回（＝通常なら 2027/01/01 着）だけ 12/30 に前倒しする
++     （2026-12-03 田崎さん確定）。
++     🔴 条件は「2026年12月の課金分」だけ。他の月の挙動は一切変えない。
++     時間帯の 0812（午前中）固定もそのまま。 */
++  if (_billY === 2026 && _billM === 11) SUB_ARRIVE = '2026/12/30';
+   const rows = [];
++  /* 🎁「年末の定期便に同梱」を選んだ先行販売ぶん。送り状は作らず、
++     12/30 の定期便の箱に入れる＝現場用の同梱リストに回す（箱1つ・伝票1枚）。 */
++  const senkouBundle = [];
+   let excluded = 0;
+   data.slice(1).forEach(row => {
+     const ps = String(get(row, 'payment_status') || '').toLowerCase();
+@@ -6591,11 +7273,31 @@
+     const dest = get(row, 'destinations_json');
+     try {
+       const d = JSON.parse(dest);
++      /* 🎁 お届け方法は destinations[0].senkou（checkout.html が積む）に入っている。
++         'teikibin' なら、この注文の先行品は 12/30 の定期便の箱に同梱する。 */
++      let _senkouWay = '';
++      (d || []).forEach(function (x) { if (x && x.senkou && x.senkou.method) _senkouWay = x.senkou.method; });
+       d.forEach(addr => {
+         // 商品が割り当てられていない宛先(ギフトのご依頼主=差出人など)は配送ラベルを作らない。
+         // ただし定期便は items 空が正常形＝ボックスとして出荷対象に含める。
+         const its = Array.isArray(addr.items) ? addr.items : [];
+         if (its.length === 0 && !isSub) return;
++        /* 🎁 同梱ぶんは送り状を作らない。定期便の箱に入れるので伝票は1枚でよい。
++           代わりに同梱リストへ回す（誰の箱に何を入れるかが現場で分かる形）。 */
++        if (_senkouWay === 'teikibin' && its.some(function (it) {
++              return String((it && it.title) || '').indexOf('先行｜') === 0; })) {
++          senkouBundle.push({
++            order: orderNo,
++            name: (addr.name || name || '') + ' 様',
++            zip: addr.zip || '',
++            addr: (addr.pref || '') + (addr.address || ''),
++            tel: addr.tel || addr.phone || get(row, 'customer_phone') || '',
++            items: its.filter(function (it) { return String((it && it.title) || '').indexOf('先行｜') === 0; })
++                      .map(function (it) { return (it.displayTitle || it.title || '') + ' ×' + (it.qty || 1); })
++                      .join(' / ')
++          });
++          return;
++        }
+         // 🔴 定期便タブ: 直近の20日引き落とし分だけ＝次回発送する方々。前回までの回は出さない。
+         if (kind === 'sub' && (placedNum == null || !isFinite(placedNum) || placedNum < SUB_CUTOFF)) return;
+         // 🔴 今日出す分だけ: 着日T − 輸送日数(西1/東2) − 余裕(希望日1/最短0) = 発送期限。今日より先の宛先は出さない。
+@@ -6609,7 +7311,9 @@
          }
          // 品名２は25全角文字制限。商品を全部つなぐと超えて取込エラーになるため代表1点+「他N点」に圧縮。
          const hinmei = its.length
@@ -742,3 +868,53 @@ diff --git a/gas/Code.gs b/gas/Code.gs
            : ('定期便ボックス' + (subPlan ? '（' + subPlan + '）' : '') + subExtra);
          // 🔴 お届け先ごとの希望日/時間（destinations[].delivery）を優先。無ければ注文共通(order-level)へフォールバック。
          const _dv = addr.delivery || {};
+@@ -6623,7 +7327,7 @@
+       pushRow('', '', '', name, '', orderDDate, orderTCode);
+     }
+   });
+-  return { header: B2_HEADER, rows: rows, excluded: excluded };
++  return { header: B2_HEADER, rows: rows, excluded: excluded, senkouBundle: senkouBundle };
+ }
+ 
+ /* スタッフがB2クラウドへ取り込むCSV(?action=b2_csv)。取込パターン=「基本レイアウト(csv)」・取込み開始行=2。 */
+@@ -6677,11 +7381,38 @@
+       [''],
+       ['※ このリストは「未発送の実注文のみ」。発送処理すると次回更新で自動的に消えます。'],
+     ]);
++    /* 🎁 同梱ぶんがある期間だけ、使い方に1行足す */
++    if ((b.senkouBundle || []).length) {
++      help.getRange(11, 1, 2, 1).setValues([
++        ['🎁「12_30 同梱リスト」タブ: 年末の定期便に同梱をご希望のぶんです（' + b.senkouBundle.length + ' 件）。'],
++        ['　送り状は作りません。12月30日（水）お届けの定期便の箱に、リストの品を入れてください。']
++      ]);
++    }
+     help.setColumnWidth(1, 760);
+-    // 余計なタブ(作成時の既定シート等)は削除し、2タブだけにする
++    /* 🎁 12/30 同梱リスト。「年末の定期便に同梱」を選ばれた先行販売ぶんは
++       送り状を作らないので、代わりにここへ出す。荷造りのときにこのタブを見て、
++       12/30 お届けの定期便の箱に入れる（箱1つ・伝票1枚）。
++       同梱が1件も無い期間は、タブごと作らない（からのタブを置かない）。 */
++    const SENKOU_TAB = '12_30 同梱リスト';
++    const bundle = b.senkouBundle || [];
++    if (bundle.length) {
++      const bs = ss.getSheetByName(SENKOU_TAB) || ss.insertSheet(SENKOU_TAB);
++      bs.clear();
++      const bHead = ['注文番号', 'お届け先', '郵便番号', 'ご住所', 'お電話', '同梱する品'];
++      const bRows = [bHead].concat(bundle.map(function (x) {
++        return [x.order, x.name, x.zip, x.addr, x.tel, x.items];
++      }));
++      bs.getRange(1, 1, bRows.length, bHead.length).setValues(bRows);
++      bs.setFrozenRows(1);
++      bs.getRange(1, 1, 1, bHead.length).setFontWeight('bold');
++      bs.setColumnWidth(4, 320); bs.setColumnWidth(6, 320);
++    } else if (ss.getSheetByName(SENKOU_TAB)) {
++      ss.deleteSheet(ss.getSheetByName(SENKOU_TAB));
++    }
++    // 余計なタブ(作成時の既定シート等)は削除する
+     ss.getSheets().forEach(function (s) {
+       const n = s.getName();
+-      if (n !== '発送リスト' && n !== '使い方') ss.deleteSheet(s);
++      if (n !== '発送リスト' && n !== '使い方' && n !== SENKOU_TAB) ss.deleteSheet(s);
+     });
+     // 販売実績（売れた注文ベース）も同じ30分ごとのタイミングで作り直す
+     try { updateSoldCounts(); } catch (e2) {}
