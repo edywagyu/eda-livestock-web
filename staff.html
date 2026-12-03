@@ -1286,13 +1286,6 @@ ul { list-style: none; padding: 0; margin: 0; }
         <div id="shipTodayList"><div class="empty-sm">読み込み中…</div></div>
       </div>
 
-      <!-- 🚚 これからの発送予定（発送期限＝到着希望日から逆算） -->
-      <div class="section-label">🚚 これからの発送予定 <span id="shipAheadCount" class="count-pill">-</span></div>
-      <div class="card ship-today-card">
-        <div class="ship-today-legend">発送期限＝お客様の到着希望日から逆算（東日本＝3日前 ／ 西日本＝2日前）</div>
-        <div id="shipAheadList"><div class="empty-sm">読み込み中…</div></div>
-      </div>
-
       <!-- 📅 今月サマリー（売上 / 注文数 / 仕入れ額 / 粗利 × 単品・定期便） -->
       <div class="section-label">📅 <span id="msTitle">今月</span>のまとめ <span id="msUpdated" style="float:right;text-transform:none;letter-spacing:0;font-weight:600">-</span></div>
       <div class="card month-summary">
@@ -1740,6 +1733,7 @@ ul { list-style: none; padding: 0; margin: 0; }
       </div>
       <div class="pills">
         <div class="pill active" data-sub="single" onclick="switchSub('orders','single')">単品</div>
+        <div class="pill" data-sub="shipahead" onclick="switchSub('orders','shipahead')">🚚 今後の配送 <span id="shipAheadCount" class="count-pill">-</span></div>
         <div class="pill" data-sub="teiki" onclick="switchSub('orders','teiki')">📅 定期便</div>
         <div class="pill" data-sub="oseibo" onclick="switchSub('orders','oseibo')">🎍 お歳暮 <span id="oseiboCount" class="count-pill">-</span></div>
       </div>
@@ -1777,6 +1771,16 @@ ul { list-style: none; padding: 0; margin: 0; }
         </div>
         <div id="oseiboSummary"></div>
         <div id="orderListOseibo"></div>
+      </div>
+
+      <!-- 🚚 今後の配送（発送期限＝到着希望日から逆算） -->
+      <div class="subsection" id="sub-shipahead">
+        <div style="padding:12px 14px;background:#F2F7F4;border:1px solid #D7E6DC;border-radius:10px;font-size:12px;line-height:1.7;color:#2C4A3B;margin-bottom:14px">
+          <strong>発送期限</strong>＝お客様の到着希望日から逆算（東日本＝3日前 ／ 西日本＝2日前）。<br>
+          期限を過ぎたものは赤、2日以内は金色で出ます。<strong>本日発送する分はホーム画面</strong>にあります。<br>
+          行をタップすると、その方の発送処理（注文内容・ご購入者・お届け先）が開きます。
+        </div>
+        <div id="shipAheadList"><div class="empty-sm">読み込み中…</div></div>
       </div>
     </section>
 
@@ -2472,6 +2476,7 @@ function switchSub(parent, sub) {
     if (sub === 'subs') loadSubscriptions();
     if (sub === 'inv') loadInventory();
   }
+  if (parent === 'orders' && sub === 'shipahead') renderShipAhead();
   if (parent === 'invoice' && sub === 'invlist') loadInvoiceLinks();
 }
 
@@ -2594,8 +2599,8 @@ async function renderShipToday() {
   }).join('');
 }
 
-/* ===== 🚚 これからの発送予定 =====
-   本日発送カードの「この先」版。発送期限(= 到着希望日 − 東3日/西2日)の早い順に並べ、
+/* ===== 🚚 今後の配送（注文ページのタブ） =====
+   ホームの本日発送カードの「この先」版。発送期限(= 到着希望日 − 東3日/西2日)の早い順に並べ、
    期限を過ぎたものは先頭に赤で出す。本日ぶんは上のカードに出ているのでここには入れない。
    到着希望日が無い注文（＝最短でお届け）は期限が引けないので末尾にまとめる。 */
 var SHIP_AHEAD_MAX = 40;
@@ -3536,6 +3541,7 @@ function renderOrders() {
       : '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">' + g.empty + '</div></div>';
   });
   renderOseiboSummary(ordersCache.filter(isOseiboOrder));
+  renderShipAhead();   /* 🚚 今後の配送タブも同じ注文データで描き直す */
 }
 
 function orderRowHtml(o) {
