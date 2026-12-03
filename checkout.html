@@ -2875,6 +2875,12 @@ function changeCartQty(index, delta) {
     products 未登録の品は裏側の validateStockBeforeCheckout が効かない（fail-open）ため、
     上限はここで止めるしかない。 */
  const _max = itemMaxQty(item);
+ /* 🎍 どの宛先に先行品が入っていたかを、カートを書き換える前に数えておく。
+    外したあとでは destHasSenkou() が全宛先で偽になり、直す宛先が分からなくなる。 */
+ const _senkouDestIdx = (destinations || []).reduce(function (a, d, i) {
+  if (destHasSenkou(d)) a.push(i);
+  return a;
+ }, []);
  let newQty = item.qty + delta;
  if (delta > 0 && newQty > _max) newQty = Math.max(item.qty, _max);
  if (newQty <= 0) {
@@ -2889,11 +2895,26 @@ function changeCartQty(index, delta) {
   item.qty = newQty;
  }
  localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
- /* 🎍 最後の先行品を外したら、先行販売の控えも片付ける（残すと次の注文に 12/30 が入る） */
+ /* 🎍 最後の先行品を外したら、先行販売の控えも片付ける（残すと次の注文に 12/30 が入る）。
+    🔴 日付を消すのは**先行品が入っていた宛先だけ**。全宛先を空にすると、
+       通常品だけのギフト宛（お客様がご自分で選んだ希望日）まで消える。
+    🔴 senkouForgetDeliveryIfEmpty() が残した 'eda-deliv-date'（＝ショップで選ばれた
+       希望日。先行販売が書いた値ではないので消していない）が今も有効な範囲なら、
+       空にするのではなくその日に戻す。 */
  if (senkouForgetDeliveryIfEmpty()) {
-  destinations.forEach(function (d) {
-   if (d && d.delivery && d.delivery.date && !localStorage.getItem('eda-deliv-date')) d.delivery.date = '';
+  let _fallback = '';
+  try {
+   const _shopDate = localStorage.getItem('eda-deliv-date') || '';
+   const _b = _deliveryBounds();
+   if (_shopDate && _b && _shopDate >= _b.min && _shopDate <= _b.max) _fallback = _shopDate;
+  } catch (e) {}
+  _senkouDestIdx.forEach(function (i) {
+   const d = destinations[i];
+   if (d && d.delivery && d.delivery.date) d.delivery.date = _fallback;
   });
+  /* 🔴 控え(eda-checkout-form)にも書き戻す。呼ばないと古い日付が残り、
+     再読込で restoreCheckoutForm() が 12/30 を復元する＝同じ穴が開く。 */
+  saveCheckoutForm();
  }
  renderOrderList();
  renderDestinations();

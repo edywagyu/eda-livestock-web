@@ -40,7 +40,7 @@ body{
   position:relative;
   background:
     linear-gradient(90deg,rgba(8,8,8,.96) 0%,rgba(8,8,8,.86) 44%,rgba(8,8,8,.28) 72%,rgba(8,8,8,.5) 100%),
-    url("public/images/hero/senkou-akami-plate.jpg") center right/cover no-repeat,
+    url("public/images/hero/senkou-shimofuri-slice-plate.jpg") center right/cover no-repeat,
     #0b0b0b;
   min-height:clamp(420px,56vw,560px);
   display:flex;align-items:center;
@@ -306,7 +306,7 @@ body{
         rgba(8,8,8,.90) 52%,
         rgba(8,8,8,.44) 78%,
         rgba(8,8,8,.58) 100%),
-      url("public/images/hero/senkou-akami-plate.jpg");
+      url("public/images/hero/senkou-shimofuri-slice-plate.jpg");
   }
 }
 @media(max-width:620px){
@@ -323,7 +323,7 @@ body{
         rgba(8,8,8,.54) 56%,
         rgba(8,8,8,.80) 78%,
         rgba(8,8,8,.94) 100%),
-      url("public/images/hero/senkou-akami-plate.jpg");
+      url("public/images/hero/senkou-shimofuri-slice-plate.jpg");
   }
   .hero-inner{padding:44px 0}
   .sec{padding:56px 0 0}
@@ -875,6 +875,10 @@ body.has-cart{padding-bottom:92px}
     });
     writeCart(cart);
     try {
+      /* 🔴 書き換える前に、前回このページが書いた控えを取っておく。
+         下で 'eda-deliv-date' を消してよいかの判断に使う。 */
+      var prevSk = null;
+      try { prevSk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null'); } catch (e2) {}
       /* localStorage 側（決済ページのバナー表示用）には日付も持たせる。
          こちらは画面に出すだけで、注文データの日付は checkout.html のお届け希望日が正。 */
       localStorage.setItem(DELIV_KEY, JSON.stringify({
@@ -884,7 +888,16 @@ body.has-cart{padding-bottom:92px}
          日付は選ばせないので、ここで決め打ちして決済ページへ渡す。 */
       if (m === 'teikibin') localStorage.setItem('eda-deliv-date', TEIKIBIN_DATE);
       else if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
-      else localStorage.removeItem('eda-deliv-date');
+      else {
+        /* 「ギフトとして送る」＝このページではお届け日を指定しない。
+           🔴 'eda-deliv-date' はこのページ専用のキーではない（shop.html / products.html の
+              カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様が
+              ショップで選んだお届け希望日が無言で消える。syncSenkouKeys と同じく
+              **前回このページが書いた値と一致するときだけ**消す。 */
+        var mine = prevSk ? ((prevSk.method === 'teikibin') ? TEIKIBIN_DATE : (prevSk.date || '')) : '';
+        var cur = localStorage.getItem('eda-deliv-date');
+        if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+      }
     } catch (e) {}
   }
 
@@ -937,8 +950,10 @@ body.has-cart{padding-bottom:92px}
             c.maxQty = it.stock;
             if ((c.qty || 0) > it.stock) {
               /* 🔴 数は出さない（558行の方針と同じ）。何が減ったか／完売かだけ伝える。
-                 いくつになったかはカードの「− N点 ＋」で分かる。 */
-              reduced.push(it.label + (it.stock > 0 ? '' : 'は完売'));
+                 いくつになったかはカードの「− N点 ＋」で分かる。
+                 🔴 語尾は1項目ごとに付ける。「◯◯／△△は完売」と書くと、
+                    前半の ◯◯ まで完売に読めてしまう。 */
+              reduced.push(it.label + (it.stock > 0 ? 'は数量を調整' : 'は完売'));
               c.qty = it.stock;
             }
           }
@@ -951,7 +966,7 @@ body.has-cart{padding-bottom:92px}
         if (reduced.length) {
           var note = document.getElementById('stockNote');
           if (note) {
-            note.textContent = 'ご用意できる数に達したため、カートの数量を調整いたしました（'
+            note.textContent = 'ご用意できる数に達したため、カートの内容を調整いたしました（'
               + reduced.join('／') + '）。';
             note.classList.add('on');
           }
