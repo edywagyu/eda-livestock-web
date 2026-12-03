@@ -321,6 +321,58 @@ body{
   font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.2em;
 }
 
+/* ───────── ご購入方法 ───────── */
+.howto{
+  max-width:720px;margin:26px auto 0;padding:26px 28px;
+  background:var(--panel);border:1px solid rgba(212,169,59,.22);
+}
+.howto-t{
+  font-family:'Shippori Mincho',serif;font-size:14px;letter-spacing:.2em;
+  color:var(--gold-light);text-align:center;margin-bottom:20px;
+}
+.howto ol{list-style:none;counter-reset:ht;display:grid;gap:14px}
+.howto li{
+  counter-increment:ht;position:relative;padding-left:40px;
+  font-size:13px;line-height:2;color:#ddd9cf;letter-spacing:.04em;
+}
+.howto li::before{
+  content:counter(ht);position:absolute;left:0;top:2px;
+  width:26px;height:26px;border:1px solid var(--gold);border-radius:50%;
+  font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--gold-light);
+  display:flex;align-items:center;justify-content:center;
+}
+.howto em{font-style:normal;color:var(--gold-light)}
+@media(max-width:620px){
+  .howto{padding:20px 18px;margin-top:20px}
+  .howto li{font-size:12.5px;line-height:1.95;padding-left:34px}
+  .howto li::before{width:23px;height:23px;font-size:13px}
+}
+
+/* ───────── 数量の増減 ───────── */
+.qty{
+  margin-top:16px;display:flex;align-items:stretch;gap:8px;
+  border:1px solid var(--gold);background:rgba(212,169,59,.06);
+}
+.qty-btn{
+  flex:0 0 44px;background:transparent;border:0;cursor:pointer;
+  color:var(--gold-light);font-size:20px;line-height:1;font-family:'Noto Sans JP',sans-serif;
+  padding:11px 0;transition:background .15s;
+}
+.qty-btn:hover:not(:disabled){background:rgba(212,169,59,.18)}
+.qty-btn:disabled{color:#5a5750;cursor:not-allowed}
+.qty-num{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;
+  font-family:'Cormorant Garamond',serif;font-size:21px;color:#fff;
+}
+.qty-num small{font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:var(--muted);letter-spacing:.1em}
+.qty-max{
+  display:block;margin-top:7px;font-size:10.5px;color:var(--gold-dim);letter-spacing:.08em;text-align:center;
+}
+@media(max-width:620px){
+  .qty-btn{flex:0 0 36px;font-size:18px;padding:9px 0}
+  .qty-num{font-size:18px}
+}
+
 /* ───────── カートバー（oseibo.html と同じ建て方） ───────── */
 body{padding-bottom:0}
 body.has-cart{padding-bottom:92px}
@@ -363,7 +415,7 @@ body.has-cart{padding-bottom:92px}
     <p class="hero-eyebrow">宮崎県産・黒毛和牛</p>
     <h1 class="mincho">江田和牛<em>特別価格のご案内</em></h1>
     <p class="hero-sub">国産・無投薬にこだわった<br>安心でおいしいお肉を産地直送</p>
-    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・成長促進剤・強ホルモン剤すべて不使用、35ヶ月以上飼育した和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
+    <p class="hero-note">宮崎県高原町の自社牧場で、抗生物質・成長促進剤・強ホルモン剤すべて不使用。1頭1頭に合わせた肥育日数をかけて育てた和牛です。この案内をお受け取りの方だけの価格でお届けいたします。</p>
   </div>
 </header>
 
@@ -389,6 +441,16 @@ body.has-cart{padding-bottom:92px}
       <span class="deadline-k">発送</span>
       <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
     </div>
+  </section>
+
+  <section class="howto">
+    <h3 class="howto-t">ご購入方法</h3>
+    <ol>
+      <li>気に入った商品を<em>「カートに入れる」</em>。数量は <em>＋ −</em> で調整していただけます。</li>
+      <li>ページ下の<em>「お届け方法」</em>をお選びください（ギフトとして送る／年末の定期便に同梱／お届け日を指定する）。</li>
+      <li>カートから<em>ご注文手続き</em>へ。<em>ご住所をご入力いただくと送料が確定</em>いたします。</li>
+      <li><em>12月10日（木）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
+    </ol>
   </section>
 
   <nav class="filters" id="filters">
@@ -602,11 +664,45 @@ body.has-cart{padding-bottom:92px}
             ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
             : '<span class="was" style="text-decoration:none;color:#6f6c66">特別価格</span>')
       +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
-      +     '<button class="btn btn-add" type="button" data-vid="' + it.vid + '"' + (out ? ' disabled' : '') + '>'
-      +       (out ? (closed() ? '締切' : '完売') : 'カートに入れる') + '</button>'
+      +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
       +   '</div>'
       + '</div>'
       + '</article>';
+  }
+
+  /* カードの購入エリア。カートに入っていれば数量の増減、入っていなければボタン。
+     🔴 数量の正は localStorage の 'eda-cart'（決済ページと同じ1か所）。
+        このページは読んで描くだけで、別の持ち方はしない＝二重管理にしない。 */
+  function actionsHtml(it) {
+    var out = (it.stock <= 0) || closed();
+    if (out) {
+      return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '" disabled>'
+           + (closed() ? '締切' : '完売') + '</button>';
+    }
+    var q = cartQtyOf(it.vid);
+    if (!q) {
+      return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '">カートに入れる</button>';
+    }
+    var atMax = q >= it.stock;
+    return '<div class="qty">'
+         +   '<button class="qty-btn qty-minus" type="button" data-vid="' + it.vid + '" aria-label="1つ減らす">−</button>'
+         +   '<span class="qty-num">' + q + '<small>点</small></span>'
+         +   '<button class="qty-btn qty-plus" type="button" data-vid="' + it.vid + '" aria-label="1つ増やす"'
+         +     (atMax ? ' disabled title="これ以上お作りできません"' : '') + '>＋</button>'
+         + '</div>'
+         + (atMax ? '<span class="qty-max">ご用意できる数に達しました</span>' : '');
+  }
+
+  /* そのカードの購入エリアだけ描き直す（画像を読み直さないため、全体は作り直さない） */
+  function paintCardActions(vid) {
+    var it = byVid(vid);
+    var box = document.querySelector('.card-actions[data-vid="' + vid + '"]');
+    if (it && box) box.innerHTML = actionsHtml(it);
+  }
+
+  function cartQtyOf(vid) {
+    var hit = readCart().filter(function (c) { return c && c.variantId === vid; })[0];
+    return hit ? (Number(hit.qty) || 0) : 0;
   }
 
   function render() {
@@ -643,8 +739,29 @@ body.has-cart{padding-bottom:92px}
         window.edaAnalytics.addToCart(it.pid, it.now, { source: 'senkou', variant: it.variant });
       }
     } catch (e) {}
-    btn.textContent = 'カートに入れました ✓';
-    setTimeout(function () { btn.textContent = 'カートに入れる'; }, 1800);
+    /* 入れた直後に数量の増減へ切り替える（押した感触が残るよう一瞬だけ文言を出す） */
+    if (btn) {
+      btn.textContent = 'カートに入れました ✓';
+      setTimeout(function () { paintCardActions(it.vid); }, 900);
+    } else {
+      paintCardActions(it.vid);
+    }
+  }
+
+  /* 数量を1つ増減する。0になったらカートから外す。
+     カート行の形は addToCart と同じ（title/displayTitle/maxQty/variant… ＝決済ページが読む形）。 */
+  function changeQty(it, delta) {
+    if (closed()) return;
+    var cart = readCart();
+    var idx = -1;
+    for (var i = 0; i < cart.length; i++) { if (cart[i] && cart[i].variantId === it.vid) { idx = i; break; } }
+    if (idx < 0) { if (delta > 0) addToCart(it, null); return; }
+    var next = (Number(cart[idx].qty) || 0) + delta;
+    if (next > it.stock) next = it.stock;
+    if (next <= 0) cart.splice(idx, 1);
+    else { cart[idx].qty = next; cart[idx].maxQty = it.stock; }
+    writeCart(cart);
+    paintCardActions(it.vid);
   }
 
   function paintCartBar() {
@@ -768,10 +885,17 @@ body.has-cart{padding-bottom:92px}
     });
 
     document.getElementById('cards').addEventListener('click', function (e) {
-      var b = e.target.closest('.btn-add');
-      if (!b || b.disabled) return;
-      var it = byVid(b.dataset.vid);
-      if (it) addToCart(it, b);
+      var add = e.target.closest('.btn-add');
+      if (add && !add.disabled) {
+        var it0 = byVid(add.dataset.vid);
+        if (it0) addToCart(it0, add);
+        return;
+      }
+      var step = e.target.closest('.qty-btn');
+      if (step && !step.disabled) {
+        var it1 = byVid(step.dataset.vid);
+        if (it1) changeQty(it1, step.classList.contains('qty-plus') ? 1 : -1);
+      }
     });
 
     document.querySelectorAll('input[name="delivery"]').forEach(function (r) {
