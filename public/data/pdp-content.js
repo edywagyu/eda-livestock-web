@@ -557,8 +557,8 @@ window.EDA_PDP_CONTENT = {
     "d": "ワイン、チーズ、無花果と。"
    }
   ],
-  "variant": "個包装 50g",
-  "weight": 50,
+  "variant": "40g",
+  "weight": 40,
   "featured": false,
   "cross": [
    "P003",
