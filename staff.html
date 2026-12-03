@@ -398,6 +398,24 @@ ul { list-style: none; padding: 0; margin: 0; }
 .ship-row-sub { font-size:12px; color:var(--muted); }
 .empty-sm { text-align:center; color:var(--muted); font-size:13px; padding:14px 0; }
 
+/* 🚚 これからの発送予定 */
+.ship-group + .ship-group { margin-top:12px; }
+.ship-group-head {
+  display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  padding:6px 8px; border-radius:8px; background:var(--paper);
+  border-left:3px solid var(--forest);
+}
+.ship-group-date { font-size:14px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.ship-group-when { font-size:11px; font-weight:700; color:var(--muted); }
+.ship-group-n { margin-left:auto; font-size:11px; font-weight:700; color:var(--muted); }
+.ship-group.is-late .ship-group-head { background:#FDECEC; border-left-color:#C0392B; }
+.ship-group.is-late .ship-group-date,
+.ship-group.is-late .ship-group-when { color:#A5302A; }
+.ship-group.is-soon .ship-group-head { background:#FFF7E3; border-left-color:var(--gold); }
+.ship-group.is-unset .ship-group-head { background:var(--bone); border-left-color:var(--muted); }
+.ship-arrive { font-size:12px; font-weight:700; color:var(--forest); font-variant-numeric:tabular-nums; }
+.ship-tag.teiki { background:#E8F0FE; color:#1D4ED8; border:1px solid #BBD2FB; }
+
 .tracking-input {
   width: 100%;
   padding: 16px 18px;
@@ -1266,6 +1284,13 @@ ul { list-style: none; padding: 0; margin: 0; }
       <div class="card ship-today-card">
         <div class="ship-today-legend">東日本＝到着の3日前 ／ 西日本＝到着の2日前に発送</div>
         <div id="shipTodayList"><div class="empty-sm">読み込み中…</div></div>
+      </div>
+
+      <!-- 🚚 これからの発送予定（発送期限＝到着希望日から逆算） -->
+      <div class="section-label">🚚 これからの発送予定 <span id="shipAheadCount" class="count-pill">-</span></div>
+      <div class="card ship-today-card">
+        <div class="ship-today-legend">発送期限＝お客様の到着希望日から逆算（東日本＝3日前 ／ 西日本＝2日前）</div>
+        <div id="shipAheadList"><div class="empty-sm">読み込み中…</div></div>
       </div>
 
       <!-- 📅 今月サマリー（売上 / 注文数 / 仕入れ額 / 粗利 × 単品・定期便） -->
@@ -2569,6 +2594,113 @@ async function renderShipToday() {
   }).join('');
 }
 
+/* ===== 🚚 これからの発送予定 =====
+   本日発送カードの「この先」版。発送期限(= 到着希望日 − 東3日/西2日)の早い順に並べ、
+   期限を過ぎたものは先頭に赤で出す。本日ぶんは上のカードに出ているのでここには入れない。
+   到着希望日が無い注文（＝最短でお届け）は期限が引けないので末尾にまとめる。 */
+var SHIP_AHEAD_MAX = 40;
+var _WDAY = ['日', '月', '火', '水', '木', '金', '土'];
+function _dateFromYmd(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+/* 「12/5（金）」。日付として読めなければ空。 */
+function _mmddw(s) {
+  var d = _dateFromYmd(s);
+  return d ? (d.getMonth() + 1) + '/' + d.getDate() + '（' + _WDAY[d.getDay()] + '）' : '';
+}
+/* 今日からの日数（負＝過ぎている）。読めなければ null。 */
+function _daysFromToday(s) {
+  var d = _dateFromYmd(s);
+  if (!d) return null;
+  var t = new Date(); t.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
+  return Math.round((d - t) / 86400000);
+}
+function _shipWhenLabel(n) {
+  if (n === null) return '';
+  if (n < 0) return Math.abs(n) + '日 過ぎています';
+  if (n === 0) return '今日';
+  if (n === 1) return '明日';
+  return 'あと' + n + '日';
+}
+
+async function renderShipAhead() {
+  var listEl = document.getElementById('shipAheadList');
+  var countEl = document.getElementById('shipAheadCount');
+  if (!listEl) return;
+  var orders;
+  if (isDemoMode()) {
+    orders = _demoShipTodayOrders();
+  } else {
+    if (!ordersCache || !ordersCache.length) { try { await loadOrders(); } catch (e) {} }
+    orders = ordersCache || [];
+  }
+  var today = _ymd(new Date());
+
+  var rows = orders
+    .filter(function (o) { return !_isShipped(o); })
+    .map(function (o) {
+      var arrival = _arrivalOf(o);
+      var reg = shipRegion(o);
+      return { o: o, arrival: arrival, reg: reg, shipDate: shipDateFor(arrival, reg.offset) };
+    })
+    /* 本日発送は上のカードの担当。ここは「過ぎている」「この先」「着日未定」だけ。 */
+    .filter(function (r) { return r.shipDate !== today; });
+
+  var dated = rows.filter(function (r) { return !!r.shipDate; })
+                  .sort(function (a, b) { return a.shipDate < b.shipDate ? -1 : a.shipDate > b.shipDate ? 1 : 0; });
+  var undated = rows.filter(function (r) { return !r.shipDate; });
+
+  if (countEl) countEl.textContent = dated.length + undated.length;
+
+  if (!dated.length && !undated.length) {
+    listEl.innerHTML = '<div class="empty-sm">この先の発送予定はありません</div>';
+    return;
+  }
+
+  /* 発送期限ごとにまとめる */
+  var groups = [], byDate = {};
+  dated.slice(0, SHIP_AHEAD_MAX).forEach(function (r) {
+    if (!byDate[r.shipDate]) { byDate[r.shipDate] = { date: r.shipDate, rows: [] }; groups.push(byDate[r.shipDate]); }
+    byDate[r.shipDate].rows.push(r);
+  });
+  if (undated.length) groups.push({ date: '', rows: undated });
+
+  listEl.innerHTML = groups.map(function (g) {
+    var n = g.date ? _daysFromToday(g.date) : null;
+    var cls = !g.date ? 'is-unset' : (n < 0 ? 'is-late' : (n <= 2 ? 'is-soon' : ''));
+    var head = g.date
+      ? '<span class="ship-group-date">' + _mmddw(g.date) + ' 発送</span>' +
+        '<span class="ship-group-when">' + _shipWhenLabel(n) + '</span>'
+      : '<span class="ship-group-date">着日のご指定なし</span>' +
+        '<span class="ship-group-when">最短でお届け・期限は引けません</span>';
+    return '<div class="ship-group ' + cls + '">' +
+      '<div class="ship-group-head">' + head + '<span class="ship-group-n">' + g.rows.length + '件</span></div>' +
+      g.rows.map(_shipAheadRow).join('') +
+      '</div>';
+  }).join('');
+}
+
+function _shipAheadRow(r) {
+  var o = r.o;
+  var itemsSummary = (o.itemsList && o.itemsList.length)
+    ? o.itemsList.map(function (x) { return escapeHtml(x.name) + ' ×' + x.qty + packCountSuffix(x); }).join('、')
+    : escapeHtml(typeof cleanItemsText === 'function' ? cleanItemsText(o.items) : (o.items || ''));
+  var regLabel = r.reg.unknown ? '要確認' : r.reg.region;
+  var unpaid = o.awaitingPayment ? '<span class="ship-tag unpaid">未入金</span>' : '';
+  var teiki = (typeof isSubOrder === 'function' && isSubOrder(o)) ? '<span class="ship-tag teiki">定期便</span>' : '';
+  /* 到着希望日は本日発送カードと同じく2行目の先頭に置く（横に並べると幅の狭い画面で切れる） */
+  var arrive = '<span class="ship-arrive">到着希望 ' + (_mmddw(r.arrival) || '指定なし') + '</span>';
+  return '<div class="ship-row" onclick="selectOrder(\'' + String(o.id).replace(/'/g, "\\'") + '\')">' +
+    '<div class="ship-row-main">' +
+    '<span class="ship-region ' + r.reg.cls + '">' + regLabel + '</span>' +
+    '<span class="ship-name">' + escapeHtml(o.customerName || '(名称なし)') + '</span>' + unpaid + teiki +
+    '</div>' +
+    '<div class="ship-row-sub">' + arrive +
+    (r.reg.pref ? '・' + escapeHtml(r.reg.pref) : '') + '・' + itemsSummary + '</div>' +
+    '</div>';
+}
+
 async function loadDashboard() {
   if (isDemoMode()) {
     document.getElementById('todayOrders').textContent = '5';
@@ -2578,6 +2710,7 @@ async function loadDashboard() {
     document.getElementById('todayRevenue').textContent = '¥152k';
     document.getElementById('lowStock').textContent = '2';
     renderShipToday();
+    renderShipAhead();
     loadMonthSummary();
     loadAnalytics();
     startRealtime();
@@ -2596,6 +2729,7 @@ async function loadDashboard() {
     console.error(e);
   }
   renderShipToday();
+  renderShipAhead();
   loadMonthSummary();
   loadAnalytics();
   startRealtime();
