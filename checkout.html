@@ -1508,7 +1508,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  <strong style="display:block;margin-bottom:6px;">🎁 ギフト仕様について</strong>
  ✅ 化粧箱入り・<strong>のし対応</strong><br>
  <small style="display:block;color:var(--color-ink-muted);margin-left:18px">(表書き: 御中元 / 御祝 / 御歳暮 / 内祝 等)</small>
- ✅ 送料込み・税込価格<br>
+ <span id="giftSpecShip">✅ 送料込み・税込価格</span><br>
  ✅ <strong>個別配送</strong>: 1注文で最大5箇所まで分割可能<br>
  ⚠️ <strong>メッセージカードは現在お取り扱いしておりません</strong><br>
  <small style="display:block;color:var(--color-ink-muted);margin-left:18px">(お祝い・お礼状は別途<a href="https://line.me/R/ti/p/@706sgiuq" target="_blank" rel="noopener" style="color:#06C755;text-decoration:underline">LINE</a>より承ります)</small>
@@ -1546,6 +1546,14 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
      window.EDA_GIFT_RULES がまだ無い状態で評価され、checkout.html は
      常にフォールバック側の値で動く（2026-09-08 発見）。 -->
 <script src="public/js/gift-rules.js?v=010"></script>
+<!-- 🎍 先行販売の送料表・受注上限表。
+     🔴 下のインライン script は末尾で init() → renderSummary() を同期実行するので、
+        この2本はそれより前（＝ここ）で読まないと、初回描画で送料が 0 のまま出る。
+        住所を控えている再訪のお客様は都道府県欄を触らないので、触らせない限り直らない。
+        （2026-12-03 レビュー指摘。以前は </body> 直前に置いていて効いていなかった） -->
+<script src="public/js/senkou-shipping.js?v=002"></script>
+<script src="public/js/senkou-limits.js?v=001"></script>
+<script src="public/js/senkou-delivery.js?v=002"></script>
 <script>
 /* ============================================================
  * 4購入導線統合 Checkout — Mode 自動判定
@@ -1615,6 +1623,68 @@ var _repeatShipTimer = null;
 function scheduleRepeatShipCheck() {
   if (_repeatShipTimer) clearTimeout(_repeatShipTimer);
   _repeatShipTimer = setTimeout(runRepeatShipCheck, 600);
+  /* 🎁「年末の定期便に同梱」は定期便をご利用の方だけの選択肢。同じタイミングで確かめる。 */
+  if (_senkouSubTimer) clearTimeout(_senkouSubTimer);
+  _senkouSubTimer = setTimeout(runSenkouSubscriberCheck, 700);
+}
+
+/* ============================================================
+   🎁「年末の定期便に同梱」を選べる方かの確認
+   ------------------------------------------------------------
+   同梱する箱が無い方がこれを選ぶと、12/30 の定期便に合流できない注文が入る。
+   メールが確定したら GAS(?action=senkou_is_subscriber)に聞いて、
+   ご利用が確認できなければ「お届け日を指定する」に切り替えてご案内する。
+   🔴 fail-open。通信に失敗したとき・GAS がまだ新しくないとき・判定できないときは
+      そのまま通す。手管理の定期便（EC を通っていない方）が弾かれるのを避けるため。
+      弾く方に倒したくなったら SENKOU_SUB_GATE_STRICT を true にする。
+   ============================================================ */
+var _senkouSubTimer = null;
+var _senkouSubKey = '';
+var SENKOU_SUB_GATE_STRICT = false;
+async function runSenkouSubscriberCheck() {
+  try {
+    if (!senkouInCart() || senkouMethod() !== 'teikibin') return;
+    const email = String((destinations[0] && destinations[0].email) || '').trim();
+    const uid = getLineUid() || '';
+    if (!email && !uid) return;
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+    const key = email + '|' + uid;
+    if (key === _senkouSubKey) return;
+    _senkouSubKey = key;
+    if (!window.EDA_API) return;
+    const r = await window.EDA_API.get('senkou_is_subscriber', { email: email, line_uid: uid });
+    if (!r || r.ok !== true) return;                     /* 判定できない＝通す */
+    if (r.subscriber === true) return;
+    /* 🔴 非厳格モードでは、ここで必ず通す。
+       定期便の正本は手管理の方々で、subscriptions シートにも直近の注文にも出ない。
+       以前は `r.source !== 'none'` を足していたが、subscriber:false のとき source は
+       必ず 'none' なので常に偽＝実質 fail-closed（本来の対象者が全員弾かれる）だった。 */
+    if (!SENKOU_SUB_GATE_STRICT) return;
+    /* ご利用が確認できなかった → 日付指定に切り替えてご案内する */
+    const sk = (destinations[0] && destinations[0].senkou) || {};
+    sk.method = 'date'; sk.label = 'お届け日を指定する'; sk.date = '';
+    destinations[0].senkou = sk;
+    try { localStorage.setItem('eda-senkou-delivery', JSON.stringify(sk)); } catch (e) {}
+    /* 🔴 明細の variant 末尾（senkou.html の stampCart が付けた「／お届け: 年末の定期便に同梱」）も
+       書き直す。ここを残すと、ご注文確認メールの全明細に「年末の定期便に同梱」が印字される。
+       12/30 を入れてあった eda-deliv-date も消す。 */
+    restampSenkouVariants(sk.label);
+    try { localStorage.removeItem('eda-deliv-date'); } catch (e) {}
+    destinations.forEach(function (d) {
+      if (destHasSenkou(d) && d.delivery) d.delivery.date = '';   /* 12/30 をやめて最短に戻す */
+    });
+    const area = document.getElementById('stockAlertArea');
+    if (area && area.innerHTML.indexOf('senkou-sub-note') < 0) {
+      area.insertAdjacentHTML('afterbegin',
+        '<div class="senkou-sub-note" style="margin:0 0 14px;padding:14px 16px;background:#FFF8E8;'
+        + 'border:1px solid rgba(212,169,59,.5);border-radius:10px;font-size:13px;line-height:1.7;color:#6B4E12">'
+        + '「年末の定期便に同梱」は、定期便をご利用中の方のお箱に入れてお届けする方法です。<br>'
+        + 'ご利用が確認できなかったため、<strong>お届け日を指定してのお届け</strong>に切り替えました。'
+        + 'お心当たりのある方はお手数ですが<a href="https://line.me/R/ti/p/@706sgiuq" target="_blank" rel="noopener" style="color:#06C755;text-decoration:underline">公式LINE</a>までご連絡ください。'
+        + '</div>');
+    }
+    renderDestinations(); renderOrderList(); renderSummary();
+  } catch (e) { /* fail-open */ }
 }
 
 async function runRepeatShipCheck() {
@@ -2197,6 +2267,159 @@ function sauceAddonHtml() {
    { items:[{title,label,iso,date}], date, iso, label }。無ければ date:null。
    これが入っているとお届け希望日の下限が 予約日 まで上がり、注意書きが出る。 */
 var gPreorder = { items: [], date: null, iso: '', label: '' };
+/* ============================================================
+   🎍 定期便ご利用者向け 先行販売（senkou.html・非公開ページ）
+   ------------------------------------------------------------
+   ・商品名は '先行｜' で始まる。products シートには登録していないので、
+     在庫判定(validateStockBeforeCheckout)も freeShip も効かない。
+   ・お届けは 2026-12-21（月）以降のみ（12/20 発送のため）。下限をこの日まで持ち上げる
+     （_deliveryBounds の min）。senkou.html 側の date input も同じ下限。
+   ・senkou.html で選ばれたお届け方法（ギフト／定期便に同梱／日付指定）は
+     localStorage 'eda-senkou-delivery' で渡ってくる。それを
+     destinations[0].senkou に積む＝ orders の destinations_json に残る。
+     各明細の variant 末尾にも同じ文言が入っている（items_json 側）。
+   🔴 ご注文期限 2026-12-10 の栓は public/js/sale-close.js 側。
+   ============================================================ */
+var SENKOU_PREFIX = '先行｜';
+/* 📅 お届け日の下限は「宛先の都道府県」で決まる（2026-12-03 田崎さん確定・案1）。
+   発送は 12/20 以降。西日本22県は翌日着＝12/21（月）、それ以外は翌々日着＝12/22（火）。
+   都道府県が未入力のときは遅い方（12/22）に倒す＝ヤマトが守れない日付を送り状に入れない。
+   県の分け方の正本は gas/Code.gs の WEST_NEXTDAY_PREFS。写しが public/js/senkou-delivery.js。
+   🔴 定数1つで全国を縛らないこと（以前は一律 2026-12-21 で、東日本は守れなかった）。 */
+function senkouMinDateFor(pref) {
+  var D = window.EDA_SENKOU_DELIVERY;
+  return D ? D.minDateFor(pref) : '2026-12-22';   /* 読めないときも遅い方に倒す */
+}
+/* 🎁 先行販売の明細に付いている「／お届け: ◯◯」を書き直す。
+   ここを直さないと、ご注文確認メールの明細に事実でないお届け方法が印字される
+   （variant は items_json にそのまま入り、メールがそれを読む）。 */
+function restampSenkouVariants(fallbackLabel) {
+ var changed = false;
+ (cartItems || []).forEach(function (c, i) {
+  if (!c || !c.senkou) return;
+  /* 🔴 明細ごとに、その品が実際に行く先で決める。
+     1つの注文でも「自宅の品は同梱・ギフト宛の品は別送」が同時に起きるので、
+     全行を同じ文言にすると片方が事実と違う（メールにそのまま出る）。 */
+  var label = fallbackLabel || 'お届け日を指定する';
+  var d = (typeof findItemDestination === 'function') ? findItemDestination(i) : null;
+  if (d) {
+   /* 🔴 行き先が分かっているなら fallback は使わない。
+      ご自宅（非ギフト・同梱でもない）に「ギフトとして送る」が残ると、
+      ご注文確認メールに事実でないことが出る（ギフトの割り当てを忘れた方で起きる）。 */
+   var idx = (destinations || []).indexOf(d);
+   if (destIsSenkouTeikibin(d, idx)) label = '年末の定期便に同梱';
+   else if (d.type === 'gift') label = 'ギフトとして送る';
+   else label = 'お届け日を指定する';
+  }
+  var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
+  var next = base + '／お届け: ' + label;
+  c.variantBase = base;
+  if (c.variant !== next) { c.variant = next; changed = true; }
+ });
+ if (changed) { try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {} }
+ return changed;
+}
+
+/* 🎁「年末の定期便に同梱」が選ばれているか。senkou.html から localStorage で渡ってきて、
+   init が destinations[0].senkou に積んでいる。 */
+function senkouMethod() {
+ var sk = (destinations[0] && destinations[0].senkou) || null;
+ if (!sk) { try { sk = JSON.parse(localStorage.getItem('eda-senkou-delivery') || 'null'); } catch (e) { sk = null; } }
+ return (sk && sk.method) || '';
+}
+/* 同梱を選んだときのお届け日（固定）。年内の定期便のお届けは 12月30日（水）。
+   毎月1日固定ではない（2026-12-03 田崎さん確定）。 */
+function senkouTeikibinDate() {
+ var D = window.EDA_SENKOU_DELIVERY;
+ return (D && D.TEIKIBIN_DATE) || '2026-12-30';
+}
+/* 同梱の時間帯。定期便の送り状は 0812（午前中）固定なので、それに合わせる。
+   🔴 TIMECODE_TO_TEXT はこの下で const 宣言されるので、読み込み時ではなく
+      呼ばれた時に引く（関数にしないと TDZ でページ全体が止まる）。 */
+function senkouTeikibinTime() {
+ try { return TIMECODE_TO_TEXT['0812']; } catch (e) { return '午前中（〜12:00）'; }
+}
+function senkouTeikibinLabel() {
+ var D = window.EDA_SENKOU_DELIVERY;
+ return D ? D.labelOf(senkouTeikibinDate()) : '12月30日（水）';
+}
+/* その宛先が「先行品 × 定期便に同梱」か（＝お届け日を選ばせず 12/30 固定にする宛先）
+   🔴 同梱にできるのは「ご自宅」宛（dIdx===0 かつ非ギフト）だけ。
+      ご自宅の定期便の箱に入れる方法なので、ギフト宛には使えない。
+      ギフト宛まで同梱にすると、贈り先への送り状が消えて品物がご本人の箱に入る。
+      GAS 側（b2Rows_）も同じ条件で絞っている。 */
+function destIsSenkouTeikibin(d, dIdx) {
+ if (!destHasSenkou(d)) return false;
+ if (senkouMethod() !== 'teikibin') return false;
+ var idx = (dIdx === undefined) ? (destinations || []).indexOf(d) : dIdx;
+ return idx === 0 && d && d.type !== 'gift';
+}
+function senkouMinLabelFor(pref) {
+  var D = window.EDA_SENKOU_DELIVERY;
+  return D ? D.labelOf(D.minDateFor(pref)) : '12月22日（火）';
+}
+/* 🚚 先行販売の送料（2026-12-03 田崎さん確定）
+   ・お届け先の都道府県で決まる。表は public/js/senkou-shipping.js が正本（47都道府県）
+   ・無料ラインは無し。「¥11,000以上 無料」も freeShip もリピート半額も適用しない
+   ・お届け方法（ギフト／定期便に同梱／お届け日を指定）で金額は変わらない。
+     ギフト宛の送料0円も適用しない
+   ・お届け先が複数あるときは、宛先ごとにそれぞれ頂く（合算）
+   🔴 GAS 側（gas/Code.gs の senkouShipping_）と必ず同じ表にすること。
+      片方だけ直すと画面の金額と請求がズレる。GAS 側の表は手で書かず
+      node scripts/senkou-shipping-to-gas.js で作る。 */
+/* その宛先に先行販売の品が入っているか */
+function destHasSenkou(d) {
+ return ((d && d.itemIds) || []).some(function (i) {
+  var it = cartItems[i];
+  return it && String(it.title || '').indexOf(SENKOU_PREFIX) === 0;
+ });
+}
+/* 宛先の呼び名（画面の内訳に出す） */
+function destShipLabel(d, idx) {
+ if (!d) return 'お届け先';
+ if (d.type !== 'gift') return 'ご自宅';
+ var g = (destinations || []).filter(function (x) { return x.type === 'gift'; });
+ var num = g.indexOf(d) + 1;
+ return (String(d.name || '').trim()) ? (d.name + ' 様') : ('お届け先 #' + (num > 0 ? num : idx));
+}
+/* 🎍 先行販売の送料の内訳。
+   🔴 宛先ごとに、その宛先の都道府県の送料を「それぞれ」頂く（合算・2026-12-03 田崎さん確定）。
+      宛先が3つなら3つ分。同じ都道府県が2つでも2回分。宛先の数で数える。
+   ・金額を決めるのは「その宛先」の都道府県。ご依頼主の住所ではない
+   ・都道府県がまだ入っていない宛先は fee=null（画面は「ご住所の入力後に表示」・合計に入れない）
+   ・selfCharged … 自宅(非ギフト)の宛先が先行の対象になった＝通常の自宅送料は取らない目印 */
+function senkouShipBreakdown() {
+ var out = { rows: [], total: 0, unresolved: false, selfCharged: false };
+ if (!senkouInCart()) return out;
+ var S = window.EDA_SENKOU_SHIPPING;
+ if (!S) { out.unresolved = true; return out; }
+ (destinations || []).forEach(function (d, i) {
+  if (!d || !destHasSenkou(d)) return;
+  var fee = S.feeFor(d.pref);
+  if (fee === null) out.unresolved = true; else out.total += fee;
+  if (d.type !== 'gift') out.selfCharged = true;
+  out.rows.push({ idx: i, label: destShipLabel(d, i), pref: String(d.pref || '').trim(),
+                  zone: S.zoneOf(d.pref), fee: fee });
+ });
+ return out;
+}
+function senkouInCart() {
+ return (cartItems || []).some(function (it) {
+  return String((it && it.title) || '').indexOf(SENKOU_PREFIX) === 0;
+ });
+}
+/* 画面に出す商品名。先行販売は突合キー(title)に '先行｜' が要るので、
+   お客様に見せる名前は displayTitle を優先する（senkou.html が入れている）。
+   🔴 ご注文確認メール・orders シートは GAS が title をそのまま使うので、
+      そちらには '先行｜' 付きの名前が残る。 */
+function itemTitle(it) {
+ return (it && (it.displayTitle || it.title)) || '';
+}
+/* 受注上限。カートの行に maxQty があればそれを上限にする（senkou.html が入れている）。 */
+function itemMaxQty(it) {
+ var m = Number(it && it.maxQty);
+ return (isFinite(m) && m > 0) ? m : Infinity;
+}
 var _stockCheckTries = 0;
 function _variantUnits(variant) {
  // 裏側 validateStockBeforeCheckout の variantUnits と同じ規則にそろえる
@@ -2265,10 +2488,15 @@ function renderStockAlert() {
  const area = document.getElementById('stockAlertArea');
  if (!area) return;
  if (!gStockBlocked.length) { area.innerHTML = ''; return; }
+ /* 🎍 お客様に見せる名前は displayTitle（先行販売の内部名 '先行｜…' を出さない） */
+ const _disp = function (t) {
+  var hit = (cartItems || []).filter(function (c) { return c && c.title === t; })[0];
+  return (hit && hit.displayTitle) || t;
+ };
  const rows = gStockBlocked.map(function (b) {
   const label = b.closed ? '販売を終了しました'
     : (b.stock > 0 ? ('残り ' + b.stock + ' 点（ご注文 ' + b.need + ' 点）') : '売り切れ');
-  return '<li style="margin:2px 0"><strong>' + b.title + '</strong> — ' + label + '</li>';
+  return '<li style="margin:2px 0"><strong>' + _disp(b.title) + '</strong> — ' + label + '</li>';
  }).join('');
  area.innerHTML =
   '<div style="margin:0 0 14px;padding:14px 16px;background:rgba(200,16,46,0.06);border:1px solid rgba(200,16,46,0.35);border-radius:10px;font-size:13px;line-height:1.6;color:var(--color-forest)">'
@@ -2407,6 +2635,11 @@ function init() {
  const _b = _deliveryBounds();
  const cd = localStorage.getItem('eda-deliv-date');
  if (cd && cd >= _b.min && cd <= _b.max) destinations[0].delivery.date = cd;
+ /* 🎍 先行販売で選ばれたお届け方法を注文に残す（destinations_json に入る） */
+ if (senkouInCart()) {
+  const _skv = JSON.parse(localStorage.getItem('eda-senkou-delivery') || 'null');
+  if (_skv && _skv.method) destinations[0].senkou = _skv;
+ }
  const ct = localStorage.getItem('eda-deliv-time');
  if (ct && TIMECODE_TO_TEXT[ct]) destinations[0].delivery.time = TIMECODE_TO_TEXT[ct];
  } catch (e) {}
@@ -2473,6 +2706,17 @@ function renderModeBanner() {
  <span>${m.text}</span>
  </div>
  `;
+ /* 🎍 先行販売（senkou.html）で選ばれたお届け方法を、お客様にも見える形で1行出す。
+    ここに書くのは area.innerHTML を毎回上書きするため（append では消える）。 */
+ const _sk = destinations[0] && destinations[0].senkou;
+ if (_sk && _sk.label) {
+  area.insertAdjacentHTML('beforeend',
+   '<div class="prefill-note">🎍 先行販売のお届け方法：<strong>' + _sk.label + '</strong>'
+   + (_sk.method === 'teikibin'
+      ? '（' + senkouTeikibinLabel() + ' お届けの定期便と同じお箱）'
+      : '（12月20日以降 順次発送）')
+   + '</div>');
+ }
 }
 
 /* ---- 注文リスト（アイテム別ギフト切替 — Amazon/楽天スタイル） ---- */
@@ -2542,13 +2786,13 @@ function renderOrderList() {
   <div class="order-item" data-id="${i}">
   <div class="order-item-img" style="background-image:url('${String(item.img || 'public/images/products/drive/premium-slice.jpg').replace(/'/g, '%27')}')"></div>
   <div class="order-item-info">
-  <strong>${item.title}</strong>
+  <strong>${itemTitle(item)}</strong>
   <span>${item.variant}</span>
   <div class="order-item-qty">
    <button type="button" class="order-item-qty-btn remove" onclick="changeCartQty(${i},-99999)" title="削除">×</button>
    <button type="button" class="order-item-qty-btn" onclick="changeCartQty(${i},-1)">−</button>
    <span class="order-item-qty-num">${item.qty}</span>
-   <button type="button" class="order-item-qty-btn" onclick="changeCartQty(${i},1)">＋</button>
+   <button type="button" class="order-item-qty-btn" onclick="changeCartQty(${i},1)"${item.qty >= itemMaxQty(item) ? ' disabled title="これ以上お作りできません"' : ''}>＋</button>
   </div>
   </div>
   <div class="order-item-price">
@@ -2595,7 +2839,12 @@ function renderOrderList() {
 function changeCartQty(index, delta) {
  const item = cartItems[index];
  if (!item) return;
- const newQty = item.qty + delta;
+ /* 🎍 受注上限（先行販売）。カートの行に入っている maxQty を超えさせない。
+    products 未登録の品は裏側の validateStockBeforeCheckout が効かない（fail-open）ため、
+    上限はここで止めるしかない。 */
+ const _max = itemMaxQty(item);
+ let newQty = item.qty + delta;
+ if (delta > 0 && newQty > _max) newQty = Math.max(item.qty, _max);
  if (newQty <= 0) {
   // 削除 — 送り先の itemIds も更新
   cartItems.splice(index, 1);
@@ -2781,7 +3030,7 @@ function renderGiftDestinations() {
   const canRemove = recipients.length > 1;
   const itemsHtml = cartItems.map((it, ci) => {
    const checked = (d.itemIds || []).includes(ci) ? 'checked' : '';
-   return `<label style="display:flex;align-items:center;gap:8px;padding:7px 4px;font-size:13px;cursor:pointer;border-bottom:1px solid rgba(0,0,0,0.04)"><input type="checkbox" ${checked} onchange="assignItemToDest(${ci}, ${dIdx})" style="width:18px;height:18px;accent-color:var(--color-forest);flex-shrink:0"> <span>${it.title}${edaVariantLabel(it.variant)} <span style="color:var(--color-ink-muted)">×${it.qty}</span></span></label>`;
+   return `<label style="display:flex;align-items:center;gap:8px;padding:7px 4px;font-size:13px;cursor:pointer;border-bottom:1px solid rgba(0,0,0,0.04)"><input type="checkbox" ${checked} onchange="assignItemToDest(${ci}, ${dIdx})" style="width:18px;height:18px;accent-color:var(--color-forest);flex-shrink:0"> <span>${itemTitle(it)}${edaVariantLabel(it.variant)} <span style="color:var(--color-ink-muted)">×${it.qty}</span></span></label>`;
   }).join('');
   html += `
   <div class="dest-group">
@@ -2833,7 +3082,7 @@ function renderDestinations() {
  if (_aItems.length > 0) {
  _aChips = '<div class="dest-assigned-items">'
   + '<div class="dest-assigned-label">' + (isGift ? '🎁' : '📦') + ' この送り先のアイテム（' + _aItems.length + '点）</div>'
-  + _aItems.map(it => '<span class="dest-assigned-chip"><span class="dest-assigned-chip-img" style="background-image:url(\'public/images/products/drive/premium-slice.jpg\')"></span>' + it.title + '</span>').join('')
+  + _aItems.map(it => '<span class="dest-assigned-chip"><span class="dest-assigned-chip-img" style="background-image:url(\'public/images/products/drive/premium-slice.jpg\')"></span>' + itemTitle(it) + '</span>').join('')
   + '</div>';
  } else if (isGift) {
  _aChips = '<div style="padding:10px 14px;background:rgba(200,16,46,0.06);border:1px dashed rgba(200,16,46,0.25);border-radius:8px;font-size:12px;color:var(--color-ink-muted);text-align:center;margin-top:8px;">⬆ 注文内容で「🎁 贈り物として送る」を選択するとこの送り先に商品が割り当てられます</div>';
@@ -3017,6 +3266,14 @@ function updateDestField(idx, key, value) {
  // 都道府県の変更は送料 (北海道+¥500) に影響するのでサマリー再計算
  if (key === 'pref') {
    renderSummary();
+   /* 🎍 先行販売はお届け日の下限（西日本22県=12/21・それ以外=12/22）も県で変わるので、
+      お届け先カードごと描き直して日付欄の min と注意書きを合わせる。
+      都道府県はプルダウンなので、描き直しても入力中の文字が消えることはない。 */
+   if (senkouInCart()) renderDestinations();
+ }
+ /* 🎍 先行販売は送料の内訳にお届け先の呼び名を出すので、お名前を直したら出し直す */
+ if (key === 'name' && senkouInCart()) {
+   renderSummary();
  }
  // 🚚 自宅(自分用)のメールが確定したら、リピート送料半額の対象か GAS に聞く
  if (key === 'email' && idx === 0) {
@@ -3091,6 +3348,13 @@ function applyZipResult(r, dIdx) {
  const _ab = fieldBox(dIdx, 'address'); if (_ab && d.address) _ab.classList.remove('field-error');
 
  renderSummary();   // 北海道・沖縄で送料が変わるため
+ /* 🎍 先行販売は、お届け日の下限（西日本22県=12/21・それ以外=12/22）も県で変わる。
+    郵便番号から都道府県が入ったときも合わせないと、
+    ・西の方に 12/21 を選ばせてあげられない
+    ・東に打ち直した人の画面が 12/21 のままで、送る日付（_senkouFloor）だけ 12/22 になる
+    🔴 ここは入力中なので renderDestinations() は呼ばない（カーソルが飛ぶ）。
+       日付欄の min・hint・注意書きだけを書き換える。 */
+ if (senkouInCart()) refreshSenkouDeliveryUi(dIdx);
  saveCheckoutForm(); // 自動で入った住所も控えておく（updateDestField を通らないため）
 
  /* 続きの番地をそのまま打てるように、住所欄の末尾にカーソルを移す。
@@ -3284,7 +3548,7 @@ function renderSummary() {
 
  cartItems.forEach(item => {
  const line = item.price * item.qty;
- itemsHtml += `<div class="summary-line-item"><span>${item.title}<span class="qty">×${item.qty}</span></span><span>¥${line.toLocaleString()}</span></div>`;
+ itemsHtml += `<div class="summary-line-item"><span>${itemTitle(item)}<span class="qty">×${item.qty}</span></span><span>¥${line.toLocaleString()}</span></div>`;
  subTotal += line;
  });
 
@@ -3323,7 +3587,32 @@ function renderSummary() {
  const _shipRepeatAmount = repeatShipRate === 'free' ? 0 : _shipBase / 2;
  /* 🚚 freeShip 商品（はじめてセット等）が1点でもあれば自宅送料は 0 円。GAS 側と同じ規則。 */
  const _freeShipItem = cartItems.some(function (it) { return !!gFreeShipTitles[(it && it.title) || '']; });
- const shipping = (subscription || _selfSubtotal === 0 || _freeShipItem) ? 0 : (_selfSubtotal >= 11000 ? 0 : (_shipHalfApplied ? _shipRepeatAmount : _shipBase));
+ /* 🎍 先行販売（senkou.html）はお届け先の都道府県で送料が決まる（2026-12-03 田崎さん確定）。
+    🔴 宛先ごとに、その宛先の都道府県ぶんを「それぞれ」頂く（合算）。
+    無料ラインも freeShip もリピート半額もギフトの0円も適用しない。
+    🔴 GAS の senkouShipping_ と必ず同じ規則・同じ表にすること。
+    _senkouMode … 先行品が入っている
+    _senkouBd   … 宛先ごとの内訳 {rows,total,unresolved,selfCharged} */
+ const _senkouMode = senkouInCart();
+ const _senkouBd = senkouShipBreakdown();
+ /* 🎍 ギフト仕様パネルの「送料込み」は通常のギフト（送料0円）の話。
+    先行販売はお届け先の都道府県ごとに頂くので、入っているときだけ言い方を変える。 */
+ const _gsShip = document.getElementById('giftSpecShip');
+ if (_gsShip) {
+  _gsShip.textContent = !_senkouMode ? '✅ 送料込み・税込価格'
+   : (_senkouBd.unresolved || !_senkouBd.rows.length
+      ? '✅ 税込価格（送料はお届け先の都道府県により異なります）'
+      : '✅ 税込価格（送料 ¥' + _senkouBd.total.toLocaleString() + '）'
+        + (_senkouBd.rows.length > 1 ? '／お届け先' + _senkouBd.rows.length + '件ぶん' : ''));
+ }
+ /* 通常品ぶんの自宅送料。従来どおりの計算。
+    🔴 ただし自宅の宛先が先行の対象になっているときは取らない（その宛先はもう先行の表で1回頂いている）。
+    先行品がギフト宛にしか無い注文では、自宅の通常品に従来の送料がそのままかかる。 */
+ const _normalShipping = (_senkouBd.selfCharged || subscription || _selfSubtotal === 0 || _freeShipItem)
+  ? 0
+  : (_selfSubtotal >= 11000 ? 0 : (_shipHalfApplied ? _shipRepeatAmount : _shipBase));
+ /* 都道府県が未入力の宛先は合計に入れない（内訳に「ご住所の入力後に表示」と出す） */
+ const shipping = _senkouMode ? (_senkouBd.total + _normalShipping) : _normalShipping;
  /* 🍚 お米の常温便。カートに1点でもお米があれば必ず ¥1,100。
     ¥11,000以上の無料・freeShip 商品・リピート半額、どれも効かせない。
     定期便(プランに送料込)のときだけ取らない。 */
@@ -3360,7 +3649,40 @@ function renderSummary() {
  /* 🍚 冷凍便の対象（お肉）が1点も無いときは「配送料 (自宅)」の行自体を出さない。
     お米だけの注文で「配送料 (自宅) 無料」と「配送料 (お米・常温便) ¥1,100」が
     並ぶと、無料と書いてあるのに¥1,100を請求する画面になる（2026-10-26 実測）。 */
- if (_selfSubtotal > 0 || !_hasRice) {
+ if (_senkouMode) {
+ /* 🎍 先行販売は「宛先ごと」に送料を頂く。どの宛先にいくらかかっているかが分かるよう、
+    宛先が複数のときは1行ずつ出して、最後に送料計を出す。
+    まだご住所が入っていない宛先は金額を出さず、入れれば出ることを伝える。 */
+ const _multi = (_senkouBd.rows.length + ((_normalShipping > 0 || (!_senkouBd.selfCharged && _selfSubtotal > 0)) ? 1 : 0)) > 1;
+ _senkouBd.rows.forEach(function (r) {
+  /* 「北海道・北海道」のように都道府県名と地帯名が同じときは1つにする */
+  const _where = r.zone ? (r.zone.label === r.pref ? r.pref : `${r.pref}・${r.zone.label}`) : 'お届け先により変動';
+  rowsHtml += `
+ <div class="summary-row shipping">
+ <span>配送料 (${_where})${_multi ? `<small style="font-size:12px;color:var(--color-ink-muted);margin-left:6px;">／ ${r.label}</small>` : ''}<small style="font-size: 12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span>
+ <strong>${r.fee === null ? '<span style="font-size:12px;font-weight:600;color:var(--color-ink-muted)">ご住所の入力後に表示</span>' : '¥' + r.fee.toLocaleString()}</strong>
+ </div>
+ `;
+ });
+ /* 先行品がギフト宛にしか無く、自宅には通常商品だけ——という注文。
+    自宅ぶんは従来どおりの送料がかかるので、別の行で出す（二重には取らない）。 */
+ if (!_senkouBd.selfCharged && _selfSubtotal > 0) {
+  rowsHtml += `
+ <div class="summary-row shipping">
+ <span>配送料 (自宅・通常商品)<small style="font-size: 12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span>
+ <strong>${_normalShipping === 0 ? '無料' : '¥' + _normalShipping.toLocaleString()}</strong>
+ </div>
+ `;
+ }
+ if (_multi) {
+  rowsHtml += `
+ <div class="summary-row shipping">
+ <span>送料計${_senkouBd.unresolved ? '<small style="font-size:12px;color:var(--color-ink-muted);margin-left:4px;">（住所未入力の宛先を除く）</small>' : ''}</span>
+ <strong>¥${shipping.toLocaleString()}</strong>
+ </div>
+ `;
+ }
+ } else if (_selfSubtotal > 0 || !_hasRice) {
  rowsHtml += `
  <div class="summary-row shipping">
  <span>配送料 (自宅)<small style="font-size: 12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span>
@@ -3370,7 +3692,7 @@ function renderSummary() {
  }
  // 🚚 前回のお届けから期限内 → 送料が半額または無料。適用されたことが分かるように1行出す。
  //    無料のときは shipping が 0 になるので `shipping > 0` では出ない。差額が出ているかで見る。
- if (_shipHalfApplied && _shipBase > shipping) {
+ if (!_senkouMode && _shipHalfApplied && _shipBase > shipping) {
  const _repeatLabel = repeatShipRate === 'free' ? '送料無料' : '送料半額';
  rowsHtml += `<div class="summary-row discount"><span>前回から${repeatShipInfo && repeatShipInfo.limit ? repeatShipInfo.limit : 40}日以内 ${_repeatLabel}</span><strong>−¥${(_shipBase - shipping).toLocaleString()}</strong></div>`;
  }
@@ -3378,7 +3700,7 @@ function renderSummary() {
  if (riceShipping > 0) {
  rowsHtml += `<div class="summary-row shipping"><span>配送料 (お米・常温便)<small style="font-size:12px;color:var(--color-ink-muted);margin-left:4px;">(10%)</small></span><strong>¥${riceShipping.toLocaleString()}</strong></div>`;
  }
- if (_hasGift) {
+ if (!_senkouMode && _hasGift) {
  rowsHtml += `<div class="summary-row shipping"><span>ギフト配送料</span><strong>無料</strong></div>`;
  }
  // 内消費税の内訳表示
@@ -3429,7 +3751,12 @@ function renderSummary() {
 
  // ボタン状態（売り切れが混じっている間も押させない。理由は #stockAlertArea に出る）
  const btn = document.getElementById('btnPlaceOrder');
- btn.disabled = (cartItems.length === 0 && !subscription) || gStockBlocked.length > 0;
+ /* 🎍 先行販売の送料が決まっていない（都道府県が未入力／表が読めない）ときは進ませない。
+    0 円のまま通すと、銀行振込は送料を取りそこね、カードは GAS が計算した額で
+    画面より高く引かれる（2026-12-03 レビュー指摘）。 */
+ const _senkouShipPending = senkouInCart() && (!window.EDA_SENKOU_SHIPPING || senkouShipBreakdown().unresolved);
+ btn.disabled = (cartItems.length === 0 && !subscription) || gStockBlocked.length > 0 || _senkouShipPending;
+ btn.title = _senkouShipPending ? 'お届け先の都道府県をご入力ください（送料が決まります）' : '';
 }
 
 /* ---- 配送日オプション（お届け先ごと）----
@@ -3442,7 +3769,7 @@ const DELIV_DEFAULT_TIME = '18:00 - 20:00（推奨）';
 const TIMECODE_TO_TEXT = { '': '', '0812': '午前中（〜12:00）', '1416': '14:00 - 16:00', '1618': '16:00 - 18:00', '1820': '18:00 - 20:00（推奨）', '1921': '19:00 - 21:00' };
 
 function _fmtIso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-function _deliveryBounds() {
+function _deliveryBounds(dest) {
  const now = new Date();
  // 最短日は shop.html の配送カウントダウンバー(shipCountdownInit)と同じルール
  // = 時間帯によらず3日後着。日曜着はスキップして月曜。
@@ -3457,6 +3784,24 @@ function _deliveryBounds() {
  if (gPreorder && gPreorder.date && gPreorder.date.getTime() > minD.getTime()) {
   minD.setTime(gPreorder.date.getTime());
  }
+ /* 🎍 先行販売（senkou.html）の品が入っている宛先は、その宛先の都道府県の
+    最短お届け日より前は選べない（西日本22県=12/21・それ以外=12/22）。
+    発送が 12/20 以降で、西は翌日着・東は翌々日着のため。
+    カレンダーの下限を上げるだけなので、hint の「最短 ◯月◯日〜」も自動でこの日付になる。
+    🔴 これは画面側の制限。GAS 側は shipEtaDayNum_ で同じ県別の床を持つ。 */
+ /* 🎍 先行販売の品が入っている宛先は、その宛先の都道府県の最短お届け日まで床を上げる。
+    dest を渡さない呼び出し（注文全体の既定）では、先行品がカートにあれば
+    いちばん遅い床（都道府県不明＝12/22）を使う＝守れない日付を出さない。 */
+ const _skApplies = dest ? destHasSenkou(dest) : senkouInCart();
+ if (_skApplies) {
+  var _skYmd = senkouMinDateFor(dest ? dest.pref : '');
+  var _sk = _skYmd.split('-');
+  var _skD = new Date(Number(_sk[0]), Number(_sk[1]) - 1, Number(_sk[2]));
+  if (_skD.getTime() > minD.getTime()) minD.setTime(_skD.getTime());
+  /* 床を上げた後にもう一度 日曜着スキップ をかける（上の _lead のときと同じ規則）。
+     先に日曜スキップ→後から床上げ、の順だと日曜が下限になりうるため。 */
+  if (minD.getDay() === 0) minD.setDate(minD.getDate() + 1);
+ }
  const maxD = new Date(now); maxD.setMonth(maxD.getMonth() + 1);
  const first = new Date(now.getFullYear(), now.getMonth() + 1, 1);
  return { min: _fmtIso(minD), max: _fmtIso(maxD), minLabel: `${minD.getMonth() + 1}月${minD.getDate()}日`, first: _fmtIso(first), firstLabel: `${first.getMonth() + 1}月1日` };
@@ -3467,37 +3812,142 @@ function _timeSelectHtml(dIdx, cur) {
   + `</select>`;
 }
 
+/* 🎍 お届け先カードを作り直さずに、先行販売の「お届け日の下限まわり」だけを合わせる。
+   郵便番号の自動入力（applyZipResult）から呼ぶ。入力中なので再描画はしない。
+   ・日付欄の min を宛先の県の最短お届け日にする
+   ・min より前の日付が入っていたら、その場で min まで上げる（画面と送る日付を一致させる）
+   ・hint「最短 ◯月◯日〜…」と、下の注意書きの日付も書き換える */
+function refreshSenkouDeliveryUi(dIdx) {
+ const d = destinations[dIdx];
+ if (!d || !destHasSenkou(d)) return;
+ if (destIsSenkouTeikibin(d, dIdx)) return;      /* 同梱は 12/30 固定＝日付欄が無い */
+ const b = _deliveryBounds(d);
+ const dateEl = document.querySelector('.dest-field-date[data-dest="' + dIdx + '"]');
+ if (dateEl) {
+  dateEl.min = b.min;
+  if (dateEl.value && dateEl.value < b.min) {
+   dateEl.value = b.min;
+   if (!d.delivery) d.delivery = { mode: '', date: '', time: DELIV_DEFAULT_TIME };
+   d.delivery.date = b.min;        /* 画面に出ている日付と、送る日付を必ずそろえる */
+  }
+ }
+ const hint = document.querySelector('.dest-date-hint[data-dest="' + dIdx + '"]');
+ if (hint) hint.textContent = hint.textContent.replace(/最短 \d+月\d+日/, '最短 ' + b.minLabel);
+ /* 注意書き（senkouNote）の「このお届け先への最短のお届けは ◯月◯日（◯）」を差し替える */
+ const note = document.querySelector('.senkou-note[data-dest="' + dIdx + '"]');
+ if (note) {
+  note.innerHTML = note.innerHTML
+   .replace(/このお届け先への最短のお届けは <strong style="color:#4A360C">[^<]*<\/strong>/,
+            'このお届け先への最短のお届けは <strong style="color:#4A360C">' + senkouMinLabelFor(d.pref) + '</strong>')
+   .replace(/<br>都道府県をご入力いただくと確定します。/, '');
+ }
+}
+
+/* 🎁 同梱を選んだまま、先行品がギフト宛にだけ置かれていないか。
+   同梱はご自宅の箱に入れる方法なので、ギフト宛は実際には個別の送り状で別送になる。
+   明細の「／お届け: 年末の定期便に同梱」が残るとメールに事実でないことが出るので書き直す。
+   戻り: ギフト宛に先行品がある（＝注記を出す）かどうか。 */
+function senkouGiftConflict() {
+ if (!senkouInCart()) return false;
+ var giftHas = false;
+ (destinations || []).forEach(function (d, i) {
+  if (!destHasSenkou(d)) return;
+  if (!(i === 0 && d.type !== 'gift')) giftHas = true;
+ });
+ /* 明細の「／お届け: ◯◯」を、いまの割り当てに合わせて毎回そろえる。
+    品をギフト宛へ動かした／自宅へ戻した、のどちらでも実態に追従する。 */
+ var sk = (destinations[0] && destinations[0].senkou) || {};
+ restampSenkouVariants(sk.label || 'お届け日を指定する');
+ /* 注記を出すのは「同梱を選んでいるのにギフト宛がある」ときだけ */
+ return giftHas && senkouMethod() === 'teikibin';
+}
+
 /* お届け先カード内に出す「お届け日時」ブロック（destination の種別で出し分け） */
 function deliveryFieldHtml(dest, dIdx) {
+ senkouGiftConflict();        /* 🎁 同梱×ギフト宛の食い違いを、描くたびに直す */
  const isGift = dest.type === 'gift';
  const isSelf = !isGift && dIdx === 0;
  const hasSub = !!(subscription && PLANS[subscription.plan]);
  const dv = dest.delivery || (dest.delivery = { mode: '', date: '', time: DELIV_DEFAULT_TIME });
- const b = _deliveryBounds();
+ const b = _deliveryBounds(dest);
+ /* 🎍 先行販売は宛先の都道府県・お届け方法でお届け日の下限が変わる。
+    描く前にここで丸めておく＝画面に出る日付と destinations[].delivery.date が必ずそろう。
+    🔴 丸める場所をここ1か所にしているのは、下限が動く経路が複数あるため:
+       都道府県を選び直す／郵便番号から自動で入る／商品を別の宛先に割り当て直す。
+       どれも最後は renderDestinations() → この関数を通る。 */
+ if (destIsSenkouTeikibin(dest, dIdx)) {
+  dv.date = senkouTeikibinDate();          /* 同梱は 12/30 固定 */
+  /* 🎁 時間帯も定期便の箱と同じ午前中にそろえる。
+     同梱ブロックは時間帯セレクトを出さないので、既定の 18:00-20:00 が残ると
+     注文データ・送り状（1820）・社内通知だけが定期便（0812）と食い違う。 */
+  dv.time = senkouTeikibinTime();
+ } else if (destHasSenkou(dest) && dv.date && dv.date < b.min) {
+  dv.date = b.min;
+ }
  const timeSel = _timeSelectHtml(dIdx, dv.time);
  const pair = (label, hint) => `
   <div class="dest-form-row cols2">
    <div class="dest-field"><label>${label}</label>
-    <input type="date" class="dest-field-date" value="${dv.date || ''}" min="${b.min}" max="${b.max}" onchange="updateDestDelivery(${dIdx},'date',this.value)">
-    ${hint ? `<small style="display:block;margin-top:4px;font-size:11px;color:var(--color-ink-muted)">${hint}</small>` : ''}
+    <input type="date" class="dest-field-date" data-dest="${dIdx}" data-field="deliveryDate" value="${dv.date || ''}" min="${b.min}" max="${b.max}" onchange="updateDestDelivery(${dIdx},'date',this.value)">
+    ${hint ? `<small class="dest-date-hint" data-dest="${dIdx}" style="display:block;margin-top:4px;font-size:11px;color:var(--color-ink-muted)">${hint}</small>` : ''}
    </div>
    <div class="dest-field"><label>お届け時間帯</label>${timeSel}</div>
   </div>`;
  /* 📅 予約商品が入っているときの注意書き。日付を指定せず「最短」で頼まれた方に、
     いつになるのかを必ず伝える（2026-09-07 田崎さん指示）。 */
+ /* 🎍 先行販売は日付を指定しなくても 12/20 以降の発送になる。
+    日付未指定のまま進んだ方に、いつになるのかを必ず伝える（予約注文の preNote と同じ形）。 */
+ /* 🎍 最短のお届けは宛先の都道府県で変わる（西日本22県=12/21・それ以外=12/22）。
+    都道府県が未入力のうちは、遅い方を出しておく。 */
+ const senkouNote = destHasSenkou(dest)
+  ? `<div class="senkou-note" data-dest="${dIdx}" style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
+    + `先行販売の商品が含まれています。<br>`
+    + `日付を指定されない場合でも、発送は <strong style="color:#4A360C">12月20日（日）以降</strong> ／`
+    + `このお届け先への最短のお届けは <strong style="color:#4A360C">${senkouMinLabelFor(dest.pref)}</strong> となります。`
+    + (String(dest.pref || '').trim() ? '' : '<br>都道府県をご入力いただくと確定します。')
+    + `</div>`
+  : '';
  const preNote = (gPreorder && gPreorder.date)
   ? `<div style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `お届けまでお時間をいただく商品（${gPreorder.items.map(b => b.title).join('・')}）が含まれています。<br>`
     + `日付を指定されない場合は、最短で <strong style="color:#4A360C">${gPreorder.label}</strong> のお届けとなります。`
     + `</div>`
   : '';
- const wrap = (inner) => `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)"><div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>${inner}${preNote}</div>`;
+ /* 🎁 同梱の宛先は日付を選ばせず、12月30日（水）と出すだけにする。
+    時間帯は定期便の箱と同じ便なので、こちらも選ばせない。 */
+ if (destIsSenkouTeikibin(dest, dIdx)) {
+  return `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)">`
+   + `<div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>`
+   + `<div style="background:rgba(212,169,59,0.10);border:1px solid rgba(212,169,59,0.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--color-forest);font-weight:600">`
+   +   `🎁 年末の定期便に同梱 — <strong>${senkouTeikibinLabel()}</strong> お届けの定期便と同じお箱でお届けします（日付の指定はできません）。`
+   + `</div></div>`;
+ }
+ const wrap = (inner) => `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)"><div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>${inner}${preNote}${senkouNote}</div>`;
  const timeOnly = `<div class="dest-form-row"><div class="dest-field"><label>お届け時間帯</label>${timeSel}</div></div>`;
 
- if (isGift) return wrap(pair('お届け希望日', `未指定＝最短でお届け（最短 ${b.minLabel}〜1か月先まで指定可）`));
+ if (isGift) {
+  /* 🎁 同梱を選んでいてもギフト宛は同梱できない（ご自宅の箱に入れる方法のため）。
+     この宛先は個別の送り状で別送になることを、その場で伝える。 */
+  const giftSenkouNote = (destHasSenkou(dest) && senkouMethod() === 'teikibin')
+   ? `<div style="margin-top:12px;background:#FFF3F3;border:1px solid rgba(200,16,46,.35);border-left:3px solid #C8102E;border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#7A2230;line-height:1.7">`
+     + `このお届け先は<strong>定期便のお箱に同梱できません</strong>（同梱はご自宅へのお届けにかぎります）。<br>`
+     + `こちらの宛先へは、先行販売の商品を<strong>個別にお届け</strong>いたします。`
+     + `</div>`
+   : '';
+  return wrap(pair('お届け希望日', `未指定＝最短でお届け（最短 ${b.minLabel}〜1か月先まで指定可）`) + giftSenkouNote);
+ }
 
  if (isSelf) {
   const selfHasItems = (dest.itemIds || []).length > 0;
+  /* 🎁 先行販売の品がある宛先では「毎月1日」を出さない／使わない。
+     年内の定期便のお届けは 12月30日（水）で、_deliveryBounds().first（翌月1日＝2027-01-01）は
+     先行品の床（12/21・12/22）より後なので上書きもされず、そのまま注文に書き込まれていた
+     （2026-12-03 レビュー指摘）。同梱の宛先は上の destIsSenkouTeikibin で先に返しているので、
+     ここへ来るのは「定期便をお持ちで、先行品を日付指定で受け取る方」。
+     日付指定の欄をそのまま出す。 */
+  if (hasSub && destHasSenkou(dest)) {
+   return wrap(pair('お届け希望日', `未指定＝最短でお届け（最短 ${b.minLabel}〜1か月先まで指定可）`));
+  }
   // 定期便のみ自宅（単品なし）= 毎月1日固定・時間帯のみ
   if (hasSub && !selfHasItems) {
    return wrap(`<div style="background:rgba(212,169,59,0.10);border:1px solid rgba(212,169,59,0.3);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--color-forest);font-weight:600">⭐ 定期便は <strong>毎月1日</strong> にお届け（固定）。時間帯のみご指定ください。</div>${timeOnly}`);
@@ -3520,17 +3970,35 @@ function deliveryFieldHtml(dest, dIdx) {
  return '';
 }
 
-/* destination ごとの最終 お届け日/時間 を解決（定期便と一緒=1日固定） */
+/* destination ごとの最終 お届け日/時間 を解決（定期便と一緒=1日固定）
+   🎍 先行販売の宛先で希望日が空のときは、その宛先の都道府県の最短お届け日
+      （西日本22県=12/21・それ以外=12/22）を入れて送る。
+      空のまま送ると GAS の shipEtaDayNum_ が「注文の2〜3日後に発送」と計算して、
+      ご注文確認メール・LINE・マイページに誤った発送予定日が出る（2026-12-03 レビュー指摘）。
+      画面の入力欄は空のまま（＝お客様には「未指定」）で、送る値だけ床を入れる。 */
 function resolveDestDelivery(d, dIdx) {
  const dv = d.delivery || {};
+ const _senkouFloor = function (r) {
+  if (!destHasSenkou(d)) return r;
+  /* 🎁「年末の定期便に同梱」は 12月30日（水）で固定。
+     定期便をお持ちの方は _deliveryBounds().first（＝翌月1日・2027-01-01）が入ってしまうので、
+     床ではなく上書きする。画面も同じ日付を出す（deliveryFieldHtml）。 */
+  if (destIsSenkouTeikibin(d, dIdx)) { r.date = senkouTeikibinDate(); return r; }
+  var floorYmd = senkouMinDateFor(d.pref);
+  if (!r.date || r.date < floorYmd) r.date = floorYmd;
+  return r;
+ };
  const hasSub = !!(subscription && PLANS[subscription.plan]);
  const isSelf = d.type !== 'gift' && dIdx === 0;
  if (isSelf && hasSub) {
   const selfHasItems = (d.itemIds || []).length > 0;
-  if (!selfHasItems || dv.mode !== 'separate') return { date: _deliveryBounds().first, time: dv.time || '' };
-  return { date: dv.date || '', time: dv.time || '' };
+  /* 🎁 先行品のある宛先に「毎月1日（翌月1日）」を入れない。年内のお届けは 12/30 で、
+     2027-01-01 は先行品の床より後＝上書きされずにそのまま注文へ入ってしまう。 */
+  if (destHasSenkou(d)) return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
+  if (!selfHasItems || dv.mode !== 'separate') return _senkouFloor({ date: _deliveryBounds(d).first, time: dv.time || '' });
+  return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
  }
- return { date: dv.date || '', time: dv.time || '' };
+ return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
 }
 
 function updateDestDelivery(idx, key, value) {
@@ -3581,7 +4049,12 @@ async function placeOrder() {
  var _closedNow = window.EDA_SALE_CLOSE ? window.EDA_SALE_CLOSE.closedTitlesIn(cartItems) : [];
  if (_closedNow.length) {
   await checkCartStock();
-  alert('「' + _closedNow.join('」「') + '」は販売を終了しました。\nカートから外してお進みください。');
+  /* 🎍 お客様に見せる名前は displayTitle（内部名 '先行｜…' を出さない） */
+  var _closedShown = _closedNow.map(function (t) {
+   var hit = (cartItems || []).filter(function (c) { return c && c.title === t; })[0];
+   return (hit && hit.displayTitle) || t;
+  });
+  alert('「' + _closedShown.join('」「') + '」は販売を終了しました。\nカートから外してお進みください。');
   return;
  }
  /* バリデーション
@@ -3682,7 +4155,9 @@ async function placeOrder() {
  fromName: (isGiftFlow && d.type === 'gift') ? ((destinations[0] && destinations[0].name) || d.fromName || null) : (d.fromName || null),
  // 🔴 お届け先ごとの希望日時（定期便と一緒=毎月1日固定／ギフト・単品=指定日）。裏側 b2Rows_ がこれを優先。
  delivery: resolveDestDelivery(d, i),
- items: d.itemIds.map(i2 => cartItems[i2]).filter(Boolean).map(it => ({ title: it.title, variant: it.variant, qty: it.qty }))
+ /* 🎍 displayTitle も渡す。Stripe の決済画面・領収書・ご注文確認メールは
+    これを優先して出す（内部名 '先行｜…' をお客様に見せない）。突合は title のまま。 */
+ items: d.itemIds.map(i2 => cartItems[i2]).filter(Boolean).map(it => ({ title: it.title, displayTitle: it.displayTitle || '', variant: it.variant, qty: it.qty }))
   /* 🎁 特典は自宅(dest[0])に同梱する。発送リスト・B2伝票の品名にも出る。 */
   .concat(i === 0 ? currentGifts().map(function (r) { return { title: r.title, variant: r.variant, qty: r.qty }; }) : [])
  })),
@@ -3769,7 +4244,7 @@ async function placeOrder() {
    }
    /* order-complete のサマリー（小計/送料/合計）が一致するよう、
       割引後単価で items を作り、送料は「配送料」ラインとして含める。 */
-   const _bankItems = cartItems.map(it => ({ title: it.title, variant: it.variant, qty: it.qty, price: discountedUnit(it.price || 0) }));
+   const _bankItems = cartItems.map(it => ({ title: it.title, displayTitle: it.displayTitle || '', variant: it.variant, qty: it.qty, price: discountedUnit(it.price || 0) }));
    currentGifts().forEach(function (_rwBank) {
      _bankItems.push({ title: _rwBank.title, variant: _rwBank.variant, qty: _rwBank.qty, price: 0 });
    });
@@ -3886,7 +4361,7 @@ initCouponFromStorage();
 try { scheduleRepeatShipCheck(); } catch (e) {}
 </script>
 
-<script src="public/js/sale-close.js?v=002"></script>
+<script src="public/js/sale-close.js?v=003"></script>
 <script src="public/js/preorder.js?v=005"></script>
 <script src="public/js/reward-count.js?v=001" defer></script>
 <script src="public/js/gift-notice.js?v=007" defer></script>

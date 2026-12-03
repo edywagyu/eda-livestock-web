@@ -4634,7 +4634,8 @@ function renderOrders(orders) {
  if (order.items && order.items.length) {
  order.items.forEach(item => {
  itemsHtml += '<div class="order-item">' +
- '<span class="order-item-name">' + escapeHtml(item.title || item.name) + '</span>' +
+ /* 🎍 先行販売は突合キー(title)に '先行｜' が付く。お客様に見せるのは displayTitle。 */
+ '<span class="order-item-name">' + escapeHtml(item.displayTitle || item.title || item.name) + '</span>' +
  '<span class="order-item-qty">x' + (item.qty || 1) + '</span>' +
  '<span class="order-item-price">' + formatYen(item.price * (item.qty || 1)) + '</span>' +
  '</div>';
@@ -5296,7 +5297,8 @@ function renderHomeTab(orderCount, orders, customer) {
    var itemsHtml = '';
    if (shippedOrder.items && shippedOrder.items.length) {
     itemsHtml = '<ul class="home-delivery-items">' + shippedOrder.items.map(function(it) {
-     return '<li><span class="home-delivery-item-name">' + escapeHtml(it.title || it.name) + '</span><span class="home-delivery-item-qty">×' + (it.qty || 1) + '</span></li>';
+     /* 🎍 先行販売は displayTitle を優先（内部名 '先行｜…' を出さない） */
+     return '<li><span class="home-delivery-item-name">' + escapeHtml(it.displayTitle || it.title || it.name) + '</span><span class="home-delivery-item-qty">×' + (it.qty || 1) + '</span></li>';
     }).join('') + '</ul>';
    }
    /* 未発送（伝票なし）なら発送予定日も添える。GAS 計算の ship_eta_label＝
