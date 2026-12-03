@@ -1204,12 +1204,21 @@ function createSubscriptionCheckout(body) {
       var cObj = JSON.parse(cRes.getContentText());
       if (cObj && cObj.percent_off) pctOff = Number(cObj.percent_off);
       else if (cObj && cObj.amount_off && unitAmount) pctOff = Math.min(100, cObj.amount_off / unitAmount * 100);
+      else if (cRes.getResponseCode() === 404 || (cObj && cObj.error)) {
+        /* 🔴 クーポンが Stripe に無い＝初月割引を止めている状態。
+           ここを既定の 50 のままにすると、アドオン(今月だけ追加)を付けた申込だけ
+           半額で通ってしまう（クーポンを外して止めたつもりが止まっていない）。
+           「クーポンが無い＝割引なし」が正しいので 0 にする。
+           ※通信そのものが失敗した場合(catch)は、広告どおりの半額を守るため 50 のまま。 */
+        pctOff = 0;
+        log('subscription_addon_coupon_missing', { coupon: applyCoupon, order: orderNum });
+      }
       else log('subscription_addon_coupon_unknown', { coupon: applyCoupon, order: orderNum });
     } catch (e) {
       log('subscription_addon_coupon_lookup_failed', { coupon: applyCoupon, error: e.message });
     }
     subPlanUnitAmount = Math.round(unitAmount * (1 - pctOff / 100));
-    subPlanLabelSuffix = '・初月' + Math.round(pctOff) + '%OFF適用済';
+    subPlanLabelSuffix = pctOff > 0 ? ('・初月' + Math.round(pctOff) + '%OFF適用済') : '';
     subSkipCoupon = true;
   }
   if (subHasAddons) {
@@ -1269,12 +1278,21 @@ function createSubscriptionCheckout(body) {
       var cObj = JSON.parse(cRes.getContentText());
       if (cObj && cObj.percent_off) pctOff = Number(cObj.percent_off);
       else if (cObj && cObj.amount_off && unitAmount) pctOff = Math.min(100, cObj.amount_off / unitAmount * 100);
+      else if (cRes.getResponseCode() === 404 || (cObj && cObj.error)) {
+        /* 🔴 クーポンが Stripe に無い＝初月割引を止めている状態。
+           ここを既定の 50 のままにすると、アドオン(今月だけ追加)を付けた申込だけ
+           半額で通ってしまう（クーポンを外して止めたつもりが止まっていない）。
+           「クーポンが無い＝割引なし」が正しいので 0 にする。
+           ※通信そのものが失敗した場合(catch)は、広告どおりの半額を守るため 50 のまま。 */
+        pctOff = 0;
+        log('subscription_addon_coupon_missing', { coupon: applyCoupon, order: orderNum });
+      }
       else log('subscription_addon_coupon_unknown', { coupon: applyCoupon, order: orderNum });
     } catch (e) {
       log('subscription_addon_coupon_lookup_failed', { coupon: applyCoupon, error: e.message });
     }
     subPlanUnitAmount = Math.round(unitAmount * (1 - pctOff / 100));
-    subPlanLabelSuffix = '・初月' + Math.round(pctOff) + '%OFF適用済';
+    subPlanLabelSuffix = pctOff > 0 ? ('・初月' + Math.round(pctOff) + '%OFF適用済') : '';
     subSkipCoupon = true;
   }
   if (subHasAddons) {
