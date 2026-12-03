@@ -654,6 +654,14 @@ function createCheckout(body) {
     checkoutParams.discounts = [{ coupon: demoCoupon }];
   }
 
+  /* ⏳ 先行販売は受注上限の枠を30分で見ている（SENKOU_PENDING_WINDOW_MIN_）。
+     Stripe のセッションは既定で24時間払えるので、枠が戻った後に払われると
+     上限を超えて受注してしまう。先行品を含むときだけ、決済の有効期限を
+     同じ30分（Stripe の最小値）にそろえる。🔴 通常の注文には付けない。 */
+  if (senkouHasItem_(items)) {
+    checkoutParams.expires_at = Math.floor(Date.now() / 1000) + SENKOU_PENDING_WINDOW_MIN_ * 60;
+  }
+
   const params = flattenForm(checkoutParams);
 
   /* 🧮 先行販売(senkou.html)の受注上限。
@@ -662,7 +670,7 @@ function createCheckout(body) {
         互いの予約をまだ見られないまま両方通る（テール2本・ツラミ4本では実害）。
         在庫減算(v20)で使っているロックと同じ仕組みにそろえてある。
      🔴 予約を取ってから Stripe を呼ぶ。Stripe が失敗したら予約は戻す。 */
-  const _senkouHold = senkouReserve_(items, orderNum);
+  const _senkouHold = senkouReserve_(items, orderNum, body);
   if (!_senkouHold.ok) {
     return jsonResponse({
       ok: false, error: 'SENKOU_SOLD_OUT',
@@ -840,7 +848,7 @@ function createBankOrder(body) {
   ]);
   /* 🧮 先行販売の受注上限（カード決済と同じ予約を通す）。
      orders に書く前に押さえる＝同時注文でも後の人が弾かれる。 */
-  const _senkouHoldBank = senkouReserve_(items, orderNum);
+  const _senkouHoldBank = senkouReserve_(items, orderNum, body);
   if (!_senkouHoldBank.ok) {
     return jsonResponse({
       ok: false, error: 'SENKOU_SOLD_OUT',
@@ -2628,6 +2636,9 @@ function finalizeOrder(session) {
     lock.releaseLock();
   }
 
+  /* 🚨 先行販売が上限を超えて確定していないか見る（保険）。決済は止めない。 */
+  senkouAlertIfOverLimit_(orderNum, itemsJsonOut);
+
   /* 🧾 請求リンクの控えに結果を書き戻す */
   markInvoiceLink_(meta.invoice_link_id, meta.invoice_no,
     (String(session.payment_status || '').toLowerCase() === 'paid' ? '支払済み（カード）' : '申込あり（' + (session.payment_status || '確認中') + '）'),
@@ -4397,14 +4408,49 @@ function senkouShipping_(items, body) {
      ① orders           … 取消・返金・失敗を除く全行（確定ぶん）
      ② pending_orders   … 直近 N 分（決済手続き中）
      ③ senkou_holds     … 直近 N 分（このロックで書く予約。Stripe を呼ぶ前に押さえる）
-   30分を過ぎた予約・手続き中は数えない＝カゴ落ちは自動で戻る。 */
+   30分を過ぎた予約・手続き中は数えない＝カゴ落ちは自動で戻る。
+   🔴 同じお客様の前の予約は数えない（exclude）。Stripe の画面から戻って押し直した人が
+      自分の枠で「完売」になるのを防ぐ。確定した注文(①)は本人のものでも必ず数える。 */
 function senkouHoldsSheet_() {
-  return sheet('senkou_holds', ['created_at', 'order_number', 'items_json']);
+  return sheet('senkou_holds', ['created_at', 'order_number', 'items_json', 'buyer_key']);
 }
 
-function senkouAcceptedCounts_() {
+/* 同じお客様かどうかの目印。カート確保(gas/cart_holds.gs)と同じ考え方で
+   analytics_session_id を第一にし、無ければメール／LINE の ID を使う。 */
+function senkouBuyerKeys_(body) {
+  var keys = [];
+  var sid = String((body && body.analytics_session_id) || '').trim();
+  if (sid) keys.push('sid:' + sid);
+  var em = String((body && body.customer && body.customer.email) || '').trim().toLowerCase();
+  if (em) keys.push('em:' + em);
+  var uid = String((body && body.customer && body.customer.line_uid) || '').trim();
+  if (uid) keys.push('uid:' + uid);
+  return keys;
+}
+function senkouBuyerKey_(body) {
+  var keys = senkouBuyerKeys_(body);
+  return keys.length ? keys.join(' ') : '';
+}
+/* pending_orders の customer_json から同じ形の目印を作る（突き合わせ用） */
+function senkouPendingKeys_(customerJson) {
+  var c = {};
+  try { c = JSON.parse(customerJson || '{}') || {}; } catch (e) { c = {}; }
+  var keys = [];
+  var em = String(c.email || '').trim().toLowerCase();
+  if (em) keys.push('em:' + em);
+  var uid = String(c.line_uid || '').trim();
+  if (uid) keys.push('uid:' + uid);
+  return keys;
+}
+
+function senkouAcceptedCounts_(excludeKeys) {
   var counts = {};
   var seenOrder = {};
+  var ex = {};
+  (excludeKeys || []).forEach(function (k) { if (k) ex[k] = true; });
+  function excluded(keys) {
+    return (keys || []).some(function (k) { return !!ex[k]; });
+  }
   function add(title, qty) {
     var t = String((title == null ? '' : title)).trim();
     if (t.indexOf(SENKOU_PREFIX_) !== 0) return;
@@ -4428,7 +4474,7 @@ function senkouAcceptedCounts_() {
     return !!ms && ms >= (Date.now() - SENKOU_PENDING_WINDOW_MIN_ * 60000);
   }
 
-  /* ① orders */
+  /* ① orders（本人の確定注文も必ず数える） */
   var osh = ss().getSheetByName('orders');
   if (osh) {
     var od = osh.getDataRange().getValues();
@@ -4446,17 +4492,19 @@ function senkouAcceptedCounts_() {
     }
   }
 
-  /* ② pending_orders（直近N分） */
+  /* ② pending_orders（直近N分・同じお客様の手続き中は数えない） */
   var psh = ss().getSheetByName('pending_orders');
   if (psh) {
     var pd = psh.getDataRange().getValues();
     var PH = pd[0] || [];
     var pItems = PH.indexOf('items_json'), pDest = PH.indexOf('destinations_json'),
-        pCreated = PH.indexOf('created_at'), pNum = PH.indexOf('order_number');
+        pCreated = PH.indexOf('created_at'), pNum = PH.indexOf('order_number'),
+        pCust = PH.indexOf('customer_json');
     for (var p = 1; p < pd.length; p++) {
       var pn = pNum >= 0 ? String(pd[p][pNum] || '').trim() : '';
       if (pn && seenOrder[pn]) continue;
       if (!fresh(pCreated >= 0 ? pd[p][pCreated] : null)) continue;
+      if (excluded(senkouPendingKeys_(pCust >= 0 ? pd[p][pCust] : ''))) continue;
       if (pn) seenOrder[pn] = true;
       eachItem(pItems >= 0 ? pd[p][pItems] : '', pDest >= 0 ? pd[p][pDest] : '', function (it) {
         add(it && it.title, it && it.qty);
@@ -4464,16 +4512,20 @@ function senkouAcceptedCounts_() {
     }
   }
 
-  /* ③ senkou_holds（直近N分） */
+  /* ③ senkou_holds（直近N分・同じお客様の予約は数えない） */
   var hsh = ss().getSheetByName('senkou_holds');
   if (hsh) {
     var hd = hsh.getDataRange().getValues();
     var HH = hd[0] || [];
-    var hCreated = HH.indexOf('created_at'), hNum = HH.indexOf('order_number'), hItems = HH.indexOf('items_json');
+    var hCreated = HH.indexOf('created_at'), hNum = HH.indexOf('order_number'),
+        hItems = HH.indexOf('items_json'), hKey = HH.indexOf('buyer_key');
     for (var h = 1; h < hd.length; h++) {
       var hn = hNum >= 0 ? String(hd[h][hNum] || '').trim() : '';
+      if (hn.indexOf('(取消)') === 0) continue;                /* 取り消した予約 */
       if (hn && seenOrder[hn]) continue;
       if (!fresh(hCreated >= 0 ? hd[h][hCreated] : null)) continue;
+      var hk = hKey >= 0 ? String(hd[h][hKey] || '') : '';
+      if (excluded(hk ? hk.split(' ') : [])) continue;
       if (hn) seenOrder[hn] = true;
       eachItem(hItems >= 0 ? hd[h][hItems] : '', '', function (it) {
         add(it && it.title, it && it.qty);
@@ -4483,8 +4535,9 @@ function senkouAcceptedCounts_() {
   return counts;
 }
 
-/* 上限を超える明細を日本語で返す。超えていなければ空配列。 */
-function senkouLimitErrors_(items) {
+/* 上限を超える明細を日本語で返す。超えていなければ空配列。
+   🔴 数（残り◯点）は出さない（2026-10-11 田崎さん確定）。 */
+function senkouLimitErrors_(items, excludeKeys) {
   if (!senkouHasItem_(items)) return [];
   var want = {};
   (items || []).forEach(function (it) {
@@ -4494,7 +4547,7 @@ function senkouLimitErrors_(items) {
   });
   var accepted;
   try {
-    accepted = senkouAcceptedCounts_();
+    accepted = senkouAcceptedCounts_(excludeKeys);
   } catch (e) {
     log('senkou_limit_count_error', { error: e.message });
     /* 🔴 数えられないときは「売り越すより止める」側に倒す（先行品を含む注文だけ） */
@@ -4509,7 +4562,7 @@ function senkouLimitErrors_(items) {
     if (want[t] > left) {
       var label = t.slice(SENKOU_PREFIX_.length);
       errs.push(left > 0
-        ? ('・' + label + '：残り ' + left + ' 点（ご注文 ' + want[t] + ' 点）')
+        ? ('・' + label + '：ご注文いただいた数をご用意できませんでした')
         : ('・' + label + '：完売しました'));
     }
   });
@@ -4524,8 +4577,9 @@ function senkouSoldOutMessage_(errs) {
 
 /* 🔒 数える→予約を書く、を1つのロックの中で。
    戻り: { ok:true, held:bool } / { ok:false, errors:[...] }
-   先行品が入っていない注文は何もしない（ロックも取らない）。 */
-function senkouReserve_(items, orderNum) {
+   先行品が入っていない注文は何もしない（ロックも取らない）。
+   🔴 同じお客様の前の予約は、数える前に無効化する（押し直しで自分の枠を食わないため）。 */
+function senkouReserve_(items, orderNum, body) {
   if (!senkouHasItem_(items)) return { ok: true, held: false };
   var lock = LockService.getScriptLock();
   try {
@@ -4535,12 +4589,14 @@ function senkouReserve_(items, orderNum) {
     return { ok: false, errors: ['ただいま混み合っております。お手数ですが少し時間をおいてお試しください。'] };
   }
   try {
-    var errs = senkouLimitErrors_(items);
+    var keys = senkouBuyerKeys_(body);
+    senkouCancelHoldsByBuyer_(keys, orderNum);          /* 自分の前の予約を先に無効化 */
+    var errs = senkouLimitErrors_(items, keys);
     if (errs.length) return { ok: false, errors: errs };
     var rows = (items || []).filter(senkouIsItem_).map(function (it) {
       return { title: String(it.title).trim(), qty: Number(it.qty) || 1 };
     });
-    senkouHoldsSheet_().appendRow([new Date(), orderNum, JSON.stringify(rows)]);
+    senkouHoldsSheet_().appendRow([new Date(), orderNum, JSON.stringify(rows), keys.join(' ')]);
     SpreadsheetApp.flush();                 /* 次のロック取得者が必ず読めるようにしてから離す */
     log('senkou_reserved', { order: orderNum, items: JSON.stringify(rows) });
     return { ok: true, held: true };
@@ -4551,6 +4607,32 @@ function senkouReserve_(items, orderNum) {
   } finally {
     try { lock.releaseLock(); } catch (e) {}
   }
+}
+
+/* 同じお客様の、まだ生きている予約を無効化する（押し直し対策）。
+   行は消さず order_number を (取消) にする＝senkouReleaseHold_ と同じ方式。 */
+function senkouCancelHoldsByBuyer_(keys, exceptOrderNum) {
+  if (!keys || !keys.length) return;
+  try {
+    var sh = ss().getSheetByName('senkou_holds');
+    if (!sh) return;
+    var d = sh.getDataRange().getValues();
+    var H = d[0] || [];
+    var iNum = H.indexOf('order_number'), iKey = H.indexOf('buyer_key');
+    if (iNum === -1 || iKey === -1) return;
+    var ex = {};
+    keys.forEach(function (k) { if (k) ex[k] = true; });
+    for (var r = 1; r < d.length; r++) {
+      var num = String(d[r][iNum] || '').trim();
+      if (!num || num.indexOf('(取消)') === 0) continue;
+      if (num === String(exceptOrderNum || '').trim()) continue;
+      var rowKeys = String(d[r][iKey] || '').split(' ');
+      var hit = rowKeys.some(function (k) { return !!ex[k]; });
+      if (!hit) continue;
+      sh.getRange(r + 1, iNum + 1).setValue('(取消)' + num);
+      log('senkou_hold_superseded', { order: num });
+    }
+  } catch (e) { log('senkou_hold_supersede_error', { error: e.message }); }
 }
 
 /* 決済に進めなかったときに予約を戻す。行は消さず order_number を空にして無効化する
@@ -4571,6 +4653,34 @@ function senkouReleaseHold_(orderNum) {
       }
     }
   } catch (e) { log('senkou_hold_release_error', { order: orderNum, error: e.message }); }
+}
+
+/* 🚨 保険: 上限を超えた注文が確定してしまっていないか見て、超えていたら社内に知らせる。
+   finalizeOrder から呼ぶ。お客様の決済は止めない（もう払われている）。 */
+function senkouAlertIfOverLimit_(orderNum, itemsJson) {
+  try {
+    var arr = [];
+    try { arr = JSON.parse(itemsJson || '[]') || []; } catch (e) { arr = []; }
+    if (!senkouHasItem_(arr)) return;
+    var accepted = senkouAcceptedCounts_([]);
+    var over = [];
+    Object.keys(SENKOU_LIMIT_BY_TITLE_).forEach(function (t) {
+      var got = accepted[t] || 0;
+      if (got > SENKOU_LIMIT_BY_TITLE_[t]) {
+        over.push(t.slice(SENKOU_PREFIX_.length) + '：上限' + SENKOU_LIMIT_BY_TITLE_[t] + ' に対し 受注' + got);
+      }
+    });
+    if (!over.length) return;
+    log('senkou_over_limit', { order: orderNum, over: over.join(' / ') });
+    MailApp.sendEmail({
+      to: staffNotificationRecipients(),
+      subject: '【要確認】先行販売の受注が上限を超えました（' + orderNum + '）',
+      body: '先行販売（senkou.html）の受注が上限を超えています。\n\n'
+          + over.join('\n') + '\n\n注文番号: ' + orderNum + '\n\n'
+          + '決済枠の期限切れ・手動入力などで起きます。お客様にはもう課金されているので、\n'
+          + '数をご用意できるか、ご連絡して調整するかを判断してください。'
+    });
+  } catch (e) { log('senkou_over_limit_alert_error', { order: orderNum, error: e.message }); }
 }
 
 /* ページ側が「完売」を出すための残数。?action=senkou_remaining */

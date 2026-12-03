@@ -423,7 +423,7 @@ body.has-cart{padding-bottom:92px}
         <input type="radio" name="delivery" value="date">
         <span class="dopt-box">
           <span class="dopt-n">お届け日を指定する</span>
-          <span class="dopt-d">お届け日は12月21日（月）以降（地域により12月22日（火）以降）でお選びいただけます。</span>
+          <span class="dopt-d">お届け日は12月22日（火）以降でお選びいただけます。<br>西日本の一部は12月21日（月）からお選びいただけます。ご注文手続きでご住所をご入力いただくと確定します。</span>
           <span class="dopt-date">
             <input type="date" id="deliveryDate" min="2026-12-22" value="2026-12-22" disabled>
           </span>
@@ -667,17 +667,16 @@ body.has-cart{padding-bottom:92px}
     var el = document.getElementById('deliveryDate');
     return el ? el.value : '';
   }
-  function methodLabel(m, d) {
-    var base = DELIV_LABELS[m] || '';
-    if (m === 'date' && d) {
-      var p = d.split('-');
-      base += '（' + Number(p[1]) + '月' + Number(p[2]) + '日）';
-    }
-    return base;
+  /* 🔴 日付は入れない。明細の variant はご注文確認メールにそのまま出るので、
+     決済ページでお届け日を変えられたときに古い日付が残ってしまう。
+     日付は checkout.html の「お届け希望日」が正で、そちらが注文に入る。
+     ここで残すのは「お届け方法」だけ。 */
+  function methodLabel(m) {
+    return DELIV_LABELS[m] || '';
   }
 
   function stampCart(m, d) {
-    var suffix = '／お届け: ' + methodLabel(m, d);
+    var suffix = '／お届け: ' + methodLabel(m);
     var cart = readCart().map(function (c) {
       if (!c || !c.senkou) return c;
       var base = c.variantBase || c.variant || '';
@@ -687,8 +686,10 @@ body.has-cart{padding-bottom:92px}
     });
     writeCart(cart);
     try {
+      /* localStorage 側（決済ページのバナー表示用）には日付も持たせる。
+         こちらは画面に出すだけで、注文データの日付は checkout.html のお届け希望日が正。 */
       localStorage.setItem(DELIV_KEY, JSON.stringify({
-        method: m, label: methodLabel(m, d), date: (m === 'date' ? d : ''), minDate: DELIV_MIN
+        method: m, label: methodLabel(m), date: (m === 'date' ? d : ''), minDate: DELIV_MIN
       }));
       if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
       else localStorage.removeItem('eda-deliv-date');

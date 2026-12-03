@@ -3218,6 +3218,13 @@ function applyZipResult(r, dIdx) {
  const _ab = fieldBox(dIdx, 'address'); if (_ab && d.address) _ab.classList.remove('field-error');
 
  renderSummary();   // 北海道・沖縄で送料が変わるため
+ /* 🎍 先行販売は、お届け日の下限（西日本22県=12/21・それ以外=12/22）も県で変わる。
+    郵便番号から都道府県が入ったときも合わせないと、
+    ・西の方に 12/21 を選ばせてあげられない
+    ・東に打ち直した人の画面が 12/21 のままで、送る日付（_senkouFloor）だけ 12/22 になる
+    🔴 ここは入力中なので renderDestinations() は呼ばない（カーソルが飛ぶ）。
+       日付欄の min・hint・注意書きだけを書き換える。 */
+ if (senkouInCart()) refreshSenkouDeliveryUi(dIdx);
  saveCheckoutForm(); // 自動で入った住所も控えておく（updateDestField を通らないため）
 
  /* 続きの番地をそのまま打てるように、住所欄の末尾にカーソルを移す。
@@ -3675,6 +3682,36 @@ function _timeSelectHtml(dIdx, cur) {
   + `</select>`;
 }
 
+/* 🎍 お届け先カードを作り直さずに、先行販売の「お届け日の下限まわり」だけを合わせる。
+   郵便番号の自動入力（applyZipResult）から呼ぶ。入力中なので再描画はしない。
+   ・日付欄の min を宛先の県の最短お届け日にする
+   ・min より前の日付が入っていたら、その場で min まで上げる（画面と送る日付を一致させる）
+   ・hint「最短 ◯月◯日〜…」と、下の注意書きの日付も書き換える */
+function refreshSenkouDeliveryUi(dIdx) {
+ const d = destinations[dIdx];
+ if (!d || !destHasSenkou(d)) return;
+ const b = _deliveryBounds(d);
+ const dateEl = document.querySelector('.dest-field-date[data-dest="' + dIdx + '"]');
+ if (dateEl) {
+  dateEl.min = b.min;
+  if (dateEl.value && dateEl.value < b.min) {
+   dateEl.value = b.min;
+   if (!d.delivery) d.delivery = { mode: '', date: '', time: DELIV_DEFAULT_TIME };
+   d.delivery.date = b.min;        /* 画面に出ている日付と、送る日付を必ずそろえる */
+  }
+ }
+ const hint = document.querySelector('.dest-date-hint[data-dest="' + dIdx + '"]');
+ if (hint) hint.textContent = hint.textContent.replace(/最短 \d+月\d+日/, '最短 ' + b.minLabel);
+ /* 注意書き（senkouNote）の「このお届け先への最短のお届けは ◯月◯日（◯）」を差し替える */
+ const note = document.querySelector('.senkou-note[data-dest="' + dIdx + '"]');
+ if (note) {
+  note.innerHTML = note.innerHTML
+   .replace(/このお届け先への最短のお届けは <strong style="color:#4A360C">[^<]*<\/strong>/,
+            'このお届け先への最短のお届けは <strong style="color:#4A360C">' + senkouMinLabelFor(d.pref) + '</strong>')
+   .replace(/<br>都道府県をご入力いただくと確定します。/, '');
+ }
+}
+
 /* お届け先カード内に出す「お届け日時」ブロック（destination の種別で出し分け） */
 function deliveryFieldHtml(dest, dIdx) {
  const isGift = dest.type === 'gift';
@@ -3686,8 +3723,8 @@ function deliveryFieldHtml(dest, dIdx) {
  const pair = (label, hint) => `
   <div class="dest-form-row cols2">
    <div class="dest-field"><label>${label}</label>
-    <input type="date" class="dest-field-date" value="${dv.date || ''}" min="${b.min}" max="${b.max}" onchange="updateDestDelivery(${dIdx},'date',this.value)">
-    ${hint ? `<small style="display:block;margin-top:4px;font-size:11px;color:var(--color-ink-muted)">${hint}</small>` : ''}
+    <input type="date" class="dest-field-date" data-dest="${dIdx}" data-field="deliveryDate" value="${dv.date || ''}" min="${b.min}" max="${b.max}" onchange="updateDestDelivery(${dIdx},'date',this.value)">
+    ${hint ? `<small class="dest-date-hint" data-dest="${dIdx}" style="display:block;margin-top:4px;font-size:11px;color:var(--color-ink-muted)">${hint}</small>` : ''}
    </div>
    <div class="dest-field"><label>お届け時間帯</label>${timeSel}</div>
   </div>`;
@@ -3698,7 +3735,7 @@ function deliveryFieldHtml(dest, dIdx) {
  /* 🎍 最短のお届けは宛先の都道府県で変わる（西日本22県=12/21・それ以外=12/22）。
     都道府県が未入力のうちは、遅い方を出しておく。 */
  const senkouNote = destHasSenkou(dest)
-  ? `<div style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
+  ? `<div class="senkou-note" data-dest="${dIdx}" style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `先行販売の商品が含まれています。<br>`
     + `日付を指定されない場合でも、発送は <strong style="color:#4A360C">12月20日（日）以降</strong> ／`
     + `このお届け先への最短のお届けは <strong style="color:#4A360C">${senkouMinLabelFor(dest.pref)}</strong> となります。`
