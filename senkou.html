@@ -444,22 +444,21 @@ body{padding-bottom:0}
 body.has-cart{padding-bottom:92px}
 .cartbar{
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
-  /* 🟢 このページの地色と同じ緑（--page-green #10261C）。
-     🔴 ブランド色 --forest ではなく --page-green を見る。地と同じ色にそろえる。
-     🔴 透過させない＝下のカードの黒が透けて色が濁り、金の文字との
-        コントラストが場所によって変わってしまうため。 */
-  background:var(--page-green);border-top:1px solid var(--gold);
-  /* ページの地も同じ緑になったので、帯が浮いて見えるよう影だけ足す */
-  box-shadow:0 -10px 26px rgba(0,0,0,.5);
-  padding:12px 18px;
+  /* 🔴 ここは本番(main)のまま。2026-12-05 田崎さん確定で、いったん緑にしたものを
+     元の黒に戻してある。ページの地だけが緑（--page-green #10261C）で、
+     帯は黒のまま＝地の上に黒い帯が乗る形。
+     境目は上端の金の罫が受け持つ（地の緑との明るさの差は L*13.1 vs L*3.0）。
+     🔴 緑にしないので --page-green は見ない。 */
+  background:rgba(10,10,10,.96);border-top:1px solid var(--gold);
+  padding:12px 18px;backdrop-filter:blur(8px);
 }
 .cartbar.on{display:block}
 .cartbar-inner{
   max-width:680px;margin:0 auto;display:flex;align-items:center;gap:14px;
 }
-/* 帯の中は --cream / --gold-light まで上げてある。
-   地色 #10261C での実測は 14.9:1 / 12.8:1。 */
-.cartbar-sum{flex:1;font-size:12px;color:var(--cream);letter-spacing:.08em}
+/* 帯が黒に戻ったので、文字も本番(main)のまま。黒帯の上での実測は
+   点数 8.0:1（--muted #a8a59d）／合計 15.9:1（--gold-light）。 */
+.cartbar-sum{flex:1;font-size:12px;color:var(--muted);letter-spacing:.08em}
 .cartbar-sum b{display:block;font-size:18px;color:var(--gold-light);font-family:'Cormorant Garamond',serif}
 .cartbar a{
   background:linear-gradient(180deg,#d9b24a,#bb8f22);color:#140f00;
@@ -467,9 +466,8 @@ body.has-cart{padding-bottom:92px}
   padding:13px 22px;white-space:nowrap;
 }
 .cartbar-note{
-  /* 緑地での 11px。--cream を薄く敷く（地色 #10261C での実測 10.4:1）。 */
-  max-width:680px;margin:8px auto 0;font-size:11px;
-  color:rgba(250,247,240,.82);letter-spacing:.04em;
+  /* 本番(main)のまま。黒帯の上での実測 5.7:1。 */
+  max-width:680px;margin:8px auto 0;font-size:11px;color:#8d8a83;letter-spacing:.04em;
 }
 @media(max-width:620px){
   .cartbar a{padding:12px 14px;font-size:12px;letter-spacing:.06em}
