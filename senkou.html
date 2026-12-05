@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="public/images/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --black:#0b0b0b;
@@ -191,11 +191,6 @@ body{
   background:var(--gold);color:#140f00;
   font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:3px 9px;
 }
-.badge-off{
-  position:absolute;top:10px;left:10px;
-  background:var(--gold);color:#1a1a1a;font-size:11px;font-weight:700;
-  letter-spacing:.06em;padding:4px 10px;
-}
 .badge-weight{
   position:absolute;right:12px;bottom:8px;
   font-family:'Cormorant Garamond',serif;font-size:30px;color:#fff;
@@ -212,11 +207,26 @@ body{
   margin-top:13px;font-size:12.5px;line-height:1.95;color:#a8a59d;flex:1;
 }
 .card-price{margin-top:auto;padding-top:18px;border-top:1px solid rgba(212,169,59,.18)}
-.was{font-size:12px;color:#6f6c66;text-decoration:line-through;letter-spacing:.05em}
+/* 「通常 ¥3,600」と「◯% OFF」を1行に並べる。
+   🔴 OFF を写真の上のバッジから price-was 行へ移した（2026-12-05 田崎さん指示）。
+      大きい方（.now）の横ではなく通常価格の横に置く理由は、390px だと
+      .now が31px＋「税込」で既に横幅いっぱいで、足すと折り返してカードの
+      高さが1枚だけ伸びるため。この行に置けば行数が増えず14枚の高さが揃う。 */
+.price-was{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:22px}
+.was{
+  font-size:12px;color:var(--muted);letter-spacing:.05em;
+  text-decoration:line-through;text-decoration-thickness:1.5px;
+}
+/* 旧 .badge-off と同じ見た目（金ベタ＋濃い文字）のまま位置だけ移したもの */
+.off-tag{
+  background:var(--gold);color:#1a1a1a;font-size:11px;font-weight:700;
+  letter-spacing:.06em;padding:3px 9px;white-space:nowrap;
+  font-family:'Noto Sans JP',sans-serif;line-height:1.45;
+}
 .now{
-  display:block;margin-top:4px;
-  font-family:'Cormorant Garamond',serif;font-size:36px;line-height:1;
-  color:var(--gold-light);letter-spacing:.01em;
+  display:block;margin-top:6px;
+  font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:600;
+  line-height:1;color:var(--gold-light);letter-spacing:.02em;
 }
 .now .yen{font-family:'Shippori Mincho',serif;font-size:.42em;margin-right:.2em}
 .tax{display:inline-block;margin-left:8px;font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:var(--muted);letter-spacing:.1em}
@@ -351,7 +361,11 @@ body{
   .card-body{padding:14px 13px 16px}
   .card h3{font-size:14.5px}
   .card-desc{font-size:11.5px;line-height:1.85}
-  .now{font-size:28px}
+  .now{font-size:31px}
+  /* 390pxは2列なのでカード内容幅が約140px。既定サイズの OFF タグだと
+     「通常 ¥3,600」と並ばず2行に折り返すので、スマホだけ詰める。 */
+  .price-was{gap:6px}
+  .off-tag{font-size:10px;padding:2px 6px;letter-spacing:0}
   .badge-weight{font-size:22px}
   .limited{
   display:block;margin-top:10px;font-size:11.5px;letter-spacing:.14em;
@@ -861,7 +875,6 @@ body.has-cart{padding-bottom:92px}
     var out = (it.stock <= 0) || closed();
     return '<article class="card' + (out ? ' is-out' : '') + '" data-cat="' + it.cat + '" data-vid="' + it.vid + '">'
       + '<div class="card-media">'
-      +   (off > 0 ? '<span class="badge-off">' + off + '% OFF</span>' : '')
       +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
       /* 🧊 温度帯のバッジ。既定は冷凍。it.temp に '' を入れた品は出さない
          （刃ソースは常温保存で、冷凍便は同梱のための便であって保存方法ではない）。 */
@@ -875,9 +888,12 @@ body.has-cart{padding-bottom:92px}
       +   '<h3>' + it.label + '</h3>'
       +   '<p class="card-spec">' + it.spec.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</p>'
       +   '<div class="card-price">'
-      +     (it.was
-            ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
-            : '<span class="was" style="text-decoration:none;color:#6f6c66">' + (it.flat ? '定価' : '特別価格') + '</span>')
+      +     '<span class="price-was">'
+      +       (it.was
+              ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
+                + (off > 0 ? '<span class="off-tag">' + off + '% OFF</span>' : '')
+              : '<span class="was" style="text-decoration:none">' + (it.flat ? '定価' : '特別価格') + '</span>')
+      +     '</span>'
       +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
       +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
       +   '</div>'
