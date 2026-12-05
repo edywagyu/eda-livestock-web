@@ -22,20 +22,22 @@
   --gold-light:#FFE594;
   --gold-dim:#8c7128;
   --cream:#FAF7F0;
-  /* 🔴 緑地(#0F3D2E)に直接のる小さい文字（.sec-lead など）は
-     旧 #9d9a93 だと 4.31:1 で足りない。#a8a59d に上げて 4.93:1。
+  /* 🔴 緑地に直接のる小さい文字（.sec-lead など）のため、旧 #9d9a93 から
+     #a8a59d に上げてある。地色 #10261C での実測は 6.48:1（#9d9a93 なら 5.68:1）。
      カードの中（#141414）に使われている分はもともと読めているので影響なし。 */
   --muted:#a8a59d;
   --rule:rgba(212,169,59,.28);
-  /* 🟢 ページの地の色＝江田畜産の深緑そのもの（2026-12-05 田崎さん確定。
-     「背景全体的に、黒じゃなくて、同じく江田畜産の緑の色にしてほしい」）。
-     🔴 新しい緑は作らない＝--forest をそのまま使う。
-     🔴 これでカード(--panel #141414)のほうが地より暗くなる。明るさ(L*)で測ると
-        地 L*22.6 ／ カード L*6.3 ＝ 差 16.3。黒地のとき(差3.3)とは別物で、
-        境目ははっきり見える。
+  /* 🟢 このページの地色。2026-12-05 田崎さんがB案 #10261C で確定。
+     🔴 ブランド色の --forest(#0F3D2E) とは**別に持つ**。--forest は他ページでも
+        使っている名前なので、定義そのものは書き換えない（上の20行目はそのまま）。
+        このページで地色として使うところは必ず --page-green を見ること。
+     🔴 カード(--panel #141414)のほうが地より暗くなる。明るさ(L*)で測ると
+        地 L*13.1 ／ カード L*6.3 ＝ 差 6.8。黒地(#0b0b0b)のときは差3.3しか
+        なくて境目が見えなかったので、その倍の開きがある。
      🔴 カードの中と商品写真の黒背景(#000)は触っていない。写真は必ずカードの
         内側にあり、カードのほうが地より暗いので黒い写真が浮かない。 */
-  --page-bg:var(--forest);
+  --page-green:#10261C;
+  --page-bg:var(--page-green);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
@@ -296,7 +298,8 @@ body{
 /* ───────── FOOTER ───────── */
 .foot{
   margin-top:76px;padding:52px 20px 56px;text-align:center;
-  background:linear-gradient(180deg,var(--forest),#061410);
+  /* 地色と地続きにして、下へ向かって暗くなる。起点は --page-green（ページの地）。 */
+  background:linear-gradient(180deg,var(--page-green),#061410);
   border-top:1px solid var(--rule);
 }
 .foot-mark{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:.44em;color:var(--gold);text-transform:uppercase}
@@ -441,10 +444,11 @@ body{padding-bottom:0}
 body.has-cart{padding-bottom:92px}
 .cartbar{
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
-  /* 🟢 江田畜産の緑。必ず --forest を使う（新しい緑は作らない）。
+  /* 🟢 このページの地色と同じ緑（--page-green #10261C）。
+     🔴 ブランド色 --forest ではなく --page-green を見る。地と同じ色にそろえる。
      🔴 透過させない＝下のカードの黒が透けて色が濁り、金の文字との
         コントラストが場所によって変わってしまうため。 */
-  background:var(--forest);border-top:1px solid var(--gold);
+  background:var(--page-green);border-top:1px solid var(--gold);
   /* ページの地も同じ緑になったので、帯が浮いて見えるよう影だけ足す */
   box-shadow:0 -10px 26px rgba(0,0,0,.5);
   padding:12px 18px;
@@ -453,8 +457,8 @@ body.has-cart{padding-bottom:92px}
 .cartbar-inner{
   max-width:680px;margin:0 auto;display:flex;align-items:center;gap:14px;
 }
-/* 🔴 緑地に --muted(#9d9a93) は 4.3:1 で 12px には足りない。
-   帯の中だけ --cream / --gold-light に上げる（実測 11.3:1 / 9.8:1）。 */
+/* 帯の中は --cream / --gold-light まで上げてある。
+   地色 #10261C での実測は 14.9:1 / 12.8:1。 */
 .cartbar-sum{flex:1;font-size:12px;color:var(--cream);letter-spacing:.08em}
 .cartbar-sum b{display:block;font-size:18px;color:var(--gold-light);font-family:'Cormorant Garamond',serif}
 .cartbar a{
@@ -463,7 +467,7 @@ body.has-cart{padding-bottom:92px}
   padding:13px 22px;white-space:nowrap;
 }
 .cartbar-note{
-  /* 緑地での 11px。#8d8a83 は 3.5:1 しかないので --cream を薄く敷く（実測 8.2:1）。 */
+  /* 緑地での 11px。--cream を薄く敷く（地色 #10261C での実測 10.4:1）。 */
   max-width:680px;margin:8px auto 0;font-size:11px;
   color:rgba(250,247,240,.82);letter-spacing:.04em;
 }
