@@ -480,7 +480,10 @@ body.has-cart{padding-bottom:92px}
 /* 帯が黒に戻ったので、文字も本番(main)のまま。黒帯の上での実測は
    点数 8.0:1（--muted #a8a59d）／合計 15.9:1（--gold-light）。 */
 .cartbar-sum{flex:1;font-size:12px;color:var(--muted);letter-spacing:.08em}
-.cartbar-sum b{display:block;font-size:18px;color:var(--gold-light);font-family:'Cormorant Garamond',serif}
+/* 🔴 font-weight は必ず明示する。<b> の既定700に対して Cormorant の読み込みは
+   300/400/500/600 しか無く、読み込む太さを足し引きすると実体が入れ替わって
+   この数字の太さが勝手に変わる（.now用に600を足したときに実際に動いた）。 */
+.cartbar-sum b{display:block;font-size:18px;font-weight:600;color:var(--gold-light);font-family:'Cormorant Garamond',serif}
 /* 「カートを見る」＝押せば中身が出る、と分かる手がかり */
 .cartbar-see{
   display:inline-flex;align-items:center;gap:.6em;white-space:nowrap;
@@ -545,7 +548,8 @@ body.has-cart{padding-bottom:92px}
 }
 .cartpanel-sum span{font-size:12px;color:var(--cream);letter-spacing:.14em}
 .cartpanel-sum b{
-  font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--gold-light);letter-spacing:.01em;
+  font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;
+  color:var(--gold-light);letter-spacing:.01em;   /* 太さ明示の理由は .cartbar-sum b のコメント */
 }
 .cartpanel-ship{
   margin-top:6px;font-size:11px;color:var(--muted);letter-spacing:.04em;text-align:right;
