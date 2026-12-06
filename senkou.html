@@ -646,7 +646,7 @@ body.has-cart{padding-bottom:92px}
   <section class="deadline">
     <div class="deadline-in">
       <span class="deadline-k">ご注文期限</span>
-      <strong class="deadline-d">12<span class="u">月</span>10<span class="u">日</span><span class="dow">（木）</span></strong>
+      <strong class="deadline-d">12<span class="u">月</span>13<span class="u">日</span><span class="dow">（日）</span></strong>
       <span class="deadline-k">発送</span>
       <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
     </div>
@@ -658,7 +658,7 @@ body.has-cart{padding-bottom:92px}
       <li>気に入った商品を<em>「カートに入れる」</em>。数量は <em>＋ −</em> で調整していただけます。</li>
       <li>ページ下の<em>「お届け方法」</em>をお選びください（ギフトとして送る／年末の定期便に同梱／お届け日を指定する）。</li>
       <li>カートから<em>ご注文手続き</em>へ。<em>ご住所をご入力いただくと送料が確定</em>いたします。</li>
-      <li><em>12月10日（木）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
+      <li><em>12月13日（日）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
     </ol>
   </section>
 
@@ -712,7 +712,7 @@ body.has-cart{padding-bottom:92px}
       <li>価格はすべて税込です。送料は、お届け先の都道府県によって異なります。</li>
       <li>冷凍便でお届けいたします。</li>
       <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
-      <li>12月10日（木）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
+      <li>12月13日（日）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
       <li>年末の定期便への同梱をご希望の場合は、ご注文時にお選びください。12月30日（水）お届けの定期便と同じお箱でお届けいたします。</li>
     </ul>
   </section>
@@ -754,7 +754,7 @@ body.has-cart{padding-bottom:92px}
 </div>
 
 <script src="public/js/analytics.js?v=006" defer></script>
-<script src="public/js/sale-close.js?v=003"></script>
+<script src="public/js/sale-close.js?v=004"></script>
 <!-- 🧮 受注上限表（正本）。下のインライン script より先に読む -->
 <script src="public/js/senkou-limits.js?v=001"></script>
 <script src="public/js/senkou-delivery.js?v=002"></script>
@@ -788,8 +788,8 @@ body.has-cart{padding-bottom:92px}
   var PREFIX = '先行｜';
 
   /* ご注文期限。sale-close.js の CLOSE_AT と同じ時刻にそろえてある
-     （あちらは秒を補わないので「12/11 00:00」と書いて 12/10 いっぱいで閉じる）。 */
-  var ORDER_CLOSE_AT = new Date('2026-12-11T00:00:00+09:00');
+     （あちらは秒を補わないので「12/14 00:00」と書いて 12/13 いっぱいで閉じる）。 */
+  var ORDER_CLOSE_AT = new Date('2026-12-14T00:00:00+09:00');
   /* お届け日の下限。12/20 発送なので着は 12/21（月）以降。
      checkout.html は宛先の都道府県ごとに床を上げる（西日本22県=12/21・それ以外=12/22）。
      このページには住所の入力が無いので、遅い方（12/22）を既定にしておく。 */
@@ -1337,7 +1337,7 @@ body.has-cart{padding-bottom:92px}
 
     document.getElementById('toCheckout').addEventListener('click', function (e) {
       e.preventDefault();
-      if (closed()) { alert('ご注文の受付は12月10日（木）で終了いたしました。'); return; }
+      if (closed()) { alert('ご注文の受付は12月13日（日）で終了いたしました。'); return; }
       var m = pickedMethod();
       if (!m) {
         document.getElementById('delivWarn').textContent = 'お届け方法をお選びください。';
