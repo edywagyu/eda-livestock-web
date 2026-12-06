@@ -47,6 +47,27 @@ body{
   line-height:1.8;-webkit-font-smoothing:antialiased;
 }
 .mincho{font-family:'Shippori Mincho','Hiragino Mincho ProN',serif}
+/* ───────── 数字の字形（2026-12-06） ─────────
+   🔴 Cormorant Garamond は既定でオールドスタイル数字（3・4・7などがベースラインより
+      下に落ち、0と高さが揃わない／1が小文字のiのように見える）を出す。そのため
+      ¥3,000 の桁が上下にばらつき、カードを並べたとき価格の位置が揃わなかった。
+   → 数字が出る要素に ライニング数字(lnum)＋等幅数字(tnum) を当てて字形だけ直す。
+      tnum は全桁が同じ幅になるので、カードを横に並べたとき価格の桁位置がそろう。
+   🔴 色・大きさ・太さは一切変えていない（字形のみ）。
+   🔴 英字の見出し（.sec-label / .foot-mark の FOR SUBSCRIBERS 等）には当てない。 */
+.deadline-d,
+.badge-weight,
+.card h3, .card-spec,
+.was, .off-tag, .now, .tax,
+.qty-num, .qty-max,
+.btn-add, .in-cart,
+.cartbar-sum, .cartbar-sum b,
+.cartrow-n, .cartrow-q, .cartrow-p,
+.cartpanel-sum, .cartpanel-sum b,
+.howto li, .howto li::before{
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"lnum" 1, "tnum" 1;   /* 古いブラウザ向けの保険 */
+}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 
 /* ───────── HERO ───────── */
