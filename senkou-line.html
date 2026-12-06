@@ -689,9 +689,9 @@ body.has-cart{padding-bottom:92px}
         <input type="radio" name="delivery" value="date">
         <span class="dopt-box">
           <span class="dopt-n">お届け日を指定する</span>
-          <span class="dopt-d">お届け日は12月22日（火）以降でお選びいただけます。<br>西日本の一部は12月21日（月）からお選びいただけます。ご注文手続きでご住所をご入力いただくと確定します。</span>
+          <span class="dopt-d">お届け日は12月21日（月）以降でお選びいただけます。<br>お届け先のご住所によっては12月22日（火）以降となります。ご注文手続きでご住所をご入力いただくと確定します。</span>
           <span class="dopt-date">
-            <input type="date" id="deliveryDate" min="2026-12-22" value="2026-12-22" disabled>
+            <input type="date" id="deliveryDate" min="2026-12-21" value="2026-12-21" disabled>
           </span>
         </span>
       </label>
@@ -802,11 +802,13 @@ body.has-cart{padding-bottom:92px}
         別々に止める。 */
   var ORDER_CLOSE_AT = new Date('2026-12-16T00:00:00+09:00');
   /* お届け日の下限。12/20 発送なので着は 12/21（月）以降。
-     checkout.html は宛先の都道府県ごとに床を上げる（西日本22県=12/21・それ以外=12/22）。
-     このページには住所の入力が無いので、遅い方（12/22）を既定にしておく。 */
-  /* このページには住所の入力が無いので、全国で守れる遅い方（12/22）を下限にしておく。
-     西日本22県の 12/21 は、ご住所を入れていただく決済ページ側で選べるようにしてある。 */
-  var DELIV_MIN = '2026-12-22';
+     このページには住所の入力が無いので、いちばん早い 12/21（西日本22県）を下限にする
+     （2026-12-06 田崎さん承認。西日本のお客様が 12/21 を入れられなかったため）。
+     🔴 東日本の床（12/22）は checkout.html が宛先の都道府県で上げる。正本は
+        gas/Code.gs の WEST_NEXTDAY_PREFS、写しが public/js/senkou-delivery.js。
+        ここに県別の表を持たせないこと。 */
+  var DELIV_MIN = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
+    ? window.EDA_SENKOU_DELIVERY.MIN_WEST : '2026-12-21';
   /* 🎁「年末の定期便に同梱」のお届け日（固定）。正本は public/js/senkou-delivery.js。 */
   var TEIKIBIN_DATE = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
     ? window.EDA_SENKOU_DELIVERY.TEIKIBIN_DATE : '2026-12-30';
@@ -1168,6 +1170,14 @@ body.has-cart{padding-bottom:92px}
     var el = document.getElementById('deliveryDate');
     return el ? el.value : '';
   }
+  /* 日付欄の下限は DELIV_MIN（＝senkou-delivery.js の MIN_WEST）から入れる。
+     HTML 側の min/value 直書きは JS が読めなかったときのフォールバック。 */
+  (function () {
+    var el = document.getElementById('deliveryDate');
+    if (!el) return;
+    el.min = DELIV_MIN;
+    if (!el.value || el.value < DELIV_MIN) el.value = DELIV_MIN;
+  })();
   /* 🔴 日付は入れない。明細の variant はご注文確認メールにそのまま出るので、
      決済ページでお届け日を変えられたときに古い日付が残ってしまう。
      日付は checkout.html の「お届け希望日」が正で、そちらが注文に入る。
@@ -1359,7 +1369,7 @@ body.has-cart{padding-bottom:92px}
       var d = pickedDate();
       if (m === 'date' && (!d || d < DELIV_MIN)) {
         warn(true);
-        document.getElementById('delivWarn').textContent = 'お届け日は12月22日（火）以降をお選びください。';
+        document.getElementById('delivWarn').textContent = 'お届け日は12月21日（月）以降をお選びください。';
         return;
       }
       stampCart(m, d);
