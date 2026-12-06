@@ -646,7 +646,7 @@ body.has-cart{padding-bottom:92px}
   <section class="deadline">
     <div class="deadline-in">
       <span class="deadline-k">ご注文期限</span>
-      <strong class="deadline-d">12<span class="u">月</span>13<span class="u">日</span><span class="dow">（日）</span></strong>
+      <strong class="deadline-d">12<span class="u">月</span>15<span class="u">日</span><span class="dow">（火）</span></strong>
       <span class="deadline-k">発送</span>
       <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
     </div>
@@ -658,7 +658,7 @@ body.has-cart{padding-bottom:92px}
       <li>気に入った商品を<em>「カートに入れる」</em>。数量は <em>＋ −</em> で調整していただけます。</li>
       <li>ページ下の<em>「お届け方法」</em>をお選びください（ギフトとして送る／お届け日を指定する）。</li>
       <li>カートから<em>ご注文手続き</em>へ。<em>ご住所をご入力いただくと送料が確定</em>いたします。</li>
-      <li><em>12月13日（日）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
+      <li><em>12月15日（火）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
     </ol>
   </section>
 
@@ -705,7 +705,7 @@ body.has-cart{padding-bottom:92px}
       <li>価格はすべて税込です。送料は、お届け先の都道府県によって異なります。</li>
       <li>冷凍便でお届けいたします。</li>
       <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
-      <li>12月13日（日）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
+      <li>12月15日（火）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
     </ul>
   </section>
 </main>
@@ -746,7 +746,7 @@ body.has-cart{padding-bottom:92px}
 </div>
 
 <script src="public/js/analytics.js?v=006" defer></script>
-<script src="public/js/sale-close.js?v=004"></script>
+<script src="public/js/sale-close.js?v=005"></script>
 <!-- 🧮 受注上限表（正本）。下のインライン script より先に読む -->
 <script src="public/js/senkou-limits.js?v=001"></script>
 <script src="public/js/senkou-delivery.js?v=002"></script>
@@ -792,14 +792,15 @@ body.has-cart{padding-bottom:92px}
   var IMG = 'public/images/products/drive/';
   var PREFIX = '先行｜';
 
-  /* ご注文期限 12/13（日）いっぱい。sale-close.js の CLOSE_AT と同じ時刻に
-     そろえてある（あちらは秒を補わないので「12/14 00:00」と書いて 12/13
+  /* ご注文期限 12/15（火）いっぱい。sale-close.js の CLOSE_AT と同じ時刻に
+     そろえてある（あちらは秒を補わないので「12/16 00:00」と書いて 12/15
      いっぱいで閉じる）。
      🔴 sale-close.js は商品名で引くので senkou.html と同じ行を見る＝締切は
-        2枚で共有。senkou.html も #480 でご注文期限が 12/13 になり、2枚とも
-        同じ締切にそろっている。店頭の表示と新規のカート追加は、各ページの
-        ORDER_CLOSE_AT が別々に止める。 */
-  var ORDER_CLOSE_AT = new Date('2026-12-14T00:00:00+09:00');
+        2枚で共有。遅い方（LINE版の12/15）にそろえてあるので、定期便先行
+        （senkou.html・期限12/13）のカートに入れたままの分も 12/15 まで決済
+        できる。店頭の表示と新規のカート追加は、各ページの ORDER_CLOSE_AT が
+        別々に止める。 */
+  var ORDER_CLOSE_AT = new Date('2026-12-16T00:00:00+09:00');
   /* お届け日の下限。12/20 発送なので着は 12/21（月）以降。
      checkout.html は宛先の都道府県ごとに床を上げる（西日本22県=12/21・それ以外=12/22）。
      このページには住所の入力が無いので、遅い方（12/22）を既定にしておく。 */
@@ -1349,7 +1350,7 @@ body.has-cart{padding-bottom:92px}
 
     document.getElementById('toCheckout').addEventListener('click', function (e) {
       e.preventDefault();
-      if (closed()) { alert('ご注文の受付は12月13日（日）で終了いたしました。'); return; }
+      if (closed()) { alert('ご注文の受付は12月15日（火）で終了いたしました。'); return; }
       var m = pickedMethod();
       if (!m) {
         document.getElementById('delivWarn').textContent = 'お届け方法をお選びください。';
