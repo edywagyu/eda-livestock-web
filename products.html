@@ -9985,6 +9985,39 @@ body.is-member .product-card--organic .org-chk-lock {
  <button class="tab" data-filter="rice">米</button>
  </div>
 
+ <!-- 2026-12-07 田崎さん指示。どのカテゴリを見ていても、ここから
+      和牛・平飼い鶏・コラボ商品・お米の全部を一度に出せるようにする。 -->
+ <div class="viewall-row reveal">
+  <button type="button" class="btn-viewall-everything" id="viewAllEverything">
+   <span>すべての商品を見る</span>
+   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+ </div>
+ <style>
+ .viewall-row { margin: 0 0 18px; }
+ .btn-viewall-everything {
+   display: inline-flex; align-items: center; gap: 8px;
+   padding: 11px 22px; min-height: 44px; cursor: pointer;
+   border: 1px solid var(--color-forest, #0F3D2E); border-radius: 32px;
+   background: #fff; color: var(--color-forest, #0F3D2E);
+   font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+   transition: background .2s, color .2s;
+ }
+ .btn-viewall-everything:hover { background: var(--color-forest, #0F3D2E); color: #fff; }
+ </style>
+ <script>
+ (function(){
+   var btn = document.getElementById('viewAllEverything');
+   if (!btn) return;
+   btn.addEventListener('click', function(){
+     /* カテゴリを「すべて」に戻し、各カテゴリの部位タブも「すべて」に戻す */
+     var all = document.querySelector('.tab[data-filter="all"]');
+     if (all) all.click();
+     document.querySelectorAll('.sub-tab-row .sub-tab[data-sub="all"]').forEach(function(t){ t.click(); });
+   });
+ })();
+ </script>
+
 
  <!-- ===== 牛肉（ステーキ・スライス・加工品すべて統合） ===== -->
  <div class="shop-cat-head reveal" data-cat="beef">
@@ -9998,11 +10031,14 @@ body.is-member .product-card--organic .org-chk-lock {
       よく買われる部位から並べ、セット商品を独立させた。
       このページは全商品の一覧なので「すべて」は先頭に残す。
       オーガニックはこのページ固有なので最後。 -->
- <button class="sub-tab active" data-sub="all">すべて</button>
- <button class="sub-tab" data-sub="slice">スライス・切り落とし</button>
- <button class="sub-tab" data-sub="yakiniku">焼肉</button>
+ <button class="sub-tab active" data-sub="all">すべての商品</button>
+ <button class="sub-tab" data-sub="slice">スライス</button>
  <button class="sub-tab" data-sub="steak">ステーキ</button>
+ <button class="sub-tab" data-sub="yakiniku">焼肉カット</button>
  <button class="sub-tab" data-sub="processed">加工品</button>
+ <!-- 2026-12-07 田崎さん指示。刃とのコラボ商品だけを出すタブ。
+      対象カードには data-sub-extra="collab" を付けている（data-sub は元のまま）。 -->
+ <button class="sub-tab" data-sub="collab">コラボ商品</button>
  <!-- 2026-11-21 田崎さん指示で「はじめての方」タブを削除（中の商品が0点で、押すと空の棚になっていた）。 -->
  <button class="sub-tab" data-sub="set">セット商品</button>
  <!-- 2026-11-21 田崎さん指示で有機JAS 和牛3点を非表示にしたため、牛肉の「オーガニック」タブを外した（押すと空の棚になる）。 -->
@@ -10220,7 +10256,7 @@ body.is-member .product-card--organic .org-chk-lock {
       🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
       🔴 このカードに reveal を付けない（付けると表示されない）。
       data-sub="set" なので部位サブタブ（ステーキ／スライス等）には出ず、「すべて」にだけ並ぶ。 -->
- <div class="product-card" data-sub="set" data-variants='[{"id":50925010800011,"t":"1セット","p":10800}]'>
+ <div class="product-card" data-sub-extra="collab" data-sub="set" data-variants='[{"id":50925010800011,"t":"1セット","p":10800}]'>
  <div class="product-card-img" data-label="YAIBA SET"></div>
  <div class="product-tag-row"><span class="product-tag">Set &middot; YAIBA</span><span class="product-price">&yen;10,800</span></div>
  <p class="product-name"><a href="product.html?id=P049" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">YAIBA × 江田和牛 焼肉200g / ステーキ200g</a></p>
@@ -10232,7 +10268,7 @@ body.is-member .product-card--organic .org-chk-lock {
       ラベル「2つセット（ソース1本）」そのものが在庫減算の入力
       （gas/Code.gs variantUnits_ が「2つセット」を2口と読む）。文字列を崩さない。
       products-master.js の variants と id・t・p を完全に一致させること。 -->
- <div class="product-card" data-sub="set" data-variant-select data-variants='[{"id":50925010800021,"t":"1つ（ソース1本）","p":7400},{"id":50925010800022,"t":"2つセット（ソース1本）","p":11000}]'>
+ <div class="product-card" data-sub-extra="collab" data-sub="set" data-variant-select data-variants='[{"id":50925010800021,"t":"1つ（ソース1本）","p":7400},{"id":50925010800022,"t":"2つセット（ソース1本）","p":11000}]'>
  <div class="product-card-img" data-label="YAIBA ROAST"></div>
  <div class="product-tag-row"><span class="product-tag">Set &middot; YAIBA</span><span class="product-price">&yen;7,400</span></div>
  <p class="product-name"><a href="product.html?id=P050" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">YAIBA × 江田和牛 プレミアム生ロースト200g</a></p>
@@ -11834,8 +11870,10 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  btn.classList.add('active');
  // 親カテゴリの product-card のみ data-sub で絞り込み
  document.querySelectorAll(`[data-cat="${parentCat}"] .product-card[data-sub]`).forEach(card => {
- if (sub === 'all') card.style.display = '';
- else card.style.display = card.dataset.sub === sub ? '' : 'none';
+ if (sub === 'all') { card.style.display = ''; return; }
+ /* data-sub（部位）か、data-sub-extra（コラボ等の横断タグ）のどちらかが一致すれば出す */
+ var extra = (card.dataset.subExtra || '').split(/\s+/);
+ card.style.display = (card.dataset.sub === sub || extra.indexOf(sub) !== -1) ? '' : 'none';
  });
  });
  });
@@ -13840,10 +13878,18 @@ function copyPopCoupon() {
    }
  }
 
- if (document.readyState === 'loading') {
-   document.addEventListener('DOMContentLoaded', run);
- } else {
+ /* 商品カードは products-loader.js が後からシートで作り直す。その時に
+    display が戻ってしまい絞り込みが外れるため、読み込みが落ち着くまで
+    何度か掛け直す（同じタブを押し直すだけなので副作用はない）。 */
+ function runRepeatedly() {
    run();
+   [400, 1000, 2000, 3500].forEach(function (ms) { setTimeout(run, ms); });
+ }
+
+ if (document.readyState === 'loading') {
+   document.addEventListener('DOMContentLoaded', runRepeatedly);
+ } else {
+   runRepeatedly();
  }
 })();
 </script>
