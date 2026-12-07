@@ -9910,23 +9910,17 @@ body.is-member .product-card--organic .org-chk-lock {
 .gate-card--plain .gate-card-body { align-items: center; text-align: center; }
 .gate-card--plain .gate-arrow { justify-content: center; }
 
-/* 刃コラボ: 刃 × 江田畜産 のロゴを上に出し、文字はその下に置く。
-   ロゴに文字を重ねると読めなくなるため、このカードだけ上下に分けている。 */
-.gate-card--emblem { background: #042109; display: flex; flex-direction: column; }
-.gate-emblem-img { display: block; width: 100%; height: clamp(104px, 12vw, 136px);
-  object-fit: contain; object-position: center; background: #042109; }
-.gate-card--emblem .gate-card-body { position: relative; min-height: 0; flex: 1;
-  justify-content: center; gap: 5px; padding-top: clamp(12px, 1.6vw, 16px); background: none; }
-.gate-card--emblem .gate-name { white-space: nowrap; }
+/* 上段4枚（和牛・平飼い鶏・刃コラボ・お米）は同じ寸法にそろえる。
+   差し替える画像もこの比率（8:3）で作る。 */
+.shop-gate-grid .gate-card { aspect-ratio: 8 / 3; min-height: 0; }
 
-/* 背景写真を置かないボタン（商品一覧）。文字は中央に。 */
 .gate-card--plain { background: #11180F; min-height: 132px; }
 .gate-card--plain .gate-card-body { align-items: center; text-align: center; }
 .gate-card--plain .gate-arrow { justify-content: center; }
 
 @media (max-width: 640px) {
   .shop-gate-grid { grid-template-columns: 1fr; }
-  .gate-card--emblem .gate-name { white-space: normal; }
+  .shop-gate-grid .gate-card { aspect-ratio: 2 / 1; }
   .gate-card { min-height: 164px; }
   .gate-card--wide { min-height: 128px; }
 }
@@ -9972,7 +9966,7 @@ body.is-member .product-card--organic .org-chk-lock {
     <span class="gate-card-body">
      <span class="gate-tag">CHICKEN</span>
      <span class="gate-name">無投薬　平飼い鶏</span>
-     <span class="gate-note">大分県産・無投薬／平飼い</span>
+     <span class="gate-note">豊後鶏・無投薬／平飼い</span>
      <span class="gate-arrow">商品を見る</span>
     </span>
    </a>
@@ -9980,8 +9974,9 @@ body.is-member .product-card--organic .org-chk-lock {
 
   <!-- 2段目：刃コラボ / 期間限定の米 -->
   <div class="shop-gate-grid">
-   <a class="gate-card gate-card--emblem" href="yaiba.html">
-    <img class="gate-emblem-img" src="public/images/logo/yaiba-x-eda.png" alt="刃 × 江田畜産" loading="lazy" decoding="async">
+   <a class="gate-card" href="yaiba.html">
+    <img class="gate-card-img" src="public/images/logo/yaiba-x-eda.png" alt="刃 × 江田畜産" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
     <span class="gate-card-body">
      <span class="gate-tag">刃 × 江田畜産</span>
      <span class="gate-name">コラボレーション商品</span>
