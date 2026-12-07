@@ -67,13 +67,15 @@ window.EDA_GIFT_ITEMS = [
       productId: 'P017', variantId: 'GIFT-MATSU',
       name: 'ヒレステーキギフト 450g',
       variant: 'ヒレステーキ150g×3（計450g）',
-      price: 12900, listPrice: 0, stock: 10, limitedTotal: 0,
+      /* 2026-12-07 田崎さん指示。ヒレの入荷が無いので予約を受けず、売り切れで止める。
+         fixedStock を付けた品は、シートのライブ在庫で上書きしない。 */
+      price: 12900, listPrice: 0, stock: 0, fixedStock: true, limitedTotal: 0,
       img: 'public/images/products/drive/gift-fillet-box.jpg?v=20261207'
     },
     {
       productId: 'P018', variantId: 'GIFT-TAKE',
       name: '赤身ステーキギフト 600g',
-      variant: '赤身ステーキ 計750g',
+      variant: '赤身ステーキ200g×3（計600g）',
       price: 11000, listPrice: 0, stock: 12, limitedTotal: 0,
       img: 'public/images/products/drive/gift-akami-box.jpg?v=20261207'
     },

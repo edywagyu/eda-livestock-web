@@ -88,6 +88,20 @@ a{color:inherit;}
 .cartbar-sum b{margin-left:10px;color:var(--gold-light);font-size:16px;}
 .cartbar a{background:var(--gold);color:#23331F;text-decoration:none;padding:12px 24px;border-radius:2px;font-weight:700;font-size:13.5px;}
 .missing{padding:80px 0;text-align:center;color:rgba(250,247,240,.7);}
+
+/* ---- 他のギフト商品（2026-12-07 田崎さん指示）---- */
+.more{margin:64px 0 0;border-top:1px solid var(--hair);padding-top:36px;}
+.more-head{text-align:center;margin:0 0 24px;}
+.more-label{font-size:10px;letter-spacing:.34em;color:rgba(212,169,59,.85);margin:0 0 8px;}
+.more-title{font-family:'Shippori Mincho',serif;font-size:19px;font-weight:600;letter-spacing:.08em;color:var(--cream);margin:0;}
+.more-grid{display:grid;gap:14px;grid-template-columns:repeat(2,1fr);}
+@media(min-width:720px){ .more-grid{grid-template-columns:repeat(4,1fr);} }
+.more-card{display:block;text-decoration:none;border:1px solid var(--hair);background:var(--panel);}
+.more-card:hover{border-color:var(--gold);}
+.more-img{display:block;width:100%;aspect-ratio:1/1;background:#000 center/cover no-repeat;}
+.more-body{display:block;padding:11px 12px 13px;}
+.more-name{display:block;font-size:12px;line-height:1.6;color:rgba(250,247,240,.9);margin:0 0 5px;}
+.more-price{display:block;font-family:'Shippori Mincho',serif;font-size:13.5px;color:var(--gold-light);margin:0;}
 </style>
 </head>
 <body>
@@ -188,6 +202,29 @@ a{color:inherit;}
         '<a class="pd-back" href="oseibo.html">← ギフト一覧にもどる</a>' +
       '</div>' +
     '</div>';
+
+  /* ---- 他のギフト商品（この品を除いた全部を、並び順そのままで出す） ---- */
+  (function () {
+    var others = ITEMS.filter(function (p) { return p.variantId !== it.variantId; });
+    if (!others.length) return;
+    var el = document.createElement('section');
+    el.className = 'more';
+    el.innerHTML =
+      '<div class="more-head">' +
+        '<p class="more-label">OTHER GIFTS</p>' +
+        '<h2 class="more-title">他のギフト商品も見る</h2>' +
+      '</div>' +
+      '<div class="more-grid">' + others.map(function (o) {
+        return '<a class="more-card" href="gift-item.html?id=' + encodeURIComponent(o.variantId) + '">' +
+                 '<span class="more-img" style="background-image:url(' + o.img + ')"></span>' +
+                 '<span class="more-body">' +
+                   '<span class="more-name">' + esc(o.name) + '</span>' +
+                   '<span class="more-price">' + yen(o.price) + '</span>' +
+                 '</span>' +
+               '</a>';
+      }).join('') + '</div>';
+    document.querySelector('.wrap').appendChild(el);
+  })();
 
   var qty = 1;
   var qtyEl = document.getElementById('qty');

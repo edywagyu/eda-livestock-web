@@ -9985,39 +9985,6 @@ body.is-member .product-card--organic .org-chk-lock {
  <button class="tab" data-filter="rice">米</button>
  </div>
 
- <!-- 2026-12-07 田崎さん指示。どのカテゴリを見ていても、ここから
-      和牛・平飼い鶏・コラボ商品・お米の全部を一度に出せるようにする。 -->
- <div class="viewall-row reveal">
-  <button type="button" class="btn-viewall-everything" id="viewAllEverything">
-   <span>すべての商品を見る</span>
-   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
-  </button>
- </div>
- <style>
- .viewall-row { margin: 0 0 18px; }
- .btn-viewall-everything {
-   display: inline-flex; align-items: center; gap: 8px;
-   padding: 11px 22px; min-height: 44px; cursor: pointer;
-   border: 1px solid var(--color-forest, #0F3D2E); border-radius: 32px;
-   background: #fff; color: var(--color-forest, #0F3D2E);
-   font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
-   transition: background .2s, color .2s;
- }
- .btn-viewall-everything:hover { background: var(--color-forest, #0F3D2E); color: #fff; }
- </style>
- <script>
- (function(){
-   var btn = document.getElementById('viewAllEverything');
-   if (!btn) return;
-   btn.addEventListener('click', function(){
-     /* カテゴリを「すべて」に戻し、各カテゴリの部位タブも「すべて」に戻す */
-     var all = document.querySelector('.tab[data-filter="all"]');
-     if (all) all.click();
-     document.querySelectorAll('.sub-tab-row .sub-tab[data-sub="all"]').forEach(function(t){ t.click(); });
-   });
- })();
- </script>
-
 
  <!-- ===== 牛肉（ステーキ・スライス・加工品すべて統合） ===== -->
  <div class="shop-cat-head reveal" data-cat="beef">
@@ -10572,7 +10539,7 @@ body.is-member .product-card--organic .org-chk-lock {
      box.hidden = !(beefShown && active && active.dataset.sub === 'collab');
    }
    document.addEventListener('click', function(e){
-     if (e.target.closest('.sub-tab, .tab, #viewAllEverything')) setTimeout(sync, 0);
+     if (e.target.closest('.sub-tab, .tab')) setTimeout(sync, 0);
    });
    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync);
    else sync();
@@ -13966,7 +13933,20 @@ function copyPopCoupon() {
     何度か掛け直す（同じタブを押し直すだけなので副作用はない）。 */
  function runRepeatedly() {
    run();
-   [400, 1000, 2000, 3500].forEach(function (ms) { setTimeout(run, ms); });
+   [400, 1000, 2000, 3500, 6000, 9000].forEach(function (ms) { setTimeout(run, ms); });
+   /* シートからの描き直しは何秒後に来るか読めない。カードが増減したら掛け直す。
+      暴走しないよう15秒で見張りをやめる。 */
+   try {
+     var t = null;
+     var mo = new MutationObserver(function () {
+       clearTimeout(t);
+       t = setTimeout(run, 120);
+     });
+     document.querySelectorAll('.product-grid[data-cat]').forEach(function (g) {
+       mo.observe(g, { childList: true });
+     });
+     setTimeout(function () { mo.disconnect(); }, 15000);
+   } catch (e) {}
  }
 
  if (document.readyState === 'loading') {
