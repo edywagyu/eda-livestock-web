@@ -9905,6 +9905,11 @@ body.is-member .product-card--organic .org-chk-lock {
   transition: width .3s ease; }
 .gate-card--plain:hover .gate-arrow::before { width: 42px; }
 
+/* もともと黒地で作られた画像（お歳暮）は、覆いを薄くしないと真っ黒に潰れる。 */
+.gate-card--dark-art .gate-card-veil {
+  background: linear-gradient(90deg, rgba(0,0,0,.74) 0%, rgba(0,0,0,.34) 42%, rgba(0,0,0,.10) 100%);
+}
+
 /* 背景写真を置かないボタン（商品一覧）。文字は中央に。 */
 .gate-card--plain { background: #11180F; min-height: 132px; }
 .gate-card--plain .gate-card-body { align-items: center; text-align: center; }
@@ -10022,7 +10027,7 @@ body.is-member .product-card--organic .org-chk-lock {
     </span>
    </a>
 
-   <a class="gate-card gate-card--wide" href="oseibo.html">
+   <a class="gate-card gate-card--wide gate-card--dark-art" href="oseibo.html">
     <img class="gate-card-img" src="public/images/products/oseibo-gift-2026.jpg" alt="" loading="lazy" decoding="async">
     <span class="gate-card-veil"></span>
     <span class="gate-card-body">
