@@ -10061,11 +10061,12 @@ body.is-member .product-card--organic .org-chk-lock {
 
 /* 折りたたみ6本はクリーム1色。最後の深緑のフッターでページが締まるようにする
    （2026-12-07 田崎さん指示。深緑にするとフッターと地続きで締まらないため） */
-.shop-main-wrap details.fold { background: #EAE6DF; border-top-color: rgba(15,61,46,.12); }
+.shop-main-wrap details.fold { background: #EAE6DF; border-top: 0; }
 .shop-main-wrap details.fold:last-of-type { border-bottom: 0; }
 .shop-main-wrap details.fold > summary { color: var(--color-forest, #0F3D2E); }
 .shop-main-wrap details.fold > summary:hover { background: #F2EFE9; }
-/* お客様の声（同じクリーム）との境目に、細い線を1本だけ引いて区切る */
+/* 折りたたみ同士の間の線は消す（2026-12-07 田崎さん指示）。
+   お客様の声との継ぎ目だけ、細い線を1本残して区切る。 */
 .shop-main-wrap details.fold:first-of-type { border-top: 1px solid rgba(15,61,46,.14); }
 
 /* 開いたら中身は白地（濃い地のままだと本文が読めない） */
