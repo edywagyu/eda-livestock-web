@@ -10059,12 +10059,14 @@ body.is-member .product-card--organic .org-chk-lock {
 .shop-proof .shop-proof-name { color: var(--color-forest, #0F3D2E) !important; }
 .shop-proof .shop-proof-product { color: var(--color-ink-muted, #6b6b6b) !important; }
 
-/* 折りたたみ6本は、1本おきにせず全部そろえて深緑にする（2026-12-07 田崎さん指示） */
-.shop-main-wrap details.fold { background: #0F3D2E; border-top-color: rgba(244,239,228,.12); }
-.shop-main-wrap details.fold:last-of-type { border-bottom-color: rgba(244,239,228,.12); }
-.shop-main-wrap details.fold > summary { color: #F4EFE4; }
-.shop-main-wrap details.fold > summary::after { color: rgba(244,239,228,.72); }
-.shop-main-wrap details.fold > summary:hover { background: rgba(255,255,255,.07); }
+/* 折りたたみ6本はクリーム1色。最後の深緑のフッターでページが締まるようにする
+   （2026-12-07 田崎さん指示。深緑にするとフッターと地続きで締まらないため） */
+.shop-main-wrap details.fold { background: #FAF7F0; border-top-color: rgba(15,61,46,.14); }
+.shop-main-wrap details.fold:last-of-type { border-bottom: 0; }
+.shop-main-wrap details.fold > summary { color: var(--color-forest, #0F3D2E); }
+.shop-main-wrap details.fold > summary:hover { background: #fff; }
+/* お客様の声（同じクリーム）との境目に、細い線を1本だけ引いて区切る */
+.shop-main-wrap details.fold:first-of-type { border-top: 1px solid rgba(15,61,46,.14); }
 
 /* 開いたら中身は白地（濃い地のままだと本文が読めない） */
 .shop-main-wrap details.fold[open] { background: #fff !important; }
