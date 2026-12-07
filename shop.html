@@ -9900,10 +9900,31 @@ body.is-member .product-card--organic .org-chk-lock {
 .gate-arrow::after { content: ""; width: 26px; height: 1px; background: #CEA009; transition: width .3s ease; }
 .gate-card:hover .gate-arrow::after { width: 42px; }
 
+/* 商品一覧だけ、矢印の線を文字の両側に出す */
+.gate-card--plain .gate-arrow::before { content: ""; width: 26px; height: 1px; background: #CEA009;
+  transition: width .3s ease; }
+.gate-card--plain:hover .gate-arrow::before { width: 42px; }
+
 /* 背景写真を置かないボタン（商品一覧）。文字は中央に。 */
 .gate-card--plain { background: #11180F; min-height: 132px; }
 .gate-card--plain .gate-card-body { align-items: center; text-align: center; }
 .gate-card--plain .gate-arrow { justify-content: center; }
+
+/* 刃コラボ: 商品写真ではなく、エンブレム2つを背景に置く。
+   🔴 刃の正式なロゴ画像がまだ無いため、「刃」の1文字を明朝で組んだ暫定。
+      ロゴ画像が届いたら .emblem-yaiba を <img> に差し替える。 */
+.gate-card--emblem { background: radial-gradient(circle at 62% 46%, #16271B 0%, #0C140F 70%); }
+.gate-emblem-bg { position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 2vw, 24px);
+  padding: 0 clamp(18px, 2.4vw, 30px) 0 0; opacity: .5; pointer-events: none; }
+.gate-emblem-bg .emblem-yaiba { font-family: var(--font-display); font-size: clamp(38px, 4.6vw, 52px);
+  color: #CEA009; line-height: 1; width: clamp(68px, 7.6vw, 88px); height: clamp(68px, 7.6vw, 88px);
+  border: 1px solid #CEA009; border-radius: 50%; display: grid; place-items: center; }
+.gate-emblem-bg .emblem-x { font-size: clamp(18px, 2vw, 24px); color: #F4EFE4; }
+.gate-emblem-bg .emblem-eda { width: clamp(76px, 8.6vw, 98px); height: auto; filter: brightness(2.1) saturate(.7); }
+.gate-card--emblem .gate-card-veil { display: none; }
+.gate-card--emblem .gate-name { white-space: nowrap; }
+.gate-card--emblem .gate-card-body { max-width: 64%; background: linear-gradient(180deg, rgba(8,14,9,0) 0%, rgba(8,14,9,.58) 44%, rgba(8,14,9,.93) 100%); }
 
 /* 刃のロゴ枠（画像のロゴが届くまでの暫定・文字で組む） */
 .gate-yaiba-mark { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 2px; }
@@ -9913,6 +9934,9 @@ body.is-member .product-card--organic .org-chk-lock {
 
 @media (max-width: 640px) {
   .shop-gate-grid { grid-template-columns: 1fr; }
+  .gate-card--emblem .gate-card-body { max-width: 100%; }
+  .gate-card--emblem .gate-name { white-space: normal; }
+  .gate-emblem-bg { align-items: flex-start; padding: 14px 14px 0 0; opacity: .34; }
   .gate-card { min-height: 164px; }
   .gate-card--wide { min-height: 128px; }
 }
@@ -9966,17 +9990,16 @@ body.is-member .product-card--organic .org-chk-lock {
 
   <!-- 2段目：刃コラボ / 期間限定の米 -->
   <div class="shop-gate-grid">
-   <a class="gate-card" href="yaiba.html">
-    <img class="gate-card-img" src="public/images/products/drive/yaiba-roast.jpg" alt="" loading="lazy" decoding="async">
-    <span class="gate-card-veil"></span>
+   <a class="gate-card gate-card--emblem" href="yaiba.html">
+    <span class="gate-emblem-bg" aria-hidden="true">
+     <span class="emblem-yaiba">刃</span>
+     <span class="emblem-x">×</span>
+     <img class="emblem-eda" src="public/images/logo/eda-livestock-logo-transparent.png" alt="" loading="lazy" decoding="async">
+    </span>
     <span class="gate-card-body">
-     <span class="gate-yaiba-mark">
-      <span class="gate-yaiba-glyph">刃</span>
-      <span class="gate-yaiba-x">×</span>
-      <span class="gate-tag" style="letter-spacing:0.2em;">江田畜産</span>
-     </span>
+     <span class="gate-tag">刃 × 江田畜産</span>
      <span class="gate-name">コラボレーション商品</span>
-     <span class="gate-note">刃（YAIBA）とつくった、贈りもののための一品</span>
+     <span class="gate-note">無添加のソースと、無投薬の江田和牛。安心して召し上がれる組み合わせです。</span>
      <span class="gate-arrow">詳しく見る</span>
     </span>
    </a>
@@ -9987,7 +10010,7 @@ body.is-member .product-card--organic .org-chk-lock {
     <span class="gate-card-body">
      <span class="gate-tag">LIMITED</span>
      <span class="gate-name">期間限定　江田畜産のお米</span>
-     <span class="gate-note">玄米・精米／数に限りがございます</span>
+     <span class="gate-note">循環農業で育てた、無投薬のお米。玄米・精米からお選びいただけます。</span>
      <span class="gate-arrow">商品を見る</span>
     </span>
    </a>
@@ -9999,7 +10022,7 @@ body.is-member .product-card--organic .org-chk-lock {
     <span class="gate-card-body">
      <span class="gate-tag">ALL ITEMS</span>
      <span class="gate-name">商品一覧</span>
-     <span class="gate-note">江田和牛・平飼い鶏・お米・加工品のすべて</span>
+     <span class="gate-note">こちらから、すべての商品をご閲覧いただけます</span>
      <span class="gate-arrow">すべて見る</span>
     </span>
    </a>
