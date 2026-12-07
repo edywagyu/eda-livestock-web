@@ -89,6 +89,15 @@ a{color:inherit;}
 .cartbar a{background:var(--gold);color:#23331F;text-decoration:none;padding:12px 24px;border-radius:2px;font-weight:700;font-size:13.5px;}
 .missing{padding:80px 0;text-align:center;color:rgba(250,247,240,.7);}
 
+/* ---- 刃ソースの追加（2026-12-07 田崎さん指示）---- */
+.sauce{display:flex;gap:12px;align-items:center;margin:22px 0 0;padding:13px 14px;border:1px solid var(--hair);border-radius:3px;background:var(--panel);cursor:pointer;}
+.sauce input{width:18px;height:18px;accent-color:var(--gold);flex:0 0 auto;cursor:pointer;}
+.sauce-img{flex:0 0 52px;width:52px;height:52px;background:#000 center/cover no-repeat;border:1px solid var(--hair);}
+.sauce-txt{flex:1;min-width:0;}
+.sauce-name{display:block;font-size:12.5px;color:rgba(250,247,240,.92);line-height:1.5;}
+.sauce-note{display:block;font-size:11.5px;color:rgba(250,247,240,.55);margin-top:2px;}
+.sauce-price{flex:0 0 auto;font-family:'Shippori Mincho',serif;font-size:14px;color:var(--gold-light);}
+
 /* ---- 他のギフト商品（2026-12-07 田崎さん指示）---- */
 .more{margin:64px 0 0;border-top:1px solid var(--hair);padding-top:36px;}
 .more-head{text-align:center;margin:0 0 24px;}
@@ -164,6 +173,21 @@ a{color:inherit;}
   document.title = it.name + '｜江田畜産ギフト';
   var soldOut = (it.stock || 0) <= 0;
 
+  /* 刃ソースを1本つけられるようにする。もともと入っている刃コラボの品では出さない。 */
+  var SAUCE = window.EDA_GIFT_SAUCE || null;
+  var canSauce = !!SAUCE && (SAUCE.excludeVariantIds || []).indexOf(it.variantId) === -1;
+  var sauceHtml = canSauce
+    ? '<label class="sauce">' +
+        '<input type="checkbox" id="sauceChk">' +
+        '<span class="sauce-img" style="background-image:url(' + SAUCE.img + ')"></span>' +
+        '<span class="sauce-txt">' +
+          '<span class="sauce-name">刃ソースを1本つける</span>' +
+          '<span class="sauce-note">' + esc(SAUCE.name) + '／' + esc(SAUCE.variant) + '</span>' +
+        '</span>' +
+        '<span class="sauce-price">+' + yen(SAUCE.price) + '</span>' +
+      '</label>'
+    : '';
+
   box.innerHTML =
     '<div class="pd">' +
       '<div class="pd-img" style="background-image:url(' + it.img + ')"></div>' +
@@ -187,6 +211,7 @@ a{color:inherit;}
             '<li>1回のご注文で最大5箇所まで、お届け先を分けられます</li>' +
           '</ul>' +
         '</div>' +
+        sauceHtml +
         '<div class="qty-row">' +
           '<span class="qty-label">数量</span>' +
           '<div class="qty-box">' +
@@ -249,6 +274,19 @@ a{color:inherit;}
         title: it.name, variant: it.variant,
         price: it.price, qty: qty, img: it.img, stripePriceId: ''
       });
+    }
+    /* 刃ソースにチェックが入っていれば、別の行として一緒に入れる */
+    var chk = document.getElementById('sauceChk');
+    if (canSauce && chk && chk.checked) {
+      var sHit = cart.filter(function (c) { return c.variantId === SAUCE.variantId; })[0];
+      if (sHit) { sHit.qty = (sHit.qty || 0) + qty; }
+      else {
+        cart.push({
+          variantId: SAUCE.variantId, productId: SAUCE.productId,
+          title: SAUCE.name, variant: SAUCE.variant,
+          price: SAUCE.price, qty: qty, img: SAUCE.img, stripePriceId: ''
+        });
+      }
     }
     writeCart(cart);
     addBtn.textContent = 'カートに入れました ✓';

@@ -88,3 +88,16 @@ window.EDA_GIFT_ITEMS = [
     }
   
 ];
+
+/* 刃ソースの追加オプション（2026-12-07 田崎さん指示）。
+   ギフトに1本つけられるようにする。刃コラボの2品はもともと入っているので出さない。
+   価格・内容量は products-master.js の P091 に合わせること。 */
+window.EDA_GIFT_SAUCE = {
+  productId: 'P091', variantId: 'YAIBA-SAUCE-80',
+  name: 'YAIBA JAPANESE EXPERIENCE SAUCE',
+  variant: '1本 80ml',
+  price: 3240,
+  img: 'public/images/products/drive/yaiba-sauce.jpg?v=6',
+  /* すでにソースが入っている品では選べないようにする */
+  excludeVariantIds: ['OSEIBO-YAIBA-YS', 'OSEIBO-YAIBA-ROAST']
+};
