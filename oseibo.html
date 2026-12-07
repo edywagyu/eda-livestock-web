@@ -439,7 +439,7 @@ body{ background:var(--ink-deep); color:var(--cream); }
 }
 </style>
 </head>
-<body>
+<body data-lm-detail="link-only" data-lm-detail-label="商品の詳細を見る">
 
 <div class="hero">
   <p class="hero-jp">日本国内限定<small>JAPAN DOMESTIC ONLY</small></p>
@@ -479,46 +479,6 @@ body{ background:var(--ink-deep); color:var(--cream); }
     <div id="cards"></div>
   </div>
 
-  <!-- ===== 江田和牛について（2026-09-27 田崎さん指示で追加）=====
-       文言は index.html / restaurants.html で既に公開しているものを使う。
-       🔴 載せてよい訴求は「無投薬飼育・35ヶ月以上の長期肥育・循環型」まで。
-          健康被害／オレイン酸／◯%／匿名シェフ の話は書かない。
-       🔴 取扱先は restaurants.html に載っている＝すでに公開済みの店だけ。
-          非公開の取引先をここに足さないこと。 -->
-  <section class="about">
-    <p class="about-label">ABOUT</p>
-    <h2 class="about-title">江田和牛について</h2>
-    <p class="about-lead">
-      宮崎・霧島連山のふもと、高原町の自社牧場で育てています。<br>
-      <b>抗生物質・成長促進剤・ホルモン剤、いずれも一切不使用。</b><br>
-      日本でこれを徹底する農家は、ごくわずかです。
-    </p>
-    <div class="about-grid">
-      <div><span>無投薬飼育</span><p>抗生物質・成長促進剤・ホルモン剤など、無駄な化学物質は一切不使用。<br>安心安全な和牛をお届けいたします。</p></div>
-      <div><span>長期肥育</span><p>通常より長く時間をかけ、香りと旨みが溢れ出す和牛をお楽しみください。</p></div>
-      <div><span>メス牛</span><p>メス牛を採用。<br>きめが細かく、脂の口どけがやわらかいのが特徴です。</p></div>
-    </div>
-    <p class="about-close">年に一度のご挨拶に、私たちが育てた一頭をお届けします。</p>
-
-    <p class="about-label" style="margin-top:44px;">RESTAURANTS &amp; HOTELS</p>
-    <h2 class="about-title">お取り扱いいただいている店</h2>
-    <!-- 🔴 店名は各社の公式サイトの表記から取る（2026-09-27 田崎さん指示）。
-         社内シートの呼び名ではない。出典は下のコメントのURL。
-         掲載する先は「国内営業4期目」部位別提案先一覧で2026年に納品実績があり、
-         かつ田崎さんが名指しで許可したものだけ。 -->
-    <ul class="partners">
-      <li>東京ステーションホテル</li>          <!-- tokyostationhotel.jp -->
-      <li>ザ・リッツ・カールトン東京</li>        <!-- ritzcarlton.com -->
-      <li>ザ・リッツ・カールトン福岡</li>        <!-- ritzcarlton.com -->
-      <li>東京エディション銀座</li>            <!-- editionhotels.com/ja-JP/tokyo-ginza -->
-      <li>WITH THE STYLE FUKUOKA</li>        <!-- withthestyle.com -->
-      <li>大島リゾートホテル</li>              <!-- ⚠️公式サイト未確認。要確認 -->
-      <li>サロン覺（salon KAKU）</li>          <!-- salon-kaku.jp -->
-      <li>Restaurant O（レストラン オー）</li>  <!-- o-tokyo.jp -->
-      <li>焼肉tetsuichi</li>                  <!-- tetsuichi.com -->
-      <li>焼肉よいん 恵比寿　など</li>           <!-- yakiniku-yoin.com。末尾の「など」で他にもあると示す -->
-    </ul>
-  </section>
 
 </div>
 
@@ -535,6 +495,7 @@ body{ background:var(--ink-deep); color:var(--cream); }
 
 <script src="public/js/analytics.js?v=006" defer></script>
 <script src="public/js/member-gate.js" defer></script>
+<script src="public/data/gift-items.js?v=20261207"></script>
 <script src="public/data/pdp-content.js?v=2026-12-03-494-rawham-40g"></script>
 <script src="public/js/member-extras.js?v=003"></script>
 <script>
@@ -544,88 +505,8 @@ body{ background:var(--ink-deep); color:var(--cream); }
   /* このページに並べる品。price / stock は public_catalog のライブ値で上書きされる
      （ここはフォールバック）。listPrice は単品合計＝定価対比の表示用。 */
 
-  var ITEMS = [
-    /* ===== お歳暮 2026（営業担当がURLで案内する非公開ページ）=====
-       🔴 name は決済と在庫減算の突合キー。ここの7品は products シートに「登録しない」ため、
-          decrementStockAfterOrder は name が一致せず素通りする ＝ 単品在庫を一切減らさない。
-          ＝「今の在庫と関係なく売る（受注生産）」という 2026-09-27 田崎さん指示の実装。
-          そのぶん validateStockBeforeCheckout も効かない（未登録品は fail-open で通る）ので、
-          受注の上限は下の stock（このページの画面上の上限）で持つ。
-       🔴 既存の P049/P050（刃コラボ ¥10,800）とは name を変えてある。同じ name にすると
-          単品在庫が減り、価格も取り違える。
-       🔴 detailId は付けない。product.html は products-master.js を読むので、
-          そこに無い品へ飛ばすと別商品に化ける。
-       ⏳ 仮置き：stock(受注上限) は田崎さんの確定待ち。
-       🔴 注文期限は出さない（2026-09-27 田崎さん指示）。endAt を外したので自動終了もしない。
-          売り止めるときは stock を 0 にするか、このページを非公開にする。
-       📅 お届け希望日・のし・お届け先（最大5箇所）は checkout.html 側が既に持っている。 */
-    {
-      productId: 'P051', variantId: 'OSEIBO-UME',
-      name: 'スライス2種ギフト 400g',
-      variant: '赤身スライス200g ＋ 霜降スライス200g（計400g）',
-      price: 7500, listPrice: 0, stock: 30, limitedTotal: 0,
-      img: 'public/images/products/drive/oseibo-slice-box.jpg'
-    },
-    {
-      productId: 'P052', variantId: 'OSEIBO-TAKE',
-      name: 'スライス2種ギフト 600g',
-      variant: '赤身スライス200g ＋ 霜降スライス200g×2（計600g）',
-      price: 11200, listPrice: 0, stock: 30, limitedTotal: 0,
-      img: 'public/images/products/drive/oseibo-slice-box.jpg'
-    },
-    {
-      productId: 'P053', variantId: 'OSEIBO-MATSU',
-      name: 'ステーキ2種ギフト 400g',
-      variant: '赤身ステーキ200g ＋ サーロインステーキ200g（計400g）',
-      price: 8500, listPrice: 0, stock: 30, limitedTotal: 0,
-      img: 'public/images/products/drive/oseibo-steak-box.jpg'
-    },
-    {
-      productId: 'P054', variantId: 'OSEIBO-TOKUMATSU',
-      name: 'ステーキ2種ギフト 800g',
-      variant: '赤身ステーキ200g×2 ＋ サーロインステーキ200g×2（計800g）',
-      price: 15000, listPrice: 0, stock: 20, limitedTotal: 0,
-      img: 'public/images/products/drive/oseibo-steak-box.jpg'
-    },
-    {
-      productId: 'P055', variantId: 'OSEIBO-YAIBA-YS',
-      name: '刃ソース × 焼肉＆ステーキギフト',
-      variant: '赤身焼肉200g ＋ 赤身ステーキ200g ＋ 刃ソース80ml（計400g）',
-      price: 11200, listPrice: 0, stock: 20, limitedTotal: 0,
-      img: 'public/images/products/drive/oseibo-yaiba-set-box.jpg', tag: '刃 コラボ'
-    },
-    {
-      productId: 'P056', variantId: 'OSEIBO-YAIBA-ROAST',
-      name: '刃ソース × プレミアム生ローストビーフギフト',
-      variant: 'プレミアム生ロースト200g ＋ 刃ソース80ml（計200g）',
-      price: 8500, listPrice: 0, stock: 20, limitedTotal: 0,
-      img: 'public/images/products/drive/oseibo-yaiba-roast-box.jpg', tag: '刃 コラボ'
-    },
-    /* ===== 既存のギフトボックス3点（2026-12-07 田崎さん指示でこのページにも載せる）=====
-       🔴 上の7品と違い、この3点は products シートに登録がある正規の商品。
-          name が一致するので在庫も価格もシート側と連動する（受注生産ではない）。 */
-    {
-      productId: 'P017', variantId: 'GIFT-MATSU',
-      name: 'ヒレステーキギフト 450g',
-      variant: 'ヒレステーキ150g×3（計450g）',
-      price: 12900, listPrice: 0, stock: 10, limitedTotal: 0,
-      img: 'public/images/products/drive/gift-fillet-box.jpg?v=20261207'
-    },
-    {
-      productId: 'P018', variantId: 'GIFT-TAKE',
-      name: '赤身ステーキギフト 600g',
-      variant: '赤身ステーキ 計750g',
-      price: 11000, listPrice: 0, stock: 12, limitedTotal: 0,
-      img: 'public/images/products/drive/red-meat.jpg'
-    },
-    {
-      productId: 'P019', variantId: 'GIFT-UME',
-      name: '和牛ハンバーグギフト 650g',
-      variant: 'ハンバーグ130g×5（計650g）',
-      price: 5500, listPrice: 0, stock: 18, limitedTotal: 0,
-      img: 'public/images/products/drive/gift-hamburg-box.jpg?v=20261207'
-    }
-  ];
+  /* 品目は public/data/gift-items.js に分離（商品ページと共有するため） */
+  var ITEMS = (window.EDA_GIFT_ITEMS || []).map(function (o) { var c = {}; for (var k in o) c[k] = o[k]; return c; });
 
   /* 在庫API(GAS)は応答に3〜5秒かかる。待っている間ページを止めないため、
      ①スクリプトが動いた瞬間に取りに行き ②画面は下の ITEMS の数字ですぐ描き
@@ -776,10 +657,11 @@ body{ background:var(--ink-deep); color:var(--cream); }
              🔴 全部に出してはいけない。product.html は products-master.js から引くので、
                 そこに無い品(P033/P034/P042 など)へ飛ばすとサーロイン(売り切れ)に化ける。
                 詳細ページを足したら detailId を書く、が対応関係。 */
-          (it.detailId
-            ? '<a class="card-detail" href="product.html?id=' + it.detailId + '">'
-              + (it.detailLabel || '商品の詳細を見る') + ' →</a>'
-            : '') +
+          /* 2026-12-07 田崎さん指示。9品とも商品ページを持たせたので、全部リンクする。
+             飛び先は products-master.js ではなく、このページと同じ gift-items.js を読む
+             gift-item.html（product.html に飛ばすと、master に無い品が別商品に化ける）。 */
+          '<a class="card-detail" href="gift-item.html?id=' + encodeURIComponent(it.variantId) + '">'
+            + (it.detailLabel || '商品の詳細を見る') + ' →</a>' +
           '<div class="price-row">' + was +
             '<span class="price-now">' + yen(it.price) + '</span>' + off +
           '</div>' +

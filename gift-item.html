@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>ギフト商品｜江田畜産</title>
+<!-- ============================================================
+     ギフトの商品ページ（2026-12-07 田崎さん指示で新設）
+     🔴 品目は oseibo.html と同じ public/data/gift-items.js を読む。
+        product.html には飛ばさない。あちらは products-master.js を引くので、
+        master に無いギフト品を渡すと別商品（サーロイン）に化ける。
+     🔴 カートの形（localStorage の 'eda-cart'）は oseibo.html と同じにする。
+        変えると checkout.html がレジで読めなくなる。
+     ============================================================ -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="icon" type="image/svg+xml" href="public/images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --forest:#0F3D2E; --forest-deep:#061410; --gold:#D4A93B; --gold-light:#FFE594;
+  --cream:#FAF7F0; --ink:#1A1A1A; --muted:#6B6B6B;
+  --panel:#0E1A14; --hair:rgba(212,169,59,.22);
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--forest-deep); color:var(--cream);
+  font-family:'Inter','Noto Sans JP',-apple-system,BlinkMacSystemFont,sans-serif;
+  line-height:1.8; -webkit-text-size-adjust:100%;
+}
+a{color:inherit;}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px 120px;}
+
+.topbar{
+  border-bottom:1px solid var(--hair); padding:16px 18px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+.topbar a{font-size:12.5px;letter-spacing:.08em;color:rgba(250,247,240,.78);text-decoration:none;}
+.topbar a:hover{color:var(--gold-light);}
+.topbar b{font-family:'Shippori Mincho',serif;letter-spacing:.2em;font-size:13px;color:var(--gold);}
+
+.pd{display:grid;gap:30px;grid-template-columns:1fr;margin-top:30px;}
+@media(min-width:860px){ .pd{grid-template-columns:1fr 1fr;gap:44px;align-items:start;} }
+
+.pd-img{width:100%;aspect-ratio:1/1;background:#000 center/cover no-repeat;border:1px solid var(--hair);}
+.pd-tag{
+  display:inline-block;border:1px solid var(--hair);color:var(--gold);
+  font-size:9.5px;letter-spacing:.18em;padding:4px 10px;border-radius:2px;margin:0 0 14px;
+}
+.pd-name{font-family:'Shippori Mincho',serif;font-size:clamp(21px,3vw,27px);font-weight:600;letter-spacing:.04em;margin:0 0 10px;color:#fff;}
+.pd-variant{font-size:13.5px;color:rgba(250,247,240,.72);margin:0 0 18px;}
+.pd-price{font-family:'Shippori Mincho',serif;font-size:27px;font-weight:700;color:var(--gold-light);margin:0 0 4px;}
+.pd-price-note{font-size:11.5px;color:rgba(250,247,240,.5);margin:0 0 22px;}
+
+.pd-spec{border-top:1px solid var(--hair);margin:22px 0 0;padding:14px 0 0;}
+.pd-spec div{display:flex;gap:14px;padding:7px 0;border-bottom:1px dashed rgba(212,169,59,.14);}
+.pd-spec dt{flex:0 0 94px;margin:0;font-size:12px;color:var(--gold);letter-spacing:.06em;}
+.pd-spec dd{margin:0;font-size:12.5px;color:rgba(250,247,240,.82);}
+
+.pd-gift{margin:26px 0 0;border:1px solid var(--hair);border-radius:3px;padding:16px 18px;background:var(--panel);}
+.pd-gift p{margin:0 0 8px;font-family:'Shippori Mincho',serif;font-size:13.5px;color:var(--gold-light);}
+.pd-gift ul{margin:0;padding-left:18px;}
+.pd-gift li{font-size:12.5px;color:rgba(250,247,240,.72);margin:4px 0;}
+
+.qty-row{display:flex;align-items:center;gap:14px;margin:24px 0 14px;}
+.qty-label{font-size:12px;color:rgba(250,247,240,.6);letter-spacing:.08em;}
+.qty-box{display:flex;align-items:center;border:1px solid var(--hair);border-radius:2px;}
+.qty-box button{
+  width:42px;height:42px;background:none;border:0;color:var(--cream);font-size:17px;cursor:pointer;
+}
+.qty-box span{min-width:42px;text-align:center;font-size:14px;}
+.btn-add{
+  width:100%;min-height:52px;border:0;border-radius:2px;cursor:pointer;
+  background:var(--gold);color:#23331F;font-family:'Shippori Mincho',serif;
+  font-size:15px;font-weight:700;letter-spacing:.1em;
+}
+.btn-add[disabled]{background:rgba(250,247,240,.16);color:rgba(250,247,240,.5);cursor:default;}
+.stock-line{font-size:12.5px;color:var(--gold-light);margin:12px 0 0;}
+.pd-back{display:inline-block;margin:34px 0 0;font-size:12.5px;color:rgba(250,247,240,.7);text-decoration:none;}
+.pd-back:hover{color:var(--gold-light);}
+
+.cartbar{position:fixed;left:0;right:0;bottom:0;background:rgba(6,20,16,.96);border-top:1px solid var(--hair);padding:12px 18px;display:none;}
+.cartbar.on{display:block;}
+.cartbar-inner{max-width:1040px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.cartbar-sum{font-size:13px;color:rgba(250,247,240,.8);}
+.cartbar-sum b{margin-left:10px;color:var(--gold-light);font-size:16px;}
+.cartbar a{background:var(--gold);color:#23331F;text-decoration:none;padding:12px 24px;border-radius:2px;font-weight:700;font-size:13.5px;}
+.missing{padding:80px 0;text-align:center;color:rgba(250,247,240,.7);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <b>EDA LIVESTOCK</b>
+  <a href="oseibo.html">← ギフト一覧にもどる</a>
+</div>
+
+<div class="wrap">
+  <div id="pd"></div>
+</div>
+
+<div class="cartbar" id="cartbar">
+  <div class="cartbar-inner">
+    <div class="cartbar-sum"><span id="cartCount">0点</span><b id="cartTotal">¥0</b></div>
+    <a href="checkout.html">レジに進む →</a>
+  </div>
+</div>
+
+<script src="public/data/gift-items.js?v=20261207"></script>
+<script>
+(function () {
+  'use strict';
+  var CART_KEY = 'eda-cart';          /* 🔴 oseibo.html / checkout.html と同じキー */
+  function yen(n) { return '¥' + Number(n || 0).toLocaleString('ja-JP'); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+  function readCart() {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function writeCart(c) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) {}
+    renderCart();
+  }
+  function renderCart() {
+    var cart = readCart();
+    var n = cart.reduce(function (a, c) { return a + (c.qty || 0); }, 0);
+    var sum = cart.reduce(function (a, c) { return a + (c.price || 0) * (c.qty || 0); }, 0);
+    document.getElementById('cartCount').textContent = n + '点';
+    document.getElementById('cartTotal').textContent = yen(sum);
+    document.getElementById('cartbar').classList.toggle('on', n > 0);
+  }
+
+  var ITEMS = window.EDA_GIFT_ITEMS || [];
+  var id = new URLSearchParams(location.search).get('id') || '';
+  var it = ITEMS.filter(function (p) { return p.variantId === id; })[0];
+
+  var box = document.getElementById('pd');
+  if (!it) {
+    box.innerHTML = '<p class="missing">お探しの商品が見つかりませんでした。<br>'
+                  + '<a href="oseibo.html" style="color:#FFE594">ギフト一覧にもどる →</a></p>';
+    renderCart();
+    return;
+  }
+
+  document.title = it.name + '｜江田畜産ギフト';
+  var soldOut = (it.stock || 0) <= 0;
+
+  box.innerHTML =
+    '<div class="pd">' +
+      '<div class="pd-img" style="background-image:url(' + it.img + ')"></div>' +
+      '<div>' +
+        '<span class="pd-tag">' + esc(it.tag || 'ギフト') + '</span>' +
+        '<h1 class="pd-name">' + esc(it.name) + '</h1>' +
+        '<p class="pd-variant">' + esc(it.variant || '') + '</p>' +
+        '<p class="pd-price">' + yen(it.price) + '</p>' +
+        '<p class="pd-price-note">税込・送料込み（北海道・沖縄も追加料金なし）</p>' +
+        '<dl class="pd-spec">' +
+          '<div><dt>内容量</dt><dd>' + esc(it.variant || '') + '</dd></div>' +
+          '<div><dt>お届け</dt><dd>冷凍便</dd></div>' +
+          '<div><dt>保存</dt><dd>冷凍（-18℃以下）</dd></div>' +
+          '<div><dt>賞味期限</dt><dd>製造日より6ヶ月</dd></div>' +
+        '</dl>' +
+        '<div class="pd-gift">' +
+          '<p>贈り物として、そのままお届けします</p>' +
+          '<ul>' +
+            '<li>のし・名入れ無料／エダチクBOXでお届けします</li>' +
+            '<li>表示価格は送料込みです</li>' +
+            '<li>1回のご注文で最大5箇所まで、お届け先を分けられます</li>' +
+          '</ul>' +
+        '</div>' +
+        '<div class="qty-row">' +
+          '<span class="qty-label">数量</span>' +
+          '<div class="qty-box">' +
+            '<button type="button" data-act="minus">−</button>' +
+            '<span id="qty">1</span>' +
+            '<button type="button" data-act="plus">＋</button>' +
+          '</div>' +
+        '</div>' +
+        '<button class="btn-add" type="button" id="add"' + (soldOut ? ' disabled' : '') + '>' +
+          (soldOut ? '完売しました' : 'カートに追加') +
+        '</button>' +
+        (soldOut ? '<p class="stock-line">完売しました</p>' : '') +
+        '<a class="pd-back" href="oseibo.html">← ギフト一覧にもどる</a>' +
+      '</div>' +
+    '</div>';
+
+  var qty = 1;
+  var qtyEl = document.getElementById('qty');
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var max = Math.max(1, it.stock || 1);
+    qty = b.getAttribute('data-act') === 'plus' ? Math.min(max, qty + 1) : Math.max(1, qty - 1);
+    qtyEl.textContent = qty;
+  });
+
+  var addBtn = document.getElementById('add');
+  if (addBtn) addBtn.addEventListener('click', function () {
+    var cart = readCart();
+    var hit = cart.filter(function (c) {
+      return c.variantId === it.variantId && c.variant === it.variant;
+    })[0];
+    if (hit) { hit.qty = Math.min(it.stock || 99, (hit.qty || 0) + qty); }
+    else {
+      cart.push({
+        variantId: it.variantId, productId: it.productId,
+        title: it.name, variant: it.variant,
+        price: it.price, qty: qty, img: it.img, stripePriceId: ''
+      });
+    }
+    writeCart(cart);
+    addBtn.textContent = 'カートに入れました ✓';
+    setTimeout(function () { addBtn.textContent = 'カートに追加'; }, 1600);
+    try {
+      if (window.edaAnalytics) {
+        window.edaAnalytics.addToCart(it.productId, it.price * qty, { source: 'gift-item', variant: it.variant || '' });
+      }
+    } catch (e) {}
+  });
+
+  renderCart();
+})();
+</script>
+<script src="public/js/analytics.js?v=006" defer></script>
+</body>
+</html>
