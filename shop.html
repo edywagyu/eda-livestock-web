@@ -9910,33 +9910,23 @@ body.is-member .product-card--organic .org-chk-lock {
 .gate-card--plain .gate-card-body { align-items: center; text-align: center; }
 .gate-card--plain .gate-arrow { justify-content: center; }
 
-/* 刃コラボ: 商品写真ではなく、エンブレム2つを背景に置く。
-   🔴 刃の正式なロゴ画像がまだ無いため、「刃」の1文字を明朝で組んだ暫定。
-      ロゴ画像が届いたら .emblem-yaiba を <img> に差し替える。 */
-.gate-card--emblem { background: radial-gradient(circle at 62% 46%, #16271B 0%, #0C140F 70%); }
-.gate-emblem-bg { position: absolute; inset: 0; z-index: 0;
-  display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 2vw, 24px);
-  padding: 0 clamp(18px, 2.4vw, 30px) 0 0; opacity: .5; pointer-events: none; }
-.gate-emblem-bg .emblem-yaiba { font-family: var(--font-display); font-size: clamp(38px, 4.6vw, 52px);
-  color: #CEA009; line-height: 1; width: clamp(68px, 7.6vw, 88px); height: clamp(68px, 7.6vw, 88px);
-  border: 1px solid #CEA009; border-radius: 50%; display: grid; place-items: center; }
-.gate-emblem-bg .emblem-x { font-size: clamp(18px, 2vw, 24px); color: #F4EFE4; }
-.gate-emblem-bg .emblem-eda { width: clamp(76px, 8.6vw, 98px); height: auto; filter: brightness(2.1) saturate(.7); }
-.gate-card--emblem .gate-card-veil { display: none; }
+/* 刃コラボ: 刃 × 江田畜産 のロゴを上に出し、文字はその下に置く。
+   ロゴに文字を重ねると読めなくなるため、このカードだけ上下に分けている。 */
+.gate-card--emblem { background: #042109; display: flex; flex-direction: column; }
+.gate-emblem-img { display: block; width: 100%; height: clamp(104px, 12vw, 136px);
+  object-fit: contain; object-position: center; background: #042109; }
+.gate-card--emblem .gate-card-body { position: relative; min-height: 0; flex: 1;
+  justify-content: center; gap: 5px; padding-top: clamp(12px, 1.6vw, 16px); background: none; }
 .gate-card--emblem .gate-name { white-space: nowrap; }
-.gate-card--emblem .gate-card-body { max-width: 64%; background: linear-gradient(180deg, rgba(8,14,9,0) 0%, rgba(8,14,9,.58) 44%, rgba(8,14,9,.93) 100%); }
 
-/* 刃のロゴ枠（画像のロゴが届くまでの暫定・文字で組む） */
-.gate-yaiba-mark { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 2px; }
-.gate-yaiba-glyph { width: 38px; height: 38px; border: 1px solid #CEA009; border-radius: 50%;
-  display: grid; place-items: center; font-family: var(--font-display); font-size: 19px; color: #CEA009; }
-.gate-yaiba-x { font-size: 13px; color: rgba(255,255,255,.6); }
+/* 背景写真を置かないボタン（商品一覧）。文字は中央に。 */
+.gate-card--plain { background: #11180F; min-height: 132px; }
+.gate-card--plain .gate-card-body { align-items: center; text-align: center; }
+.gate-card--plain .gate-arrow { justify-content: center; }
 
 @media (max-width: 640px) {
   .shop-gate-grid { grid-template-columns: 1fr; }
-  .gate-card--emblem .gate-card-body { max-width: 100%; }
   .gate-card--emblem .gate-name { white-space: normal; }
-  .gate-emblem-bg { align-items: flex-start; padding: 14px 14px 0 0; opacity: .34; }
   .gate-card { min-height: 164px; }
   .gate-card--wide { min-height: 128px; }
 }
@@ -9991,11 +9981,7 @@ body.is-member .product-card--organic .org-chk-lock {
   <!-- 2段目：刃コラボ / 期間限定の米 -->
   <div class="shop-gate-grid">
    <a class="gate-card gate-card--emblem" href="yaiba.html">
-    <span class="gate-emblem-bg" aria-hidden="true">
-     <span class="emblem-yaiba">刃</span>
-     <span class="emblem-x">×</span>
-     <img class="emblem-eda" src="public/images/logo/eda-livestock-logo-transparent.png" alt="" loading="lazy" decoding="async">
-    </span>
+    <img class="gate-emblem-img" src="public/images/logo/yaiba-x-eda.png" alt="刃 × 江田畜産" loading="lazy" decoding="async">
     <span class="gate-card-body">
      <span class="gate-tag">刃 × 江田畜産</span>
      <span class="gate-name">コラボレーション商品</span>
@@ -10039,7 +10025,7 @@ body.is-member .product-card--organic .org-chk-lock {
    </a>
 
    <a class="gate-card gate-card--wide" href="oseibo.html">
-    <img class="gate-card-img" src="public/images/products/drive/oseibo-yaiba-set-box.jpg" alt="" loading="lazy" decoding="async">
+    <img class="gate-card-img" src="public/images/products/oseibo-gift-2026.jpg" alt="" loading="lazy" decoding="async">
     <span class="gate-card-veil"></span>
     <span class="gate-card-body">
      <span class="gate-tag">WINTER GIFT</span>
@@ -10053,251 +10039,7 @@ body.is-member .product-card--organic .org-chk-lock {
  </div>
 </section>
 
-
-<!-- ========= まとめ買い割引バー（全商品対象・Tom指示 2026-05-30） ========= -->
-<style>
-.shop-setdeal-bar { background: linear-gradient(90deg, var(--color-forest) 0%, var(--color-forest-deep) 100%); padding: 11px 0; }
-.shop-setdeal-inner { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; text-align: center; }
-.shop-setdeal-tag { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.16em; color: var(--color-forest); background: var(--color-gold); padding: 4px 13px; border-radius: 20px; font-weight: 700; white-space: nowrap; }
-.shop-setdeal-text { font-family: var(--font-jp); font-size: 13px; color: #fff; letter-spacing: 0.03em; }
-.shop-setdeal-text strong { color: #E5B547; font-weight: 700; }
-@media (max-width: 640px) { .shop-setdeal-text { font-size: 12px; } .shop-setdeal-inner { gap: 9px; } }
-</style>
-<!-- 2026-07-31: まとめ買い割引(2個5%/3個10%)を廃止したためバナー撤去 -->
-<!--
-<div class="shop-setdeal-bar">
- <div class="container shop-setdeal-inner">
- <span class="shop-setdeal-tag">まとめ買い割引</span>
- <span class="shop-setdeal-text"><strong>2個で5%OFF</strong>・<strong>3個で10%OFF</strong> 実施中（対象商品）</span>
- </div>
-</div>
--->
-
-<!-- ========= TRUST STRIP ========= -->
-<div class="shop-trust-strip">
- <div class="container">
- <div class="shop-trust-inner">
- <div class="shop-trust-item">❄️ <strong>冷凍便</strong> 賞味期限6ヶ月</div>
- <div class="shop-trust-item">🚫 <strong>抗生物質・ホルモン剤</strong> 不使用</div>
- <div class="shop-trust-item">送料 <strong data-en="Shipping ¥1,100">¥1,100</strong>（北海道・沖縄 ¥2,200）</div>
- </div>
- </div>
-</div>
-
-<!-- 📱 モバイル専用 セクションクイックナビ（横スクロール） -->
-<nav class="shop-quicknav" aria-label="ショップ内ナビ">
- <div class="shop-quicknav-inner">
- <a href="products.html" class="shop-quicknav-pill">商品一覧</a>
- <a href="#subscription" class="shop-quicknav-pill" data-en="Subscription">定期便</a>
- <a href="#quiz" class="shop-quicknav-pill">診断</a>
- <a href="#gift-highlight" class="shop-quicknav-pill">ギフト</a>
- <a href="#reviews" class="shop-quicknav-pill">💬 レビュー</a>
- <a href="#faq" class="shop-quicknav-pill">❓ FAQ</a>
- </div>
-</nav>
-
 <div class="shop-main-wrap">
-
-<!-- ========= 初回ご利用の方への誘導バナー ========= -->
-<section class="first-time-banner reveal" style="background: linear-gradient(135deg, #FAF7F0 0%, rgba(212,169,59,0.10) 100%); border-bottom: 1px solid rgba(212,169,59,0.25); padding: 24px 0;">
- <div class="container" style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;">
- <div style="flex:1;min-width:240px;">
- <p style="margin:0;font-size:13px;color:#0F3D2E;font-weight:700;letter-spacing:0.04em;">初めてのお客様へ</p>
- <p style="margin:6px 0 0;font-size:14px;color:#1A1A1A;line-height:1.6;">
- まずは <strong>「赤身スライス 200g (¥2,600)」</strong> か <strong>「特大ハンバーグ 250g (¥1,800)」</strong> をお試しください。 送料は ¥1,100（北海道・沖縄 ¥2,200）です。
- </p>
- </div>
- <div style="display:flex;gap:8px;flex-wrap:wrap;">
- <a href="products.html?cat=beef&amp;sub=slice" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#0F3D2E;color:#fff;border-radius:24px;font-size:13px;font-weight:700;text-decoration:none;">document.getElementById('products').scrollIntoView({behavior:'smooth'}),100);return false;" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#0F3D2E;color:#fff;border-radius:24px;font-size:13px;font-weight:700;text-decoration:none;">
- お試しを見る
- </a>
- <a href="subscription.html" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#fff;color:#0F3D2E;border:1.5px solid #0F3D2E;border-radius:24px;font-size:13px;font-weight:700;text-decoration:none;">
- 定期便も検討
- </a>
- </div>
- </div>
-</section>
-
-<!-- ========= 配送カウントダウンバー ========= -->
-<section class="ship-countdown-bar reveal">
- <div class="container">
- <div class="ship-cd-inner">
- <div class="ship-cd-icon">
- <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
- </div>
- <div class="ship-cd-content">
- <div class="ship-cd-headline" id="shipCdHeadline">本日のご注文で <strong>最短 3日後</strong>にお届け</div>
- <div class="ship-cd-meta" id="shipCdMeta"><span class="ship-cd-note">※ 最短3日目安です。北海道は1〜2日長くなります。年末年始やお盆期間は通常より1〜2日長くなる場合があります。</span></div>
- </div>
- <!-- Tom指示: ship-countdown-barのCTAボタン削除 → 配送日理解のみ目的 -->
- </div>
- </div>
-</section>
-
-<!-- ========= 🎁 キャンペーン特典の帯（中身と表示期間は public/js/gift-rules.js の CAMPAIGN が正。
-     期間外は gift-notice.js が hidden にするので、終わったあとの撤去作業は不要） ========= -->
-<section class="gift-campaign-bar" data-gift-campaign-host hidden>
- <div class="container"><div data-gift-campaign></div></div>
-</section>
-<style>
-/* ファーストビュー内なので reveal(スクロール表示)は使わない。常時表示させる */
-.nikunohi-bar{padding:0 0 18px;opacity:1;}
-.nikunohi-inner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px;border-radius:14px;
- background:linear-gradient(100deg,#7A1F1F 0%,#A02B2B 55%,#C0392B 100%);
- border:1px solid rgba(212,169,59,0.55);box-shadow:0 6px 20px rgba(122,31,31,0.22);
- text-decoration:none;color:#fff;transition:transform .18s ease,box-shadow .18s ease;}
-.nikunohi-inner:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(122,31,31,0.3);}
-.nikunohi-badge{flex:none;font-family:var(--font-jp-serif);font-size:13px;font-weight:700;letter-spacing:.08em;
- background:var(--color-gold,#D4A93B);color:#3A1A0C;padding:6px 14px;border-radius:999px;}
-.nikunohi-copy{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;flex:1;min-width:0;}
-.nikunohi-copy strong{font-family:var(--font-jp-serif);font-size:clamp(15px,2vw,19px);font-weight:700;}
-.nikunohi-price s{opacity:.65;font-size:13px;}
-.nikunohi-price b{color:var(--color-gold,#D4A93B);font-size:clamp(17px,2.4vw,22px);}
-.nikunohi-meta{font-size:12px;opacity:.92;}
-.nikunohi-meta b{color:var(--color-gold,#D4A93B);}
-.nikunohi-cta{flex:none;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.55);padding:7px 16px;border-radius:999px;}
-.tab--nikunohi{color:#A02B2B;border-color:rgba(160,43,43,.45);font-weight:700;}
-.tab--nikunohi.active{background:#A02B2B;border-color:#A02B2B;color:#fff;}
-.product-card--nikunohi{border:1.5px solid rgba(160,43,43,.4);box-shadow:0 4px 16px rgba(160,43,43,.12);}
-.product-card--nikunohi .product-price s{opacity:.55;font-size:12px;margin-right:4px;}
-.nikunohi-ribbon{position:absolute;top:10px;left:10px;z-index:2;background:#A02B2B;color:#fff;
- font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px;}
-.product-card--nikunohi .product-card-img{position:relative;}
-/* 「限定商品」リボン（カメノコ/シンシン等の単発限定品）。左上＝品目の性格、
-   右上の .limited-left-ribbon＝残数（limited-stock.js が在庫から自動生成）で役割を分ける。 */
-.limited-ribbon{position:absolute;top:10px;left:10px;z-index:2;background:#0F3D2E;color:#fff;
- font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px;}
-.product-card--limited{border:1.5px solid rgba(15,61,46,.35);box-shadow:0 4px 16px rgba(15,61,46,.12);}
-.product-card--limited .product-card-img{position:relative;}
-/* 旧・肉の日専用の残数スタイル（.limited-left 系に統合済み。CSSは互換のため残置） */
-.nikunohi-left{font-weight:800;white-space:nowrap;}
-.nikunohi-meta .nikunohi-left{display:inline-block;background:#fff;color:#A02B2B;font-size:12px;
- padding:3px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.14);}
-.nikunohi-meta .nikunohi-left.is-low{animation:nikunohiPulse 1.9s ease-in-out infinite;}
-.nikunohi-meta .nikunohi-left.is-soldout{background:rgba(255,255,255,.75);color:#6B7280;animation:none;}
-.shop-cat-desc .nikunohi-left,.product-desc .nikunohi-left{color:#A02B2B;}
-.nikunohi-left-ribbon{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#A02B2B;
- border:1.5px solid #A02B2B;font-size:11px;letter-spacing:.04em;padding:4px 10px;border-radius:999px;
- box-shadow:0 2px 10px rgba(160,43,43,.2);}
-.nikunohi-left-ribbon.is-low{animation:nikunohiPulse 1.9s ease-in-out infinite;}
-.nikunohi-left-ribbon.is-soldout{color:#6B7280;border-color:#9CA3AF;animation:none;}
-.nikunohi-urgency{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;
- padding:8px 12px;border-radius:9px;background:rgba(160,43,43,.07);border:1px dashed rgba(160,43,43,.38);
- color:#A02B2B;font-size:12px;font-weight:700;letter-spacing:.02em;}
-.nikunohi-urgency .nikunohi-left{font-size:13px;}
-.nikunohi-urgency .nikunohi-left.is-soldout{color:#6B7280;}
-/* 限定品カウント（public/js/limited-stock.js が全キャンペーン共通で使う。
-   キャンペーンごとに書き足す必要はない） */
-.limited-left{font-weight:800;white-space:nowrap;}
-.nikunohi-meta .limited-left{display:inline-block;background:#fff;color:#A02B2B;font-size:12px;
- padding:3px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.14);}
-.shop-cat-desc .limited-left,.product-desc .limited-left{color:#A02B2B;}
-.nikunohi-urgency .limited-left{font-size:13px;}
-.limited-left-ribbon{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#A02B2B;
- border:1.5px solid #A02B2B;font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;
- border-radius:999px;box-shadow:0 2px 10px rgba(160,43,43,.2);white-space:nowrap;}
-.limited-left.is-low,.limited-left-ribbon.is-low{animation:nikunohiPulse 1.9s ease-in-out infinite;}
-.limited-left.is-soldout,.limited-left-ribbon.is-soldout{background:rgba(255,255,255,.75);
- color:#6B7280;border-color:#9CA3AF;animation:none;}
-@media(prefers-reduced-motion:reduce){.limited-left,.limited-left-ribbon{animation:none!important;}}
-@keyframes nikunohiPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.07);}}
-@media(prefers-reduced-motion:reduce){.nikunohi-left{animation:none!important;}}
-@media(max-width:720px){
- .nikunohi-inner{gap:10px;padding:14px 16px;}
- .nikunohi-meta{width:100%;}
- .nikunohi-cta{margin-left:auto;}
-}
-</style>
-
-
-
-<!-- ========= ふるさと納税で江田和牛を ========= -->
-<details class="fold"><summary>和牛のこと ／ 江田畜産の育て方</summary>
-<section class="wagyu-guide section" id="about-wagyu">
- <div class="container">
- <div class="wagyu-guide-head reveal">
- <span class="eyebrow text-gold has-dash">Why Eda</span>
- <h2 class="wagyu-guide-title"><span class="wagyu-guide-emph">ご家族向け</span>に、選ばれる理由。</h2>
- <p class="wagyu-guide-lead">
- 共働きの忙しさも、無投薬肉が見つからない悩みも、ぜんぶ江田畜産が引き受けます。
- </p>
- </div>
-
- <div class="wagyu-guide-grid reveal">
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">01</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M13 2 L4 14 H12 L11 22 L20 10 H12 L13 2 Z"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">15分で完成、忙しい平日の味方。</h3>
- <p class="wagyu-guide-card-text">
- <strong>選ぶ手間が省けた</strong> ── スーパーで <strong>無投薬・ホルモン剤フリーのお肉</strong>を1つひとつ確認する手間は、想像以上の時間ロス。江田畜産なら全部クリア済み。流水で解凍するだけで、平日の夕食が15分で整います。
- </p>
- </article>
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">02</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M3 4 L20 4 L17 14 L7 14 L5 7 H3"/>
- <circle cx="9" cy="19" r="1.5"/>
- <circle cx="16" cy="19" r="1.5"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">「今日は何にしよう」がなくなる。</h3>
- <p class="wagyu-guide-card-text">
- <strong>カット不要・調理しやすい部位だけ</strong>を厳選して、必要なグラム数で小分け真空パック。スーパーで悩む時間も、お肉を切り分ける手間もゼロ。袋から出してそのまま調理に取りかかれます。
- </p>
- </article>
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">03</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M2 9V15H14V9H2Z"/>
- <path d="M14 11H18L21 14V15H14"/>
- <circle cx="6" cy="17" r="1.4" fill="currentColor"/>
- <circle cx="17" cy="17" r="1.4" fill="currentColor"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">最短3日でクール便お届け。</h3>
- <p class="wagyu-guide-card-text">
- 宮崎の自社加工場から直接ご自宅へ。<strong>最短3日目安です。北海道は1〜2日長くなります。年末年始やお盆期間は通常より1〜2日長くなる場合があります。</strong> <strong>送料 ¥1,100（北海道・沖縄 ¥2,200）</strong>。
- </p>
- </article>
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">04</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M12 2v4"/>
- <path d="M6 8 L18 8 L17 20 L7 20 L6 8 Z"/>
- <path d="M9 12 L9 18 M15 12 L15 18"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">冷凍で半年、ストックの安心。</h3>
- <p class="wagyu-guide-card-text">
- 真空パック冷凍で<strong>賞味期限 約6ヶ月</strong>。冷凍庫の常備品として、必要な分だけ取り出せるから「今夜何作ろう」が解決。<strong>食品ロスゼロ</strong>、まとめ買いで送料も無料に。
- </p>
- </article>
-
- </div>
- </div>
-</section>
-</details>
-
-<!-- 「はじめての方へ」セクションは削除 -->
 
 <!-- ========= SOCIAL PROOF ========= -->
 <section class="shop-proof" id="reviews">
