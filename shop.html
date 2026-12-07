@@ -9913,6 +9913,8 @@ body.is-member .product-card--organic .org-chk-lock {
 /* 上段4枚（和牛・平飼い鶏・刃コラボ・お米）は同じ寸法にそろえる。
    差し替える画像もこの比率（8:3）で作る。 */
 .shop-gate-grid .gate-card { aspect-ratio: 8 / 3; min-height: 0; }
+/* 横長3枚（商品一覧・定期便・お歳暮）も同じ寸法にそろえる。差し替える画像は 36:5 で作る。 */
+.gate-card--wide { aspect-ratio: 36 / 5; min-height: 0; }
 
 .gate-card--plain { background: #11180F; min-height: 132px; }
 .gate-card--plain .gate-card-body { align-items: center; text-align: center; }
@@ -9921,6 +9923,7 @@ body.is-member .product-card--organic .org-chk-lock {
 @media (max-width: 640px) {
   .shop-gate-grid { grid-template-columns: 1fr; }
   .shop-gate-grid .gate-card { aspect-ratio: 2 / 1; }
+  .gate-card--wide { aspect-ratio: 5 / 2; }
   .gate-card { min-height: 164px; }
   .gate-card--wide { min-height: 128px; }
 }
@@ -10255,134 +10258,6 @@ body.is-member .product-card--organic .org-chk-lock {
 </section>
 </details>
 
-<!-- ========= SUBSCRIPTION ========= -->
-<section class="shop-sub-cta" id="subscription">
- <div class="container">
- <div class="shop-sub-inner reveal">
-
- <!-- 1. ヘッドコピー -->
- <div class="shop-sub-head">
- <span class="sub-head-tag">
- <span class="sub-head-tag-dot"></span>
- BEST VALUE · 最もお得
- </span>
- <h2>
- <span class="sub-head-emph">最もお得な</span>
- <span class="sub-head-main">定期コース</span>
- </h2>
- <p class="sub-head-bullets">
- <span class="halfoff-only"><strong>初月半額</strong></span>
- <span><strong>配送無料</strong></span>
- <span><strong>スキップ可能</strong></span>
- <span><strong>カスタム可能</strong></span>
- </p>
- <p class="sub-head-fine">
- 月1回 自動でお届け / 解約は最低3ヶ月のご継続が条件
- </p>
- </div>
-
- <!-- 2. サイクル＋50%OFFバナーを横並び（シンプル版） -->
- <div class="shop-sub-band">
- <div class="sub-cycle-simple" id="subCycleVisual">
- <div class="sub-cycle-step">
- <span class="sub-cycle-step-label">ご注文</span>
- <span class="sub-cycle-step-date" id="subCycleToday">5/12</span>
- </div>
- <span class="sub-cycle-sep">→</span>
- <div class="sub-cycle-step sub-cycle-step--main">
- <span class="sub-cycle-step-label" id="subCycleFirstLabel">初回お届け</span>
- <span class="sub-cycle-step-date" id="subCycleFirst">6/1</span>
- <span class="sub-cycle-step-time" id="subCycleFirstTime">18:00-20:00</span>
- </div>
- <span class="sub-cycle-sep">→</span>
- <div class="sub-cycle-step sub-cycle-step--loop">
- <span class="sub-cycle-step-label">以降</span>
- <span class="sub-cycle-step-date sub-cycle-step-date--small">毎月1日</span>
- </div>
- </div>
- <div class="sub-promo-banner halfoff-only">
- <div class="sub-promo-banner-num">50<span style="font-size:0.55em;font-weight:700;vertical-align:0.2em;">%</span><span style="display:block;font-size:0.32em;letter-spacing:0.2em;margin-top:-2px;font-weight:700;">OFF</span></div>
- <div class="sub-promo-banner-text">
- <strong>初月50%OFF</strong>キャンペーン実施中
- <span class="sub-promo-deadline">
- <span class="sub-promo-deadline-dot"></span>
- <span class="sub-promo-deadline-label">残り</span>
- <strong id="subPromoDaysLeft">20</strong>
- <span class="sub-promo-deadline-unit">日</span>
- <span class="sub-promo-deadline-suffix" id="subPromoMonth" data-suffix="まで">5月末まで</span>
- </span>
- <span class="sub-promo-microcopy">今月入会のみ適用 / 来月以降は通常価格</span>
- </div>
- </div>
- </div>
-
- <!-- 3. プラン一覧 — 静的 HTML はフォールバック / __renderPlans(plans) で上書き -->
- <div class="shop-sub-plans-wrap">
- <div class="sub-plans-grid">
- <a href="subscription.html?plan=starter" class="sub-plan-mini">
- <div class="sub-plan-badge sub-plan-badge--mini">🌱</div>
- <div class="sub-plan-cycle">MINI · 毎月お届け</div>
- <div class="sub-plan-name">ミニ</div>
- <div class="sub-plan-target"><span class="sub-plan-target-size">1人暮らし</span><span class="sub-plan-target-spec">1.2kg・6品</span></div>
- <div class="sub-plan-pricing">
- <div class="sub-plan-price">¥9,280<small>/月</small></div>
- </div>
- <div class="sub-plan-cta-link">🛒 購入する →</div>
- </a>
- <a href="subscription.html?plan=regular" class="sub-plan-mini featured">
- <span class="sub-plan-tag">人気 No.1</span>
- <div class="sub-plan-badge sub-plan-badge--pro">🏆</div>
- <div class="sub-plan-cycle">LIGHT · 毎月お届け</div>
- <div class="sub-plan-name">ライト</div>
- <div class="sub-plan-target"><span class="sub-plan-target-size">1-2名</span><span class="sub-plan-target-spec">1.6kg・8品</span></div>
- <div class="sub-plan-pricing">
- <div class="sub-plan-price">¥12,300<small>/月</small></div>
- </div>
- <div class="sub-plan-cta-link">🛒 購入する →</div>
- </a>
- <a href="subscription.html?plan=volume" class="sub-plan-mini sub-plan-mini--vip">
- <span class="sub-plan-tag sub-plan-tag--vip">💰 お得</span>
- <div class="sub-plan-badge sub-plan-badge--vip">👑</div>
- <div class="sub-plan-cycle">FAMILY · 毎月お届け</div>
- <div class="sub-plan-name">ファミリー</div>
- <div class="sub-plan-target"><span class="sub-plan-target-size">3-4名</span><span class="sub-plan-target-spec">2.8kg・14品</span></div>
- <div class="sub-plan-pricing">
- <div class="sub-plan-price">¥21,800<small>/月</small></div>
- </div>
- <div class="sub-plan-cta-link">🛒 購入する →</div>
- </a>
- </div>
- </div>
-
- <!-- 4. 4つの特徴（プランの下に横並びで補強） -->
- <div class="shop-sub-features">
- <div class="shop-sub-feature halfoff-only">
- <strong>50%OFF 初月半額</strong>
- <p>初回限定で半額。和牛＋平飼い鶏を、まず気軽に。</p>
- </div>
- <div class="shop-sub-feature">
- <strong>¥0 配送無料</strong>
- <p>毎回、金額に関係なく送料無料。冷凍便でお届け。</p>
- </div>
- <div class="shop-sub-feature">
- <strong>⏸ スキップ可能</strong>
- <p>「今月はいらない」をLINEで1タップ。翌月から再開。</p>
- </div>
- <div class="shop-sub-feature">
- <strong>カスタム可能</strong>
- <p>「鶏多め」「赤身中心」「ステーキ追加」など、LINEで自由に。</p>
- </div>
- </div>
-
- <!-- 5. CTAボタン中央 — Tom指示「詳細を見るボタンのみ」 -->
- <div class="shop-sub-cta-row">
- <a href="subscription.html" class="btn btn-gold" style="font-size:14px">詳細を見る →</a>
- </div>
- <p class="shop-sub-fine"><span class="halfoff-only">※ 初月のみ50%OFF / 2回目以降は通常価格 / </span><span>解約は最低3ヶ月のご継続が条件（4回目以降いつでも可能）</span></p>
-
- </div>
- </div>
-</section>
 
 <!-- ========= HOW IT WORKS ========= -->
 <details class="fold"><summary>ご注文からお届けまで</summary>
@@ -10761,7 +10636,7 @@ body.is-member .product-card--organic .org-chk-lock {
 
  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:32px;">
  <a href="products.html" class="btn btn-gold" style="font-size:13px">Collection →</a>
- <a href="#subscription" class="btn" style="font-size:13px; border-color: var(--color-forest); color: var(--color-forest);">定期便を申し込む</a>
+ <a href="subscription.html" class="btn" style="font-size:13px; border-color: var(--color-forest); color: var(--color-forest);">定期便を申し込む</a>
  </div>
  </div>
 </section>
@@ -11072,176 +10947,6 @@ function toggleUnboxingSound() {
  </div>
 </section>
 
-<!-- ========= 贈答用（写真戻し + 2商品） ========= -->
-<section class="gift-highlight" id="gift-highlight">
-<!-- 旧 footer link 互換用 anchor -->
-<span id="gift" style="display:block;position:relative;top:-80px"></span>
- <div class="container">
-
- <!-- ====== シーズン別ギフト受付バナー（自動切替） ====== -->
- <div class="gift-season-banner" id="giftSeasonBanner" data-season="">
- <div class="gift-season-banner-inner">
- <div class="gift-season-icon" id="giftSeasonIcon">🎁</div>
- <div class="gift-season-text">
- <div class="gift-season-eyebrow" id="giftSeasonEyebrow">NOW ACCEPTING</div>
- <div class="gift-season-headline" id="giftSeasonHeadline">大切な方へのGIFT 受付中</div>
- <div class="gift-season-meta">
- <span class="gift-season-meta-item">
- <strong>📅 受付期間</strong>
- <span id="giftSeasonRange">通年</span>
- </span>
- <span class="gift-season-meta-item">
- <strong>🚚 出荷日</strong>
- <span id="giftSeasonShip">ご注文後 3〜5 日以内</span>
- </span>
- <span class="gift-season-meta-item gift-season-deadline" id="giftSeasonDeadlineBox" style="display:none">
- <strong>⏳ 締切まで</strong>
- <span id="giftSeasonDeadline">残り — 日</span>
- </span>
- </div>
- </div>
- <a href="#gift-products" class="gift-season-cta" id="giftSeasonCta">予約する →</a>
- </div>
- </div>
-
- <div class="gift-hi-inner">
- <div class="gift-hi-photo">
- <picture><source type="image/webp" srcset="public/images/products/drive/gift-box.webp"><img src="public/images/products/drive/gift-box.jpg" alt="江田畜産 御歳暮ギフトボックス（のし対応・化粧箱入り）" loading="lazy"></picture>
- <div class="gift-hi-photo-caption">
- <span class="gift-hi-photo-tag">のし対応 / 化粧箱</span>
- <p>御歳暮・お中元・内祝い、すべての贈答シーンに。</p>
- </div>
- </div>
- <div class="gift-hi-content">
- <span class="eyebrow text-gold has-dash" style="margin-bottom: 12px; display:block;">For Someone You Care</span>
- <h2>気遣いの贈り物に。</h2>
- <p>健康を大切にされる方への、特別な贈り物。<br/>江田畜産オリジナル化粧箱・のし無料・直接配送対応。<br/>冷凍で6ヶ月日持ちするから、相手の都合に合わせて召し上がっていただけます。</p>
- <ul class="gift-hi-features">
- <li>✓ のし・名入れ 無料</li>
- <li>✓ オリジナル化粧箱</li>
- <li>✓ 直接配送・カード同梱</li>
- <li>✓ 賞味期限6ヶ月で日持ち</li>
- </ul>
- <div class="gift-hi-occasions">
- <span class="gift-hi-occ">👶 出産・内祝い</span>
- <span class="gift-hi-occ">🌸 母の日・父の日</span>
- <span class="gift-hi-occ">🎁 お中元・お歳暮</span>
- <span class="gift-hi-occ">🏢 法人ギフト</span>
- </div>
- </div>
- </div>
-
- <!-- ギフト仕様の詳細は購入確定後のチェックアウト/確認ページに記載 -->
-
- <!-- ギフト商品 — 静的 HTML はフォールバック / スプシ動的レンダリング上書き対応 -->
- <div class="gift-products-grid" id="gift-products">
- <div class="gift-product-card">
- <div class="gift-product-img" style="background-image: image-set(url('public/images/products/drive/fillet.webp') type('image/webp'), url('public/images/products/drive/fillet.jpg'))">
- <span class="gift-product-rank">松</span>
- </div>
- <div class="gift-product-body">
- <h3>ヒレステーキ ギフト【松】</h3>
- <p>江田畜産が誇る希少部位 ヒレ。きめ細かな赤身で、脂身が少なく食べやすい上等。大切な方への上等の贈り物に。</p>
- <div class="gift-product-meta">
- <span class="gift-product-vol">ヒレステーキ 150g×3（計450g）</span>
- <span class="gift-product-price">¥12,900<small>送料込み・税込</small></span>
- </div>
- <button onclick="orderGift('matsu', 12900, 'ヒレステーキ ギフト【松】 450g')" class="gift-product-cta" data-en="Order as a gift →">贈答用に注文する →</button>
- </div>
- </div>
- <div class="gift-product-card">
- <div class="gift-product-img" style="background-image: image-set(url('public/images/products/drive/red-meat.webp') type('image/webp'), url('public/images/products/drive/red-meat.jpg'))">
- <span class="gift-product-rank rank-take">竹</span>
- </div>
- <div class="gift-product-body">
- <h3>赤身ステーキ ギフト【竹】</h3>
- <p>脂身少なめで鉄分・たんぱく質がしっかり摂れる赤身。健康志向・ご年配・筋トレ層への贈り物に。無投薬・ホルモン剤不使用。</p>
- <div class="gift-product-meta">
- <span class="gift-product-vol">赤身ステーキ 600g</span>
- <span class="gift-product-price">¥11,000<small>送料込み・税込</small></span>
- </div>
- <button onclick="orderGift('take', 11000, '赤身ステーキ ギフト【竹】 600g')" class="gift-product-cta" data-en="Order as a gift →">贈答用に注文する →</button>
- </div>
- </div>
- </div><!-- /.gift-products-grid -->
-
- <!-- 複数人へ送る導線（grid 外に移動: フル幅センター配置） -->
- <div class="gift-multi-cta">
- <div class="gift-multi-cta-inner">
- <span class="gift-multi-cta-icon" aria-hidden="true">
- <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
- <polyline points="20 12 20 22 4 22 4 12"/>
- <rect x="2" y="7" width="20" height="5"/>
- <line x1="12" y1="22" x2="12" y2="7"/>
- <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
- <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
- </svg>
- </span>
- <div class="gift-multi-cta-text">
- <strong>複数の方へ、まとめて贈りたい</strong>
- <small>1注文で <b>最大5箇所</b> までお届け先を分けて発送。各送り先で個別の<b>のし対応</b>。</small>
- </div>
- <a href="checkout.html?mode=multi" class="gift-multi-cta-btn">複数人へ送る →</a>
- </div>
- </div>
- <style>
- .gift-multi-cta {
- margin: 32px auto 8px;
- max-width: 880px;
- padding: 22px 32px;
- background:
- radial-gradient(circle at 0% 50%, rgba(255,229,148,0.12), transparent 60%),
- linear-gradient(135deg, rgba(212,169,59,0.14), rgba(212,169,59,0.04));
- border: 1.5px solid rgba(212,169,59,0.45);
- border-radius: 16px;
- box-shadow: 0 8px 24px rgba(212,169,59,0.12);
- }
- .gift-multi-cta-inner {
- display: flex;
- align-items: center;
- gap: 22px;
- }
- .gift-multi-cta-icon {
- font-size: 32px;
- flex-shrink: 0;
- width: 56px; height: 56px;
- display: inline-flex; align-items: center; justify-content: center;
- background: rgba(212,169,59,0.18);
- border-radius: 50%;
- border: 1.5px solid rgba(212,169,59,0.4);
- }
- .gift-multi-cta-text { flex: 1; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; color: white; }
- .gift-multi-cta-text strong { font-family: var(--font-jp); font-size: 16px; font-weight: 700; color: white; letter-spacing: 0.02em; }
- .gift-multi-cta-text small { font-size: 12.5px; color: rgba(255,255,255,0.78); }
- .gift-multi-cta-text b { color: var(--color-gold); font-weight: 700; }
- .gift-multi-cta-btn {
- flex-shrink: 0;
- padding: 14px 26px;
- background: linear-gradient(135deg, #FFE594, var(--color-gold), #B89030);
- color: var(--color-forest-deep);
- border-radius: 28px;
- font-family: var(--font-jp);
- font-size: 13.5px;
- font-weight: 700;
- text-decoration: none;
- white-space: nowrap;
- border: 1.5px solid rgba(255,229,148,0.6);
- box-shadow: 0 8px 22px rgba(212,169,59,0.4);
- transition: transform .2s;
- }
- .gift-multi-cta-btn:hover { transform: translateY(-2px); }
- @media (max-width: 720px) {
- .gift-multi-cta { padding: 16px 18px; margin: 32px 0 8px; }
- .gift-multi-cta-inner { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
- .gift-multi-cta-icon { font-size: 26px; width: 48px; height: 48px; }
- .gift-multi-cta-text { align-items: center; }
- .gift-multi-cta-text strong { font-size: 14px; }
- .gift-multi-cta-text small { font-size: 11.5px; }
- .gift-multi-cta-btn { width: 100%; text-align: center; padding: 13px; }
- }
- </style>
- </div>
-</section>
 
 </div><!-- /.shop-main-wrap -->
 
