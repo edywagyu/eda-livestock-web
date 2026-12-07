@@ -10042,6 +10042,37 @@ body.is-member .product-card--organic .org-chk-lock {
  </div>
 </section>
 
+
+<style>
+/* ===== 縦に並ぶブロックの地の色を、濃い→淡い→濃い…と交互にする
+        （2026-12-07 田崎さん指示）
+   折りたたみは閉じているときの見出し帯しか見えないので、そこの色を1本おきに変える。
+   開いたときの中身は読みやすさを優先して白地に戻す。 ===== */
+.shop-proof { background: #FAF7F0 !important; }
+.shop-proof .shop-proof-head .eyebrow,
+.shop-proof .shop-proof-head h2,
+.shop-proof .shop-proof-viewers { color: var(--color-forest, #0F3D2E) !important; }
+.shop-proof .shop-proof-viewers { opacity: .8; }
+.shop-proof .shop-proof-card { background: #fff !important; border: 1px solid rgba(15,61,46,.12); }
+/* カードの中の文字は、もともと濃い緑地に白で置かれていた。淡い地に変えたので濃い色へ戻す */
+.shop-proof .shop-proof-text { color: var(--color-ink, #1A1A1A) !important; }
+.shop-proof .shop-proof-name { color: var(--color-forest, #0F3D2E) !important; }
+.shop-proof .shop-proof-product { color: var(--color-ink-muted, #6b6b6b) !important; }
+
+.shop-main-wrap details.fold { border-top-color: rgba(15,61,46,.16); }
+.shop-main-wrap details.fold--dark { background: #0F3D2E; }
+.shop-main-wrap details.fold--dark > summary { color: #F4EFE4; }
+.shop-main-wrap details.fold--dark > summary::after { color: rgba(244,239,228,.72); }
+.shop-main-wrap details.fold--dark > summary:hover { background: rgba(255,255,255,.07); }
+.shop-main-wrap details.fold--light { background: #FAF7F0; }
+.shop-main-wrap details.fold--light > summary:hover { background: #fff; }
+
+/* 開いたら中身は白地（濃い地のままだと本文が読めない） */
+.shop-main-wrap details.fold[open] { background: #fff !important; }
+.shop-main-wrap details.fold[open] > summary { color: var(--color-forest, #0F3D2E) !important; }
+.shop-main-wrap details.fold[open] > summary::after { color: var(--color-ink-muted, #6b6b6b) !important; }
+</style>
+
 <div class="shop-main-wrap">
 
 <!-- ========= SOCIAL PROOF ========= -->
@@ -10148,7 +10179,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </section>
 
 <!-- ========= 保存・解凍・調理ガイド ========= -->
-<details class="fold"><summary>保存とおいしい食べ方</summary>
+<details class="fold fold--dark"><summary>保存とおいしい食べ方</summary>
 <section class="shop-guide section" id="guide">
  <div class="container">
  <div class="shop-guide-head reveal" style="text-align: center; margin-bottom: 56px;">
@@ -10208,7 +10239,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </details>
 
 <!-- ========= FAQ ========= -->
-<details class="fold"><summary>よくあるご質問</summary>
+<details class="fold fold--light"><summary>よくあるご質問</summary>
 <section class="shop-faq section-sm" id="faq">
  <div class="container">
  <div class="shop-faq-head reveal" style="text-align: center; margin-bottom: 56px;">
@@ -10265,7 +10296,7 @@ body.is-member .product-card--organic .org-chk-lock {
 
 
 <!-- ========= HOW IT WORKS ========= -->
-<details class="fold"><summary>ご注文からお届けまで</summary>
+<details class="fold fold--light"><summary>ご注文からお届けまで</summary>
 <section class="shop-how section-sm" id="how-to-order">
  <div class="container">
  <div class="shop-how-head reveal" style="text-align: center; margin-bottom: 48px;">
@@ -10583,7 +10614,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </style>
 
 <!-- ========= SPECS ========= -->
-<details class="fold"><summary>商品共通スペック（産地・保存・送料）</summary>
+<details class="fold fold--dark"><summary>商品共通スペック（産地・保存・送料）</summary>
 <section class="article-body" style="padding: 64px 0;">
  <div class="container-narrow reveal">
  <h3>商品共通スペック</h3>
@@ -10612,7 +10643,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </details>
 
 <!-- ========= 開封動画セクション（ポラロイド＋4ステップ タイムライン） ========= -->
-<details class="fold"><summary>お届けの中身</summary>
+<details class="fold fold--dark"><summary>お届けの中身</summary>
 <section class="unboxing-section" id="unboxing">
  <div class="container">
  <div class="unboxing-head">
@@ -10892,7 +10923,7 @@ function toggleUnboxingSound() {
 </section>
 
 <!-- ========= 比較表 ========= -->
-<details class="fold"><summary>スーパーのお肉との違い</summary>
+<details class="fold fold--light"><summary>スーパーのお肉との違い</summary>
 <section class="compare-section" id="compare">
  <div class="container">
  <div class="compare-head">
