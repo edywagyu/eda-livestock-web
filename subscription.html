@@ -3897,12 +3897,37 @@ function selectPlan(planKey, fromUser) {
  const itemsList = document.getElementById('detailItemsList');
  /* 2026-12-07 田崎さん指示。和牛だけのプランは「候補の中から毎月◯品」という売り方なので、
     候補を全部お届けするように見えていたのを直す。合計も実際の重さに合わせて書く。 */
+ /* 2026-12-07 田崎さん指示。和牛＋鶏も和牛だけも、毎月届く中身は変わる。
+    固定の献立のように見せず、「例」であることと、変わらないのは合計と品数だけ、を明記する。
+    鶏だけはモモとムネを半分ずつで固定なので、注記を出さない。 */
+ const lineKey = (window.EdaPlans && EdaPlans.lineOf) ? EdaPlans.lineOf(planKey).key : '';
+ const fixedNote = '合計 ' + (plan.weight || '') + '（全' + (plan.productCount || '') + '品）は毎月変わりません。';
  const poolHead = plan.isPool
    ? '<h3>' + plan.items.length + '種の中から、毎月' + (plan.productCount || '') + '品お届け</h3>'
-     + '<p class="sub-detail-pool-note">下の中から、月ごとに組み合わせが変わります。'
-     + '合計 ' + (plan.weight || '') + '（全' + (plan.productCount || '') + '品）は毎月変わりません。</p>'
-   : '<h3>毎月お届けの内容例</h3>';
- itemsList.innerHTML = poolHead + plan.items.map(it => `
+     + '<p class="sub-detail-pool-note">下の中から、月ごとに組み合わせが変わります。' + fixedNote + '</p>'
+   : (lineKey === 'chicken'
+       ? '<h3>毎月お届けの内容例</h3>'
+       : '<h3>毎月お届けの内容例</h3>'
+         + '<p class="sub-detail-pool-note">下は一例です。月ごとに部位の組み合わせが変わります。' + fixedNote + '</p>');
+ /* 2026-12-07 田崎さん指示。候補をそのまま並べると、ミニもライトもファミリーも
+    同じ6行になってしまい、プランごとの差が出ない。
+    プランの品数ぶんだけ候補を順に取り（足りなければ2巡目に入り、同じ品は「×2」でまとめる）、
+    そのプランの合計（800g / 1.2kg / 1.6kg）と行の合計が合うようにする。 */
+ let viewItems = plan.items;
+ if (plan.isPool && plan.productCount > 0 && plan.items.length) {
+   const picked = [];
+   for (let i = 0; i < plan.productCount; i++) {
+     const base = plan.items[i % plan.items.length];
+     const hit = picked.filter(x => x.name === base.name)[0];
+     if (hit) hit.__n += 1;
+     else picked.push(Object.assign({}, base, { __n: 1 }));
+   }
+   viewItems = picked.map(x => {
+     const unit = String(x.qty || '').trim();
+     return Object.assign({}, x, { qty: x.__n > 1 ? unit + ' × ' + x.__n : unit });
+   });
+ }
+ itemsList.innerHTML = poolHead + viewItems.map(it => `
  <div class="sub-detail-item-row">
  <div class="sub-detail-item-img" style="background-image:url('${it.img}')"></div>
  <div class="sub-detail-item-info">
