@@ -536,6 +536,14 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 .sub-choice-eyebrow{ margin:0 0 8px; font-size:10px; letter-spacing:.34em; color:var(--color-gold,#D4A93B); }
 .sub-choice-title{ margin:0 0 10px; font-family:var(--font-display); font-size:clamp(22px,3vw,30px); color:var(--color-forest,#0F3D2E); }
 
+/* 読み込み中の仮のカード（2026-12-07 田崎さん指示） */
+.sub-plan-skeleton{
+  min-height:420px; border-radius:16px; border:1.5px solid rgba(15,61,46,.08);
+  background:linear-gradient(100deg, rgba(15,61,46,.05) 30%, rgba(15,61,46,.10) 50%, rgba(15,61,46,.05) 70%);
+  background-size:220% 100%; animation:subSkel 1.2s ease-in-out infinite;
+}
+@keyframes subSkel{ from{ background-position:120% 0; } to{ background-position:-20% 0; } }
+
 /* 申込みの前の2択（2026-12-07 田崎さん指示） */
 .sub-choice{ margin:0 0 26px; text-align:center; }
 .sub-choice-lead{ margin:0 0 14px; font-size:13px; color:var(--color-ink-muted,#6B6B6B); }
@@ -2496,7 +2504,7 @@ body.is-applying .sub-apply-back { display:inline-flex; }
  家族の冷凍庫に。
  </h1>
  <p class="sub-hero-sub">
- 抗生物質・ホルモン剤を使わない<strong style="color:#FFD773;font-weight:600;">国産和牛＋平飼い鶏</strong>を、毎月1回ご自宅へ。<br/>
+ 抗生物質・ホルモン剤を使わない<strong style="color:#FFD773;font-weight:600;">国産黒毛和牛＋平飼い鶏</strong>を、毎月1回ご自宅へ。<br/>
  こうした定期便を運営しているのは、日本で江田畜産のみです。
  </p>
 
@@ -2512,7 +2520,6 @@ body.is-applying .sub-apply-back { display:inline-flex; }
  <span class="sub-hero-trust-item">カスタマイズ可</span>
  </div>
 
- <p class="sub-hero-source">※ 和牛は宮崎・江田畜産の農場で。平飼い鶏は大分の信頼できる生産者と連携。</p>
  </div>
 </section>
 
@@ -2656,7 +2663,13 @@ body.is-applying .sub-apply-back { display:inline-flex; }
  <div class="sub-line-tabs" id="subLineTabs" role="tablist" aria-label="定期便の系統"></div>
 
  <div class="sub-plans-grid" id="subPlansGrid">
-<!-- カードは public/js/eda-plans.js がシートの内容から作る（直書きしない） -->
+<!-- カードは public/js/eda-plans.js がシートの内容から作る（直書きしない）。
+     2026-12-07 田崎さん指示。シートの読み込みに数秒かかり、その間まっさらに見えて
+     「押しても何も起きない」と感じるため、箱の形だけ先に出しておく。
+     カードが描かれたタイミングで、この3つは丸ごと置き換わる。 -->
+ <div class="sub-plan-skeleton" aria-hidden="true"></div>
+ <div class="sub-plan-skeleton" aria-hidden="true"></div>
+ <div class="sub-plan-skeleton" aria-hidden="true"></div>
  </div>
  </div>
 </section>
@@ -2792,7 +2805,7 @@ body.is-applying .sub-apply-back { display:inline-flex; }
 <section class="sub-checkout" id="checkout">
  <div class="container">
  <div class="sub-checkout-inner">
- <button type="button" class="sub-apply-back" id="applyBack">← プランを選び直す</button>
+ <button type="button" class="sub-apply-back" id="applyBack">← 定期便プランを選ぶ</button>
  <div class="sub-checkout-head">
  <div class="sub-checkout-eyebrow">APPLICATION FORM</div>
  <h2 class="sub-checkout-title">定期便 申込フォーム</h2>
@@ -3872,7 +3885,7 @@ document.addEventListener('click', (e) => {
    このまま申し込む → フォームを開いて、お届け先の入力へ */
 /* 画面の切り替え（2026-12-07 田崎さん指示）
    normal → choosing（カスタマイズするか2択）→ customizing（追加）→ applying（申込フォーム） */
-function subGoto(screen) {
+function subGoto(screen, fromHistory) {
   var b = document.body;
   b.classList.remove('is-choosing', 'is-customizing', 'is-applying');
   var form = document.getElementById('checkoutForm');
@@ -3885,7 +3898,21 @@ function subGoto(screen) {
     var d = document.getElementById('detail');
     if (d) window.scrollTo({ top: d.getBoundingClientRect().top + window.pageYOffset - 60, behavior: 'auto' });
   }
+  /* 2026-12-07 田崎さん指示。パソコンの「戻る」で1画面ずつ戻れるようにする。
+     画面を進めるたびに履歴を1つ積み、戻るが来たらその画面に描き直す。
+     fromHistory=true は popstate から呼ばれたとき（そこでは積まない）。 */
+  if (!fromHistory) {
+    try {
+      history.pushState({ subScreen: screen || '' }, '',
+        screen ? ('#' + screen) : location.pathname + location.search);
+    } catch (e) {}
+  }
 }
+
+window.addEventListener('popstate', function (ev) {
+  var st = (ev.state && ev.state.subScreen) || '';
+  subGoto(st || null, true);
+});
 
 document.addEventListener('click', function (e) {
   if (e.target.closest('#choiceCustomize'))  { subGoto('customizing'); return; }
