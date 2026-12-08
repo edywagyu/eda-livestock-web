@@ -91,10 +91,10 @@
       note: '和牛と鶏、どちらも毎月。いちばん人気の組み合わせです。',
       test: function (id) { return !/^wagyu_|^chicken_/.test(id); } },
     { key: 'wagyu',   emoji: '🐃',   name: '和牛だけ', lead: '和牛のみ楽しみたい方',
-      note: '月ごとに用途（ステーキ／焼肉／すき焼き／しゃぶしゃぶ）が変わります。',
+      note: '部位の組み合わせは、その月のいちばん良いところからお任せで。ステーキにも、焼肉にも、鍋にも使えるようにお詰めします。',
       test: function (id) { return /^wagyu_/.test(id); } },
     { key: 'chicken', emoji: '🐓',   name: '鶏だけ',   lead: '鶏肉のみ楽しみたい方',
-      note: '大分県・無投薬の平飼い鶏。モモとムネを半分ずつお届けします。',
+      note: '大分県・無投薬の平飼い鶏。モモ・ムネ・ミンチを毎月お届けします。',
       test: function (id) { return /^chicken_/.test(id); } }
   ];
 
