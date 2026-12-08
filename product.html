@@ -1141,7 +1141,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
   <section class="pdp-bundle" id="pdpBundle" hidden>
     <p class="pdp-related-title" id="pdpBdEyebrow">— Frequently Bought Together —</p>
     <h2 class="pdp-bundle-lead" id="pdpBdLead">よく一緒に買われています。</h2>
-    <p class="pdp-bd-howto">「追加」を押すと、下のボタンでまとめてカートに入れられます。</p>
+    <p class="pdp-bd-howto">追加をタップすると、カートに追加されます。</p>
     <div class="pdp-bd-cards" id="pdpBdCards"></div>
     <div class="pdp-bd-box">
       <div class="pdp-bd-row" id="pdpBdRow"></div>
@@ -2099,24 +2099,13 @@ details[open] .pdp-detail-summary::after { content: '−'; }
         <button type="button" class="pdp-bd-add" data-i="${i}">追加</button>
       </article>`).join('');
     function sync() {
-      const on = [].slice.call(document.querySelectorAll('.pdp-bd-cb'))
-        .map((cb, i) => cb.checked ? items[i] : null).filter(Boolean);
+      /* 2026-12-08 田崎さん指示。チェックで選ぶのをやめたので、ここは常に全品が対象。
+         「追加」は1品ずつその場でカートへ、下のボタンはまとめてカートへ。 */
+      const on = items;
       const total = on.reduce((s, x) => s + x.unit * x.q, 0);
-      /* 2026-10-23 田崎さん指示: 上のカードと同じ商品をもう一度並べていて二重だった。
-         ここは「いま何点選んでいるか」だけにする。 */
-      document.getElementById('pdpBdRow').innerHTML = on.length
-        ? '<div class="pdp-bd-count">選んでいるのは <b>' + on.length + '</b> 商品（' + items.length + '商品中）・合計 <b>'
-            + on.reduce(function (s2, x) { return s2 + x.q; }, 0) + '</b> 点</div>'
-        : '<div class="pdp-bd-empty">追加をタップすると、カートに追加されます。</div>';
-      /* 2026-12-08 田崎さん指示。「入れる／外している」の文字はやめ、
-         追加ボタンの見た目だけで入っているかどうかを表す。 */
-      document.querySelectorAll('.pdp-bd-add').forEach(function (b) {
-        var cb = document.querySelector('.pdp-bd-cb[data-i="' + b.dataset.i + '"]');
-        var onNow = cb && cb.checked;
-        b.textContent = onNow ? '追加済み' : '追加';
-        b.classList.toggle('is-on', !!onNow);
-        b.setAttribute('aria-pressed', onNow ? 'true' : 'false');
-      });
+      document.getElementById('pdpBdRow').innerHTML =
+        '<div class="pdp-bd-empty">追加をタップすると、カートに追加されます。</div>';
+
       document.getElementById('pdpBdTotal').textContent = on.length ? '合計 ¥' + total.toLocaleString() : '';
       /* 🍚 送料無料の判定はお米を除いた合計で行う */
       const nonRiceTotal = on.reduce((s2, x) => isRiceP(x.p) ? s2 : s2 + x.unit * x.q, 0);
@@ -2128,21 +2117,11 @@ details[open] .pdp-detail-summary::after { content: '−'; }
       const btn = document.getElementById('pdpBdBtn');
       btn.disabled = !on.length;
       btn.textContent = on.length
-        ? (on.length === items.length ? on.length + 'つすべてをカートに追加する：¥' + total.toLocaleString()
-                                      : on.length + '点をカートに追加する：¥' + total.toLocaleString())
+        ? on.length + 'つすべてをカートに追加する：¥' + total.toLocaleString()
         : 'カートに追加する';
       btn.__items = on;
     }
-    document.querySelectorAll('.pdp-bd-cb').forEach(cb => cb.addEventListener('change', sync));
-    document.querySelectorAll('.pdp-bd-add').forEach(function (b) {
-      b.addEventListener('click', function (e) {
-        e.preventDefault();
-        var cb = document.querySelector('.pdp-bd-cb[data-i="' + b.dataset.i + '"]');
-        if (!cb) return;
-        cb.checked = !cb.checked;
-        sync();
-      });
-    });
+
 
     /* 2026-10-23 田崎さん指示: 商品ごとに個数を決められるようにする。
        items[i].q を直接書き換えるので、合計・ボタン文言・カート投入は
@@ -2156,15 +2135,13 @@ details[open] .pdp-detail-summary::after { content: '−'; }
         items[i].q = next;
         var num = document.querySelector('.pdp-bd-qnum[data-i="' + i + '"]');
         if (num) num.textContent = next;
-        /* 数を触ったのに外れたままだと意図とズレるので、入れる状態に戻す */
-        var cb = document.querySelector('.pdp-bd-cb[data-i="' + i + '"]');
-        if (cb && !cb.checked) cb.checked = true;
         sync();
       });
     });
-    document.getElementById('pdpBdBtn').addEventListener('click', function () {
-      const on = this.__items || [];
-      if (!on.length) return;
+    /* 2026-12-08 田崎さん指示。「追加」を押したら、その場でカートに入れる。
+       下の「すべてカートに追加する」でも同じ処理を使う。 */
+    function pushBundleToCart(on) {
+      if (!on || !on.length) return false;
       /* 既存の pdpPushToCart と同じ localStorage 'eda-cart' 形式で積む */
       try {
         const cart = JSON.parse(localStorage.getItem('eda-cart') || '[]');
@@ -2187,7 +2164,27 @@ details[open] .pdp-detail-summary::after { content: '−'; }
           } catch (e) {}
         });
         localStorage.setItem('eda-cart', JSON.stringify(cart));
-      } catch (e) { console.error(e); return; }
+      } catch (e) { console.error(e); return false; }
+      try { if (typeof renderCart === 'function') renderCart(); } catch (e) {}
+      return true;
+    }
+
+    document.querySelectorAll('.pdp-bd-add').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        var i = +b.dataset.i;
+        if (!items[i]) return;
+        if (!pushBundleToCart([items[i]])) return;
+        var t = b.textContent;
+        b.textContent = '✓ 追加しました';
+        b.classList.add('is-on');
+        b.disabled = true;
+        setTimeout(function () { b.textContent = t; b.classList.remove('is-on'); b.disabled = false; }, 1800);
+      });
+    });
+
+    document.getElementById('pdpBdBtn').addEventListener('click', function () {
+      if (!pushBundleToCart(items)) return;
       const t = this.textContent;
       this.textContent = '✓ カートに追加しました';
       this.disabled = true;
