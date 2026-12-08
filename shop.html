@@ -1768,7 +1768,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 /* ================ HERO (改) ================ */
 .shop-hero {
  position: relative;
- min-height: 92vh;
+ min-height: 68vh;   /* 2026-12-08 田崎さん指示で縦を小さく（元 92vh） */
  display: flex;
  align-items: center;
  overflow: hidden;
@@ -9721,7 +9721,7 @@ body.is-member .product-card--organic .org-chk-lock {
 }
 </style>
 <!-- 定期便プランの正本(subscription_plans シート)を読む部品 -->
-<script src="public/js/eda-plans.js?v=003"></script>
+<script src="public/js/eda-plans.js?v=004"></script>
 <!-- 50OFF-PAUSE 2026-11-30: 初月50%OFF を止めている間、半額の販促表示を出さない。
      再開するときは下の false を true に戻すだけ（金額の正本はシート subscription_plans）。 -->
 <script>window.EDA_HALFOFF=false;try{document.documentElement.classList.toggle('halfoff-on',!!window.EDA_HALFOFF);}catch(e){}</script>
@@ -9789,7 +9789,7 @@ body.is-member .product-card--organic .org-chk-lock {
 <section class="shop-hero">
  <picture><source type="image/webp" srcset="public/images/logo/eda-livestock-logo-transparent.webp"><img loading="lazy" decoding="async" class="hero-bg-mark" src="public/images/logo/eda-livestock-logo-transparent.png" alt=""/></picture>
  <div class="shop-hero-bg">
- <img class="shop-hero-img" src="public/images/products/drive/sirloin.webp" alt="" loading="eager" fetchpriority="high"/>
+ <img class="shop-hero-img" src="public/images/farm/hero-meat-2026.jpg?v=20261207d" alt="" loading="eager" fetchpriority="high"/>
  <div class="shop-hero-overlay"></div>
  </div>
  <div class="container shop-hero-content">
@@ -9805,7 +9805,7 @@ body.is-member .product-card--organic .org-chk-lock {
  抗生物質・ホルモン剤 不使用。長期肥育、自然のリズムで育てた和牛。<em>毎日の食卓に、信頼を。</em>
  </p>
  <div class="shop-hero-cta hero-anim-cta">
- <a href="#products" class="btn btn-gold hero-btn-primary">
+ <a href="products.html" class="btn btn-gold hero-btn-primary">
  <span data-en="View products">商品を見る</span>
  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
  </a>
@@ -9826,1043 +9826,256 @@ body.is-member .product-card--organic .org-chk-lock {
  </div>
 </section>
 
-<!-- ========= まとめ買い割引バー（全商品対象・Tom指示 2026-05-30） ========= -->
+
+<!-- ========= 入口ボタン（2026-12-07 田崎さん指示・プレビュー）=========
+     ショップの一番上に置く入口。高級感（黒地＋金の細線＋明朝）で統一。
+     🔴 画像はすべて既存の本番素材。放牧写真は社内に無いため、
+        ヒーローは牛舎の写真（cattle-03）を暫定で入れている。 -->
 <style>
-.shop-setdeal-bar { background: linear-gradient(90deg, var(--color-forest) 0%, var(--color-forest-deep) 100%); padding: 11px 0; }
-.shop-setdeal-inner { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; text-align: center; }
-.shop-setdeal-tag { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.16em; color: var(--color-forest); background: var(--color-gold); padding: 4px 13px; border-radius: 20px; font-weight: 700; white-space: nowrap; }
-.shop-setdeal-text { font-family: var(--font-jp); font-size: 13px; color: #fff; letter-spacing: 0.03em; }
-.shop-setdeal-text strong { color: #E5B547; font-weight: 700; }
-@media (max-width: 640px) { .shop-setdeal-text { font-size: 12px; } .shop-setdeal-inner { gap: 9px; } }
+/* 牛の写真が見えるように、ヒーローの覆いを薄くする（元のCSSは触らず上書き）。
+   元に戻すときはこのブロックを消すだけでよい。 */
+.shop-hero .shop-hero-overlay {
+  background:
+    linear-gradient(90deg, rgba(5,16,10,.80) 0%, rgba(5,16,10,.46) 52%, rgba(5,16,10,.30) 100%),
+    linear-gradient(180deg, rgba(5,16,10,.22) 0%, rgba(5,16,10,.40) 60%, rgba(5,16,10,.72) 100%);
+}
+.shop-hero .shop-hero-img { object-position: center 50%; filter: saturate(.96) contrast(1.03); }
+
+/* ===== おすすめ商品（ベスト5）— 小さくまとめる ===== */
+.shop-pick { margin-bottom: clamp(30px, 4.5vw, 52px); padding-bottom: clamp(28px, 4vw, 44px);
+  border-bottom: 1px solid rgba(206,160,9,.22); }
+.shop-pick-head { text-align: center; margin-bottom: clamp(16px, 2.2vw, 24px); }
+.shop-pick-title { font-family: var(--font-display); font-size: clamp(18px, 2.2vw, 24px); color: #F4EFE4;
+  margin: 0; font-weight: 400; letter-spacing: 0.1em; }
+.shop-pick-note { font-size: 11px; color: rgba(244,239,228,.56); margin: 7px 0 0; letter-spacing: 0.1em; }
+.shop-pick-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(8px, 1.1vw, 14px);
+  max-width: 820px; margin: 0 auto; }
+.pick-card { position: relative; display: block; text-decoration: none; }
+.pick-card > span { display: block; }
+.pick-thumb { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
+  border: 1px solid rgba(206,160,9,.30); background: #11180F; }
+.pick-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.pick-card:hover .pick-thumb img { transform: scale(1.06); }
+.pick-rank { position: absolute; display: grid; top: 0; left: 0; z-index: 2; min-width: 24px; height: 24px; padding: 0 6px;
+  display: grid; place-items: center; background: #CEA009; color: #0B130E;
+  font-family: var(--font-display); font-size: 12px; letter-spacing: 0.04em; }
+.pick-name { margin: 9px 0 0; font-size: 12px; line-height: 1.5; color: #EDE6D8; letter-spacing: 0.02em; }
+.pick-price { margin: 3px 0 0; font-size: 12px; color: #CEA009; letter-spacing: 0.04em; }
+@media (max-width: 860px) {
+  .shop-pick-list { grid-template-columns: repeat(5, minmax(108px, 1fr)); overflow-x: auto;
+    -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .shop-pick-list::-webkit-scrollbar { display: none; }
+  .pick-name { font-size: 11px; }
+}
+
+.shop-gate { background: #0B130E; padding: clamp(36px, 5vw, 64px) 0 clamp(40px, 6vw, 72px); }
+.shop-gate-head { text-align: center; margin-bottom: clamp(22px, 3vw, 34px); }
+.shop-gate-eyebrow { font-size: 11px; letter-spacing: 0.34em; color: #CEA009; margin: 0 0 12px; text-transform: uppercase; }
+.shop-gate-title { font-family: var(--font-display); font-size: clamp(22px, 3.2vw, 34px); color: #F4EFE4; margin: 0; font-weight: 400; letter-spacing: 0.06em; }
+.shop-gate-rule { width: 52px; height: 1px; background: #CEA009; margin: 16px auto 0; }
+
+.shop-gate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.6vw, 20px); }
+.shop-gate-grid + .shop-gate-grid { margin-top: clamp(12px, 1.6vw, 20px); }
+.shop-gate-stack { display: grid; gap: clamp(12px, 1.6vw, 20px); margin-top: clamp(12px, 1.6vw, 20px); }
+
+.gate-card { position: relative; display: block; overflow: hidden; border: 1px solid rgba(206,160,9,.38);
+  text-decoration: none; min-height: 210px; isolation: isolate; transition: border-color .3s ease, transform .3s ease; }
+.gate-card:hover { border-color: #CEA009; transform: translateY(-3px); }
+.gate-card--wide { min-height: 150px; }
+.gate-card-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transform: scale(1.02); transition: transform .6s ease; z-index: 0; }
+.gate-card:hover .gate-card-img { transform: scale(1.07); }
+.gate-card-veil { position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(8,14,9,.34) 0%, rgba(8,14,9,.70) 62%, rgba(8,14,9,.86) 100%); }
+.gate-card--wide .gate-card-veil { background: linear-gradient(90deg, rgba(8,14,9,.86) 0%, rgba(8,14,9,.62) 58%, rgba(8,14,9,.40) 100%); }
+.gate-card-body { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column;
+  justify-content: flex-end; gap: 6px; padding: clamp(18px, 2.4vw, 28px); min-height: inherit; }
+.gate-card--wide .gate-card-body { justify-content: center; }
+.gate-tag { font-size: 10px; letter-spacing: 0.26em; color: #CEA009; margin: 0; }
+.gate-name { font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 27px); color: #fff;
+  margin: 0; font-weight: 400; letter-spacing: 0.06em; line-height: 1.35; }
+.gate-note { font-size: 12px; color: rgba(255,255,255,.74); margin: 0; letter-spacing: 0.04em; }
+.gate-arrow { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px;
+  font-size: 12px; letter-spacing: 0.14em; color: #CEA009; }
+.gate-arrow::after { content: ""; width: 26px; height: 1px; background: #CEA009; transition: width .3s ease; }
+.gate-card:hover .gate-arrow::after { width: 42px; }
+
+/* 商品一覧だけ、矢印の線を文字の両側に出す */
+.gate-card--plain .gate-arrow::before { content: ""; width: 26px; height: 1px; background: #CEA009;
+  transition: width .3s ease; }
+.gate-card--plain:hover .gate-arrow::before { width: 42px; }
+
+/* もともと黒地で作られた画像（お歳暮）は、覆いを薄くしないと真っ黒に潰れる。 */
+.gate-card--dark-art .gate-card-veil {
+  background: linear-gradient(90deg, rgba(0,0,0,.74) 0%, rgba(0,0,0,.34) 42%, rgba(0,0,0,.10) 100%);
+}
+
+/* 背景写真を置かないボタン（商品一覧）。文字は中央に。 */
+.gate-card--plain { background: #11180F; min-height: 132px; }
+.gate-card--plain .gate-card-body { align-items: center; text-align: center; }
+.gate-card--plain .gate-arrow { justify-content: center; }
+
+/* 上段4枚（和牛・平飼い鶏・刃コラボ・お米）は同じ寸法にそろえる。
+   差し替える画像もこの比率（8:3）で作る。 */
+.shop-gate-grid .gate-card { aspect-ratio: 8 / 3; min-height: 0; }
+/* 横長3枚（商品一覧・定期便・お歳暮）も同じ寸法にそろえる。差し替える画像は 36:5 で作る。 */
+.gate-card--wide { aspect-ratio: 36 / 5; min-height: 0; }
+
+.gate-card--plain { background: #11180F; min-height: 132px; }
+.gate-card--plain .gate-card-body { align-items: center; text-align: center; }
+.gate-card--plain .gate-arrow { justify-content: center; }
+
+@media (max-width: 640px) {
+  .shop-gate-grid { grid-template-columns: 1fr; }
+  .shop-gate-grid .gate-card { aspect-ratio: 2 / 1; }
+  .gate-card--wide { aspect-ratio: 5 / 2; }
+  .gate-card { min-height: 164px; }
+  .gate-card--wide { min-height: 128px; }
+}
 </style>
-<!-- 2026-07-31: まとめ買い割引(2個5%/3個10%)を廃止したためバナー撤去 -->
-<!--
-<div class="shop-setdeal-bar">
- <div class="container shop-setdeal-inner">
- <span class="shop-setdeal-tag">まとめ買い割引</span>
- <span class="shop-setdeal-text"><strong>2個で5%OFF</strong>・<strong>3個で10%OFF</strong> 実施中（対象商品）</span>
- </div>
-</div>
--->
 
-<!-- ========= TRUST STRIP ========= -->
-<div class="shop-trust-strip">
+<section class="shop-gate" id="shop-gate">
  <div class="container">
- <div class="shop-trust-inner">
- <div class="shop-trust-item">❄️ <strong>冷凍便</strong> 賞味期限6ヶ月</div>
- <div class="shop-trust-item">🚫 <strong>抗生物質・ホルモン剤</strong> 不使用</div>
- <div class="shop-trust-item">送料 <strong data-en="Shipping ¥1,100">¥1,100</strong>（北海道・沖縄 ¥2,200）</div>
- </div>
- </div>
-</div>
 
-<!-- 📱 モバイル専用 セクションクイックナビ（横スクロール） -->
-<nav class="shop-quicknav" aria-label="ショップ内ナビ">
- <div class="shop-quicknav-inner">
- <a href="#products" class="shop-quicknav-pill">商品一覧</a>
- <a href="#subscription" class="shop-quicknav-pill" data-en="Subscription">定期便</a>
- <a href="#quiz" class="shop-quicknav-pill">診断</a>
- <a href="#gift-highlight" class="shop-quicknav-pill">ギフト</a>
- <a href="#reviews" class="shop-quicknav-pill">💬 レビュー</a>
- <a href="#faq" class="shop-quicknav-pill">❓ FAQ</a>
+  <!-- ===== おすすめ商品（今売れている人気の商品ベスト5・2026-12-07 田崎さん指示）=====
+       並びは popular.js が取ってくる売れ行き（GAS public_popular → 落ちたら
+       public/data/popular.json）。商品カードがこのページから無くなったので、
+       マスターから直接ひいて描く。データが来なければ何も出さない。 -->
+  <div class="shop-pick" id="shopPick" hidden>
+   <div class="shop-pick-head">
+    <h2 class="shop-pick-title">おすすめ商品</h2>
+    <p class="shop-pick-note">今売れている人気の商品ベスト5</p>
+   </div>
+   <div class="shop-pick-list" id="shopPickList"></div>
+  </div>
+
+  <div class="shop-gate-head">
+   <p class="shop-gate-eyebrow">Eda Livestock</p>
+   <h2 class="shop-gate-title">お探しのものから、お選びください。</h2>
+   <div class="shop-gate-rule"></div>
+  </div>
+
+  <!-- 1段目：和牛 / 平飼い鶏 -->
+  <div class="shop-gate-grid">
+   <a class="gate-card" href="products.html?cat=beef">
+    <img class="gate-card-img" src="public/images/farm/pasture-wagyu.jpg?v=20261207f" alt="" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
+    <span class="gate-card-body">
+     <span class="gate-tag">WAGYU</span>
+     <span class="gate-name">無投薬　江田和牛</span>
+     <span class="gate-note">抗生物質・ホルモン剤 不使用／長期肥育</span>
+     <span class="gate-arrow">商品を見る</span>
+    </span>
+   </a>
+
+   <a class="gate-card" href="products.html?cat=chicken">
+    <img class="gate-card-img" src="public/images/farm/pasture-chicken.jpg?v=20261207b" alt="" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
+    <span class="gate-card-body">
+     <span class="gate-tag">CHICKEN</span>
+     <span class="gate-name">無投薬　平飼い鶏</span>
+     <span class="gate-note">豊後鶏・無投薬／平飼い</span>
+     <span class="gate-arrow">商品を見る</span>
+    </span>
+   </a>
+  </div>
+
+  <!-- 2段目：刃コラボ / 期間限定の米 -->
+  <div class="shop-gate-grid">
+   <a class="gate-card" href="products.html?cat=beef&amp;sub=collab">
+    <img class="gate-card-img" src="public/images/logo/yaiba-x-eda.png?v=20261207b" alt="刃 × 江田畜産" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
+    <span class="gate-card-body">
+     <span class="gate-tag">刃 × 江田畜産</span>
+     <span class="gate-name">コラボレーション商品</span>
+     <span class="gate-note">無添加のソースと、無投薬の江田和牛。安心して召し上がれる組み合わせです。</span>
+     <span class="gate-arrow">詳しく見る</span>
+    </span>
+   </a>
+
+   <a class="gate-card" href="products.html?cat=rice">
+    <img class="gate-card-img" src="public/images/farm/rice-paddy-2026.jpg?v=20261207c" alt="" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
+    <span class="gate-card-body">
+     <span class="gate-tag">LIMITED</span>
+     <span class="gate-name">期間限定　江田畜産のお米</span>
+     <span class="gate-note">循環農業で育てた、無投薬のお米。玄米・精米からお選びいただけます。</span>
+     <span class="gate-arrow">商品を見る</span>
+    </span>
+   </a>
+  </div>
+
+  <!-- 3段目・4段目：定期便 / お歳暮 -->
+  <div class="shop-gate-stack">
+   <a class="gate-card gate-card--wide gate-card--plain" href="products.html">
+    <span class="gate-card-body">
+     <span class="gate-tag">ALL ITEMS</span>
+     <span class="gate-name">商品一覧</span>
+     <span class="gate-note">こちらから、すべての商品をご閲覧いただけます</span>
+     <span class="gate-arrow">すべて見る</span>
+    </span>
+   </a>
+
+   <a class="gate-card gate-card--wide" href="subscription.html">
+    <img class="gate-card-img" src="public/images/products/teikibin-sukiyaki-2026.jpg?v=20261207j" style="object-position:center 50%;" alt="" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
+    <span class="gate-card-body">
+     <span class="gate-tag">SUBSCRIPTION</span>
+     <span class="gate-name">お得な定期便</span>
+     <span class="gate-note">江田和牛だけ、平飼い鶏だけ、2つのミックス。暮らしに合うプランをお選びいただけます</span>
+     <span class="gate-arrow">プランを見る</span>
+    </span>
+   </a>
+
+   <a class="gate-card gate-card--wide gate-card--dark-art" href="oseibo.html">
+    <img class="gate-card-img" src="public/images/products/oseibo-gift-2026.jpg?v=20261207h" alt="" loading="lazy" decoding="async">
+    <span class="gate-card-veil"></span>
+    <span class="gate-card-body">
+     <span class="gate-tag">WINTER GIFT</span>
+     <span class="gate-name">お歳暮ギフト　予約受付</span>
+     <span class="gate-note">化粧箱入り・のし承ります</span>
+     <span class="gate-arrow">ギフトを見る</span>
+    </span>
+   </a>
+  </div>
+
  </div>
-</nav>
+</section>
+
+
+<style>
+/* ===== 縦に並ぶブロックの地の色を、濃い→淡い→濃い…と交互にする
+        （2026-12-07 田崎さん指示）
+   折りたたみは閉じているときの見出し帯しか見えないので、そこの色を1本おきに変える。
+   開いたときの中身は読みやすさを優先して白地に戻す。 ===== */
+.shop-proof { background: #FAF7F0 !important; }
+.shop-proof .shop-proof-head .eyebrow,
+.shop-proof .shop-proof-head h2,
+.shop-proof .shop-proof-viewers { color: var(--color-forest, #0F3D2E) !important; }
+.shop-proof .shop-proof-viewers { opacity: .8; }
+.shop-proof .shop-proof-card { background: #fff !important; border: 1px solid rgba(15,61,46,.12); }
+/* カードの中の文字は、もともと濃い緑地に白で置かれていた。淡い地に変えたので濃い色へ戻す */
+.shop-proof .shop-proof-text { color: var(--color-ink, #1A1A1A) !important; }
+.shop-proof .shop-proof-name { color: var(--color-forest, #0F3D2E) !important; }
+.shop-proof .shop-proof-product { color: var(--color-ink-muted, #6b6b6b) !important; }
+
+/* 折りたたみ6本はクリーム1色。最後の深緑のフッターでページが締まるようにする
+   （2026-12-07 田崎さん指示。深緑にするとフッターと地続きで締まらないため） */
+.shop-main-wrap details.fold { background: #EAE6DF; border-top: 0; }
+.shop-main-wrap details.fold:last-of-type { border-bottom: 0; }
+.shop-main-wrap details.fold > summary { color: var(--color-forest, #0F3D2E); }
+.shop-main-wrap details.fold > summary:hover { background: #F2EFE9; }
+/* 折りたたみ同士の間の線は消す（2026-12-07 田崎さん指示）。
+   お客様の声との継ぎ目だけ、細い線を1本残して区切る。 */
+.shop-main-wrap details.fold:first-of-type { border-top: 1px solid rgba(15,61,46,.14); }
+
+/* 開いたら中身は白地（濃い地のままだと本文が読めない） */
+.shop-main-wrap details.fold[open] { background: #fff !important; }
+.shop-main-wrap details.fold[open] > summary { color: var(--color-forest, #0F3D2E) !important; }
+.shop-main-wrap details.fold[open] > summary::after { color: var(--color-ink-muted, #6b6b6b) !important; }
+</style>
 
 <div class="shop-main-wrap">
-
-<!-- ========= 初回ご利用の方への誘導バナー ========= -->
-<section class="first-time-banner reveal" style="background: linear-gradient(135deg, #FAF7F0 0%, rgba(212,169,59,0.10) 100%); border-bottom: 1px solid rgba(212,169,59,0.25); padding: 24px 0;">
- <div class="container" style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;">
- <div style="flex:1;min-width:240px;">
- <p style="margin:0;font-size:13px;color:#0F3D2E;font-weight:700;letter-spacing:0.04em;">初めてのお客様へ</p>
- <p style="margin:6px 0 0;font-size:14px;color:#1A1A1A;line-height:1.6;">
- まずは <strong>「赤身スライス 200g (¥2,600)」</strong> か <strong>「特大ハンバーグ 250g (¥1,800)」</strong> をお試しください。 送料は ¥1,100（北海道・沖縄 ¥2,200）です。
- </p>
- </div>
- <div style="display:flex;gap:8px;flex-wrap:wrap;">
- <a href="#products" onclick="document.getElementById('productSearch').value='赤身スライス';filterProductSearch('赤身スライス');setTimeout(()=>document.getElementById('products').scrollIntoView({behavior:'smooth'}),100);return false;" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#0F3D2E;color:#fff;border-radius:24px;font-size:13px;font-weight:700;text-decoration:none;">
- お試しを見る
- </a>
- <a href="subscription.html" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#fff;color:#0F3D2E;border:1.5px solid #0F3D2E;border-radius:24px;font-size:13px;font-weight:700;text-decoration:none;">
- 定期便も検討
- </a>
- </div>
- </div>
-</section>
-
-<!-- ========= 配送カウントダウンバー ========= -->
-<section class="ship-countdown-bar reveal">
- <div class="container">
- <div class="ship-cd-inner">
- <div class="ship-cd-icon">
- <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
- </div>
- <div class="ship-cd-content">
- <div class="ship-cd-headline" id="shipCdHeadline">本日のご注文で <strong>最短 3日後</strong>にお届け</div>
- <div class="ship-cd-meta" id="shipCdMeta"><span class="ship-cd-note">※ 最短3日目安です。北海道は1〜2日長くなります。年末年始やお盆期間は通常より1〜2日長くなる場合があります。</span></div>
- </div>
- <!-- Tom指示: ship-countdown-barのCTAボタン削除 → 配送日理解のみ目的 -->
- </div>
- </div>
-</section>
-
-<!-- ========= 🎁 キャンペーン特典の帯（中身と表示期間は public/js/gift-rules.js の CAMPAIGN が正。
-     期間外は gift-notice.js が hidden にするので、終わったあとの撤去作業は不要） ========= -->
-<section class="gift-campaign-bar" data-gift-campaign-host hidden>
- <div class="container"><div data-gift-campaign></div></div>
-</section>
-<style>
-/* ファーストビュー内なので reveal(スクロール表示)は使わない。常時表示させる */
-.nikunohi-bar{padding:0 0 18px;opacity:1;}
-.nikunohi-inner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px;border-radius:14px;
- background:linear-gradient(100deg,#7A1F1F 0%,#A02B2B 55%,#C0392B 100%);
- border:1px solid rgba(212,169,59,0.55);box-shadow:0 6px 20px rgba(122,31,31,0.22);
- text-decoration:none;color:#fff;transition:transform .18s ease,box-shadow .18s ease;}
-.nikunohi-inner:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(122,31,31,0.3);}
-.nikunohi-badge{flex:none;font-family:var(--font-jp-serif);font-size:13px;font-weight:700;letter-spacing:.08em;
- background:var(--color-gold,#D4A93B);color:#3A1A0C;padding:6px 14px;border-radius:999px;}
-.nikunohi-copy{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;flex:1;min-width:0;}
-.nikunohi-copy strong{font-family:var(--font-jp-serif);font-size:clamp(15px,2vw,19px);font-weight:700;}
-.nikunohi-price s{opacity:.65;font-size:13px;}
-.nikunohi-price b{color:var(--color-gold,#D4A93B);font-size:clamp(17px,2.4vw,22px);}
-.nikunohi-meta{font-size:12px;opacity:.92;}
-.nikunohi-meta b{color:var(--color-gold,#D4A93B);}
-.nikunohi-cta{flex:none;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.55);padding:7px 16px;border-radius:999px;}
-.tab--nikunohi{color:#A02B2B;border-color:rgba(160,43,43,.45);font-weight:700;}
-.tab--nikunohi.active{background:#A02B2B;border-color:#A02B2B;color:#fff;}
-.product-card--nikunohi{border:1.5px solid rgba(160,43,43,.4);box-shadow:0 4px 16px rgba(160,43,43,.12);}
-.product-card--nikunohi .product-price s{opacity:.55;font-size:12px;margin-right:4px;}
-.nikunohi-ribbon{position:absolute;top:10px;left:10px;z-index:2;background:#A02B2B;color:#fff;
- font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px;}
-.product-card--nikunohi .product-card-img{position:relative;}
-/* 「限定商品」リボン（カメノコ/シンシン等の単発限定品）。左上＝品目の性格、
-   右上の .limited-left-ribbon＝残数（limited-stock.js が在庫から自動生成）で役割を分ける。 */
-.limited-ribbon{position:absolute;top:10px;left:10px;z-index:2;background:#0F3D2E;color:#fff;
- font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px;}
-.product-card--limited{border:1.5px solid rgba(15,61,46,.35);box-shadow:0 4px 16px rgba(15,61,46,.12);}
-.product-card--limited .product-card-img{position:relative;}
-/* 旧・肉の日専用の残数スタイル（.limited-left 系に統合済み。CSSは互換のため残置） */
-.nikunohi-left{font-weight:800;white-space:nowrap;}
-.nikunohi-meta .nikunohi-left{display:inline-block;background:#fff;color:#A02B2B;font-size:12px;
- padding:3px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.14);}
-.nikunohi-meta .nikunohi-left.is-low{animation:nikunohiPulse 1.9s ease-in-out infinite;}
-.nikunohi-meta .nikunohi-left.is-soldout{background:rgba(255,255,255,.75);color:#6B7280;animation:none;}
-.shop-cat-desc .nikunohi-left,.product-desc .nikunohi-left{color:#A02B2B;}
-.nikunohi-left-ribbon{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#A02B2B;
- border:1.5px solid #A02B2B;font-size:11px;letter-spacing:.04em;padding:4px 10px;border-radius:999px;
- box-shadow:0 2px 10px rgba(160,43,43,.2);}
-.nikunohi-left-ribbon.is-low{animation:nikunohiPulse 1.9s ease-in-out infinite;}
-.nikunohi-left-ribbon.is-soldout{color:#6B7280;border-color:#9CA3AF;animation:none;}
-.nikunohi-urgency{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;
- padding:8px 12px;border-radius:9px;background:rgba(160,43,43,.07);border:1px dashed rgba(160,43,43,.38);
- color:#A02B2B;font-size:12px;font-weight:700;letter-spacing:.02em;}
-.nikunohi-urgency .nikunohi-left{font-size:13px;}
-.nikunohi-urgency .nikunohi-left.is-soldout{color:#6B7280;}
-/* 限定品カウント（public/js/limited-stock.js が全キャンペーン共通で使う。
-   キャンペーンごとに書き足す必要はない） */
-.limited-left{font-weight:800;white-space:nowrap;}
-.nikunohi-meta .limited-left{display:inline-block;background:#fff;color:#A02B2B;font-size:12px;
- padding:3px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.14);}
-.shop-cat-desc .limited-left,.product-desc .limited-left{color:#A02B2B;}
-.nikunohi-urgency .limited-left{font-size:13px;}
-.limited-left-ribbon{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#A02B2B;
- border:1.5px solid #A02B2B;font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;
- border-radius:999px;box-shadow:0 2px 10px rgba(160,43,43,.2);white-space:nowrap;}
-.limited-left.is-low,.limited-left-ribbon.is-low{animation:nikunohiPulse 1.9s ease-in-out infinite;}
-.limited-left.is-soldout,.limited-left-ribbon.is-soldout{background:rgba(255,255,255,.75);
- color:#6B7280;border-color:#9CA3AF;animation:none;}
-@media(prefers-reduced-motion:reduce){.limited-left,.limited-left-ribbon{animation:none!important;}}
-@keyframes nikunohiPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.07);}}
-@media(prefers-reduced-motion:reduce){.nikunohi-left{animation:none!important;}}
-@media(max-width:720px){
- .nikunohi-inner{gap:10px;padding:14px 16px;}
- .nikunohi-meta{width:100%;}
- .nikunohi-cta{margin-left:auto;}
-}
-</style>
-
-<!-- ========= 今売れている人気商品バナー（中身は public/js/popular.js が描く） =========
-     直近14日の 購入×3＋カート×2 の上位を出す。データは GAS(public_popular)＝毎回最新、
-     落ちたら同梱 public/data/popular.json。両方だめなら hidden のまま＝何も出ない。
-     売り切れ・非公開・期間切れ・このページに無い商品は popular.js 側で外している。 -->
-<section class="popular-bar" id="popularBar" hidden></section>
-<style>
-/* ファーストビュー内なので reveal(スクロール表示)は使わない。常時表示させる */
-.popular-bar{padding:0 0 18px;opacity:1;}
-.pop-bar-inner{padding:14px 20px 16px;border-radius:14px;
- background:linear-gradient(100deg,#0F3D2E 0%,#175A43 60%,#1E7355 100%);
- border:1px solid rgba(212,169,59,0.45);box-shadow:0 6px 20px rgba(15,61,46,0.18);color:#fff;}
-.pop-bar-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;}
-.pop-fire{font-size:16px;line-height:1;}
-.pop-bar-title{font-family:var(--font-jp-serif);font-size:clamp(15px,2vw,18px);font-weight:700;letter-spacing:.04em;}
-.pop-bar-note{font-size:11px;opacity:.72;letter-spacing:.02em;}
-.pop-bar-list{display:flex;gap:10px;flex-wrap:wrap;}
-.pop-chip{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;
- background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);
- text-decoration:none;color:#fff;transition:background .18s ease,transform .18s ease;}
-.pop-chip:hover{background:rgba(255,255,255,.18);transform:translateY(-2px);}
-.pop-rank{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
- background:var(--color-gold,#D4A93B);color:#23331F;font-size:12px;font-weight:800;}
-.pop-name{font-size:13px;font-weight:600;white-space:nowrap;}
-.pop-price{font-size:12px;color:var(--color-gold,#D4A93B);font-weight:700;white-space:nowrap;}
-@media (max-width:600px){
- .pop-bar-list{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;}
- .pop-bar-list::-webkit-scrollbar{display:none;}
- .pop-chip{flex:none;}
-}
-</style>
-
-<!-- ========= Why Eda — ご家族向けに、選ばれる理由 ========= -->
-<section class="shop-snippet section" id="products">
- <div class="container">
-
- <div class="shop-section-head reveal">
- <h2 style="font-family: var(--font-display); font-size: clamp(28px, 4.5vw, 48px); color: var(--color-forest); margin: 0;">
- 冷凍庫に常備したいお肉。
- </h2>
- <p style="color: var(--color-ink-muted); font-size: 14px; margin: 8px 0 0;">小分けパック・抗生物質ホルモン剤不使用・賞味期限6ヶ月</p>
- </div>
-
- <!-- 商品検索バー -->
- <div class="shop-search reveal" style="max-width: 480px; margin: 24px auto 16px; position: relative;">
- <input type="search" id="productSearch" placeholder="部位・商品名で検索（例: サーロイン）"
- aria-label="商品検索"
- style="width:100%;padding:14px 44px 14px 18px;border:1.5px solid rgba(15,61,46,0.18);border-radius:32px;font-size:14px;background:#fff;font-family:inherit;outline:none;transition:border-color 0.2s;"
- oninput="filterProductSearch(this.value)">
- <button type="button" id="productSearchClear" onclick="document.getElementById('productSearch').value='';filterProductSearch('');"
- style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:18px;color:var(--color-ink-muted);padding:4px 8px;display:none;">×</button>
- </div>
-
- <!-- カテゴリフィルタ（肉の日・牛肉・鶏肉。ギフトは「贈答用」セクションで） -->
- <div class="tab-row reveal" style="margin-bottom: 14px;">
- <button class="tab active" data-filter="all">すべて</button>
- <button class="tab" data-filter="beef">牛肉</button>
- <button class="tab" data-filter="chicken">鶏肉</button>
- <button class="tab" data-filter="rice">米</button>
- </div>
-
-
- <!-- ===== 期間限定商品（2026-11-15 田崎さん指示）=====
-      期間限定のものはここにまとめる。牛肉グリッドに置くと部位タブ（初期値は
-      「スライス・切り落とし」）に隠れて、トップを開いただけでは見えないため。
-      data-no-subfilter なので部位タブの絞り込みを受けず、プレビューの2件制限も通らない。
-
-      🔴 見出しと枠には data-limited-scope を付けない。1商品にひもづけると、
-         その商品が終わった瞬間に枠ごと消えて、中の他の商品まで道連れになる。
-         出す/引っ込めるの判定は「カード1枚ごと」に持たせ、
-         中身が全部消えたら枠も消す（下の genteiSectionInit）。
-      🔴 商品ごとの説明文はここに書かない（2026-11-15 田崎さん指示）。
-         中身・価格・期限はカード側と商品ページに出す。
-
-      ここに足すときは、カードに data-limited-scope と data-limited-prestart を
-      両方付けて、日付は products-master.js の limitedStartAt /
-      limitedSoldOutAt / limitedUntil で持たせる（当日の手作業は不要）。 -->
- <div class="shop-cat-head reveal" data-cat="beef" data-gentei-head>
- <h2 class="shop-cat-title">期間限定商品 <span>/ Limited Time</span></h2>
- </div>
-
- <div class="product-grid cols-4 reveal" data-cat="beef" data-gentei-grid data-no-subfilter>
- <!-- ===== 訳ありステーキ 3枚セット 3本（2026-11-29 田崎さん価格決裁／P093・P094・P095）=====
-      会期 12/2(水)18:30 〜 12/6(日)23:59。12/2 18:30 の配信で「今日から」、
-      12/6 17:30 の配信で最終案内を出す。
-      並び順は実売順＝① 赤身ステーキ(P093) → ② サーロイン(P094) → ③ ミスジ(P095)。
-      （新ECの通算実売 赤身31枚 / サーロイン11枚 / ミスジ9枚）
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 これらのカードに reveal を付けない（付けると表示されない）。
-      🔴 残数（残り◯セット）は出さない。data-limited-left は使わない。
-      🔴 取り消し線・「通常 ¥◯」・「◯%OFF」は出さない。訳あり品はその価格で
-         売られていたことが一度も無く、商品名を添えない取り消し線は二重価格表示に
-         なる（public/js/wakeari-compare.js の冒頭の注意と同じ理由）。
-      🔴 発売・締切は products-master.js の limitedStartAt / limitedSoldOutAt /
-         limitedUntil。scope（期間外にカードごと消す）と prestart（発売前の
-         COMING SOON）は必ず対で置く。
-      🔴 components は products シート側（S列）にも登録する。登録しないと
-         決済前の在庫チェックも決済後の在庫減算も効かない。
-      🖼 画像は田崎さんが後から差し替え。下の data-label が指す
-         wakeari-*-3set.jpg を置き換えるだけで、このカードと商品ページの
-         両方が変わる（商品ページ側は products-master.js の images が同じパス）。 -->
- <div class="product-card" data-sub="set" data-limited-scope="訳あり赤身ステーキ 3枚セット" data-limited-prestart="訳あり赤身ステーキ 3枚セット" data-variants='[{"id":51202065900931,"t":"1セット","p":6590}]'>
- <div class="product-card-img" data-label="WAKEARI AKAMI STEAK3"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Wakeari Lean</span><span class="product-price">&yen;6,590</span></div>
- <p class="product-name"><a href="product.html?id=P093" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">訳あり赤身ステーキ 3枚セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">赤身ステーキ <strong>200g</strong></div>
- <div class="product-stat-item">赤身ステーキ <strong>200g</strong></div>
- <div class="product-stat-item">赤身ステーキ <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>600g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="set" data-limited-scope="訳ありサーロインステーキ 3枚セット" data-limited-prestart="訳ありサーロインステーキ 3枚セット" data-variants='[{"id":51202077700941,"t":"1セット","p":7770}]'>
- <div class="product-card-img" data-label="WAKEARI SIRLOIN3"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Wakeari Sirloin</span><span class="product-price">&yen;7,770</span></div>
- <p class="product-name"><a href="product.html?id=P094" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">訳ありサーロインステーキ 3枚セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">サーロインステーキ <strong>200g</strong></div>
- <div class="product-stat-item">サーロインステーキ <strong>200g</strong></div>
- <div class="product-stat-item">サーロインステーキ <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>600g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="set" data-limited-scope="訳ありミスジステーキ 3枚セット" data-limited-prestart="訳ありミスジステーキ 3枚セット" data-variants='[{"id":51202084000951,"t":"1セット","p":8400}]'>
- <div class="product-card-img" data-label="WAKEARI MISUJI3"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Wakeari Misuji</span><span class="product-price">&yen;8,400</span></div>
- <p class="product-name"><a href="product.html?id=P095" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">訳ありミスジステーキ 3枚セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">ミスジステーキ <strong>150g</strong></div>
- <div class="product-stat-item">ミスジステーキ <strong>150g</strong></div>
- <div class="product-stat-item">ミスジステーキ <strong>150g</strong></div>
- <div class="product-stat-item wide">合計 <strong>450g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- ===== いい肉の日セット3本（2026-11-21 田崎さん決裁／2026-11-24 入れ替え決裁）=====
-      会期 11/25(水)00:00 〜 11/29(日)23:59。11/25 18:30 の配信で「今日から」と案内する。
-      並び順は売りたい順＝① 霜降スライス3パック(P092) → ② 赤身ステーキ2枚(P090) → ③ 焼肉3種(P064)。
-      🔴 2026-11-24 決裁で P088 赤身仕立て / P089 霜降り仕立て は撤去した。
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 これらのカードに reveal を付けない（付けると表示されない）。
-      🔴 残数（残り◯セット）は出さない。data-limited-left は使わない。
-      🔴 発売・締切は products-master.js の limitedStartAt / limitedSoldOutAt / limitedUntil。
-         scope（期間外にカードごと消す）と prestart（発売前のCOMING SOON）は必ず対で置く。
-      🔴 P076 訳あり切り落とし・お米の締切（11/30 23:59）とは別。混ぜない。
-      🔴 components は products シート側（S列）にも登録する。登録しないと
-         決済前の在庫チェックも決済後の在庫減算も効かない。
-      🔴 P064 は 10/22 に出していた商品の再開。新規作成ではない。
-      🔴 P092 の写真は 2026-11-24 に田崎さんから受領済み（1200×1200）。
-      🔴 「通常 ¥11,100」は P026 霜降スライス ¥3,700×3 のハードコード。
-         P026 の価格を動かしたら products-master.js と会員限定ページの2箇所も直す。 -->
- <div class="product-card" data-sub="set" data-limited-scope="江田和牛 霜降スライス お得セット" data-limited-prestart="江田和牛 霜降スライス お得セット" data-variants='[{"id":51125078800921,"t":"1セット","p":7880}]'>
- <div class="product-card-img" data-label="NIKUNOHI SLICE SHIMO3"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Marbled Trio</span><span class="product-price"><span class="was-label">通常</span><s>&yen;11,100</s> &yen;7,880</span></div>
- <p class="product-name"><a href="product.html?id=P092" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛 霜降スライス お得セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">霜降スライス <strong>200g</strong></div>
- <div class="product-stat-item">霜降スライス <strong>200g</strong></div>
- <div class="product-stat-item">霜降スライス <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>600g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="set" data-limited-scope="江田和牛 赤身ステーキ 2枚セット" data-limited-prestart="江田和牛 赤身ステーキ 2枚セット" data-variants='[{"id":51125050000901,"t":"1セット","p":5000}]'>
- <div class="product-card-img" data-label="NIKUNOHI AKAMI STEAK2"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Lean Steak</span><span class="product-price"><span class="was-label">通常</span><s>&yen;6,800</s> &yen;5,000</span></div>
- <p class="product-name"><a href="product.html?id=P090" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛 赤身ステーキ 2枚セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">赤身ステーキ <strong>200g</strong></div>
- <div class="product-stat-item">赤身ステーキ <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>400g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="set" data-limited-scope="江田和牛焼肉3種セット" data-limited-prestart="江田和牛焼肉3種セット" data-variants='[{"id":51022059000641,"t":"1セット","p":5900}]'>
- <div class="product-card-img" data-label="YAKI3 KURABE SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Yakiniku 3 Cuts</span><span class="product-price"><span class="was-label">通常</span><s>&yen;6,900</s> &yen;5,900</span></div>
- <p class="product-name"><a href="product.html?id=P064" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛焼肉3種セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">霜降り焼肉 <strong>200g</strong></div>
- <div class="product-stat-item">赤身焼肉 <strong>200g</strong></div>
- <div class="product-stat-item">バラ焼肉 <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>600g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- ===== 期間限定セット P078「無投薬の焼肉セット 800g」=====
-      2026-11-15 田崎さん承認。11/16(月)00:00 〜 11/22(日)23:59 の7日間・11セット限定。
-      単品合計 ¥6,200 → ¥5,980。中身＝赤身焼肉200g／バラ焼肉200g／平飼い鶏モモ200g／平飼い鶏ムネ200g。
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 既存の P046「焼肉セット」と絶対に同名にしない。別商品。
-      🔴 このカードに reveal を付けない（付けると表示されない）。
-      🔴 残数（個数）は出さない。data-limited-left は使わない。
-      🔴 発売・締切は products-master.js の limitedStartAt / limitedSoldOutAt / limitedUntil。
-         scope（期間外にカードごと消す）と prestart（発売前のCOMING SOON）は必ず対で置く。
-      🔴 構成品は赤身焼肉／バラ焼肉／平飼い鶏 モモ／平飼い鶏 ムネ 各1。
-         components は products シート側（S列）に登録する。 -->
- <div class="product-card" data-sub="set" data-limited-scope="無投薬の焼肉セット 800g" data-limited-prestart="無投薬の焼肉セット 800g" data-variants='[{"id":51116059800781,"t":"1セット","p":5980}]'>
- <div class="product-card-img" data-label="MUTOYAKU YAKINIKU SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Antibiotic-Free</span><span class="product-price"><s>&yen;6,200</s> &yen;5,980</span></div>
- <p class="product-name"><a href="product.html?id=P078" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">無投薬の焼肉セット 800g</a></p>
- <div class="product-stats">
- <div class="product-stat-item">赤身焼肉 <strong>200g</strong></div>
- <div class="product-stat-item">バラ焼肉 <strong>200g</strong></div>
- <div class="product-stat-item">鶏モモ <strong>200g</strong></div>
- <div class="product-stat-item">鶏ムネ <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>800g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- ===== 訳あり切り落とし 期間限定（賞味期限 2026/12/15・P076）=====
-      2026-11-04 田崎さん指示。賞味期限が近い在庫を期間限定で値下げして売り切る。
-      🔴 発売・販売停止・表示終了は products-master.js の
-         limitedStartAt / limitedSoldOutAt / limitedUntil で自動制御（当日の手作業は不要）。
-      🔴 data-limited-scope と data-limited-prestart の両方を付ける。
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 このカードに reveal を付けない（付けると表示されない）。
-      🔴 残数（個数）は出さない。data-limited-left は使わない。
-      🔴 1/3/5パックは別商品ではなく数量バリアント。ラベルの「3つセット」「5つセット」
-         そのものが在庫減算の入力（gas/Code.gs variantUnits）なので文字列を崩さない。
-      🔴 訳あり品の実物写真と詳しい説明はカードに出さず商品詳細ページに置く
-         （2026-09-02 ryotaro指示）。 -->
- <div class="product-card" data-sub="slice" data-variant-select data-limited-scope="訳あり切り落とし 期間限定" data-limited-prestart="訳あり切り落とし 期間限定" data-variants='[{"id":51104009000761,"t":"1つ","p":900},{"id":51104009000762,"t":"3つセット","p":2500},{"id":51104009000763,"t":"5つセット","p":3980}]'>
- <div class="product-card-img" data-label="WAKEARI KIRIOTOSHI GENTEI"><span class="product-flash">今だけ超お得</span></div>
- <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Slice</span><span class="product-price"><s>&yen;1,600</s> &yen;900</span></div>
- <p class="product-name"><a href="product.html?id=P076" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">訳あり切り落とし 期間限定</a></p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>&yen;450</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- <div class="product-stat-item">3袋 <strong>&yen;2,500</strong></div>
- <div class="product-stat-item">5袋 <strong>&yen;3,980</strong></div>
- <div class="product-stat-item wide">賞味期限 <strong>2026年12月1日</strong>／11/23（月）23:59まで</div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- </div>
-
-
- <!-- ===== 牛肉（ステーキ・スライス・加工品すべて統合） ===== -->
- <div class="shop-cat-head reveal" data-cat="beef">
- <h2 class="shop-cat-title">牛肉 <span>/ Wagyu Beef</span></h2>
- <p class="shop-cat-desc">アニマルウェルフェア・循環農業・無投薬</p>
- </div>
-
- <!-- 牛肉 サブタブ（部位・調理スタイル別） -->
- <div class="sub-tab-row reveal" data-parent-cat="beef">
- <!-- 2026-10-23 田崎さん指示。「すべて」を外し、よく買われる部位から並べる。
-      セット商品は「すべて」に混ざると一覧が読めなくなるので独立タブへ。 -->
- <button class="sub-tab active" data-sub="slice">スライス・切り落とし</button>
- <button class="sub-tab" data-sub="yakiniku">焼肉</button>
- <button class="sub-tab" data-sub="steak">ステーキ</button>
- <button class="sub-tab" data-sub="processed">加工品</button>
- <!-- 2026-11-21 田崎さん指示で「はじめての方」タブを削除（中の商品が0点で、押すと空の棚になっていた）。 -->
- <button class="sub-tab" data-sub="set">セット商品</button>
- </div>
-
- <div class="product-grid cols-4 reveal" data-cat="beef" data-preview-limit="5">
-
- <!-- ===== 公式LINE配信用セット P077「江田和牛 ハンバーグと平飼い鶏の食卓セット」=====
-      2026-11-09 田崎さん確定。単品合計 ¥4,120 → ¥3,830（7%オフ）。
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 このカードに reveal を付けない（付けると表示されない）。
-      🔴 残数（個数）は出さない。data-limited-left は使わない。
-      🔴 構成品は和牛ハンバーグ130g×3 と 平飼い鶏 ムネ200g×2。
-         components は products シート側（S列）に登録済み。
-      🔴 締切 11/15(日)23:59（2026-11-15 田崎さん指示）。設定は products-master.js の
-         limitedTotal/limitedSoldOutAt/limitedUntil。PDPの帯に「11/15（日）23:59まで」と
-         残り時間が出て、過ぎたら closeSales / closePdpSales で自動的に閉じる。
-         🔴 data-limited-scope を付けた（2026-11-15 田崎さん指示）。
-            これが無いと limitedUntil を過ぎてもカードが消えず、店頭に残り続ける。
-            scope は「期間外に消す」だけなので、発売中のいまは何も変わらない。
-            prestart は付けない（limitedStartAt が無い＝付けるとカードごと消える）。 -->
- <div class="product-card" data-sub="set" data-limited-scope="江田和牛 ハンバーグと平飼い鶏の食卓セット" data-variants='[{"id":51109038300771,"t":"1セット","p":3830}]'>
- <div class="product-card-img" data-label="HAMBURG CHK SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Hamburg &amp; Chicken</span><span class="product-price"><s>&yen;4,120</s> &yen;3,830</span></div>
- <p class="product-name"><a href="product.html?id=P077" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛 ハンバーグと平飼い鶏の食卓セット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">ハンバーグ <strong>130g×3</strong></div>
- <div class="product-stat-item">鶏ムネ <strong>200g×2</strong></div>
- <div class="product-stat-item wide">合計 <strong>790g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
-
-
-
- <div class="product-card" data-sub="set" data-variants='[{"id":51018039800611,"t":"1セット","p":3980}]'>
- <div class="product-card-img" data-label="YAKINIKU2 SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Yakiniku 2 Cuts</span><span class="product-price"><s>&yen;4,300</s> &yen;3,980</span></div>
- <p class="product-name"><a href="product.html?id=P061" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛 焼肉食べ比べセット</a></p>
- <div class="product-stats">
- <div class="product-stat-item">赤身焼肉 <strong>200g</strong></div>
- <div class="product-stat-item">バラ焼肉 <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>400g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- シルバーウィーク大皿セット（2026-09-17 公開・9/20 23:59 まで）
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 このカードに reveal を付けない（付けると表示されない）。
-      data-sub="set" なので部位サブタブでは出ない。data-limited-scope で 9/22 12:00 に自動で消える。
-      残数は BOM の5品から applyBomStock が計算するので、総数は書かず「残り◯セット」だけ出す。 -->
- <div class="product-card" data-sub="set" data-limited-scope="シルバーウィーク大皿セット" data-variants='[{"id":50831011000471,"t":"1セット","p":11000}]'>
- <div class="product-card-img" data-label="SW OOZARA SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Silver Week</span><span class="product-price"><s>¥12,200</s> ¥11,000</span></div>
- <p class="product-name">シルバーウィーク大皿セット</p>
- <div class="product-stats">
- <div class="product-stat-item">和牛5種 <strong>各200g</strong></div>
- <div class="product-stat-item">合計 <strong>1.0kg</strong></div>
- <div class="product-stat-item wide">単品 ¥12,200 ＋送料 ¥1,100 → <strong>送料込み ¥11,000</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- 不揃いセット（P043）のカードは 2026-10-19 ryotaro指示で削除（10/11 セット最終日で販売終了）。
-      戻すときは git history から復元する（PR: chore/hide-p043-p051）。
-      本番DB products の行は残す＝published=FALSE / stock=0 で凍結。
-      直リンク(product.html?id=P043)は ENDED_PRODUCT_IDS で終了案内になる。 -->
-
- <!-- ステーキ3種 食べ比べセット（P051）のカードは 2026-10-19 ryotaro指示で削除（10/11 セット最終日で販売終了）。
-      戻すときは git history から復元する（PR: chore/hide-p043-p051）。
-      本番DB products の行は残す＝published=FALSE / stock=0 で凍結。
-      直リンク(product.html?id=P051)は ENDED_PRODUCT_IDS で終了案内になる。 -->
-
-
-
- <!-- ステーキ系 -->
- <div class="product-card" data-sub="steak" data-variants='[{"id":50830136082730,"t":"1つ","p":3600},{"id":50830136115498,"t":"2つセット【5%オフ】","p":6840},{"id":50830136148266,"t":"3つセット【10%オフ】","p":9720}]'>
- <div class="product-card-img" data-label="SIRLOIN"></div>
- <div class="product-tag-row"><span class="product-tag">Steak · Sirloin</span><span class="product-price">¥3,600</span></div>
- <p class="product-name" data-en="Sirloin steak">サーロインステーキ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,800</strong></div>
- <div class="product-stat-item">真空 <strong>1枚 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="steak" data-variants='[{"id":50830190379306,"t":"1つ","p":3400},{"id":50830190412074,"t":"2つセット【5%オフ】","p":6460},{"id":50830190444842,"t":"3つセット【10%オフ】","p":9180}]'>
- <div class="product-card-img" data-label="RED MEAT"></div>
- <div class="product-tag-row"><span class="product-tag">Steak · Red Meat</span><span class="product-price">¥3,400</span></div>
- <p class="product-name" data-en="Lean steak">赤身ステーキ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,700</strong></div>
- <div class="product-stat-item">真空 <strong>1枚 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="steak" data-variants='[{"id":50830132314410,"t":"1つ","p":1800},{"id":50830132347178,"t":"2つセット【5%オフ】","p":3420},{"id":50830132379946,"t":"3つセット【10%オフ】","p":4860}]'>
- <div class="product-card-img" data-label="CUBE STEAK"></div>
- <div class="product-tag-row"><span class="product-tag">Steak · Cube</span><span class="product-price">¥1,000</span></div>
- <p class="product-name">サイコロステーキ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,000</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- 
-
- <div class="product-card" data-sub="steak" data-variants='[{"id":50831004750301,"t":"1つ","p":4750},{"id":50831004750302,"t":"2つセット【5%オフ】","p":9025},{"id":50831004750303,"t":"3つセット【10%オフ】","p":12825}]'>
- <div class="product-card-img" data-label="HIRE STEAK"></div>
- <div class="product-tag-row"><span class="product-tag">Steak · Fillet</span><span class="product-price">¥4,750</span></div>
- <p class="product-name">ヒレステーキ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥3,167</strong></div>
- <div class="product-stat-item">真空 <strong>1枚 150g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
-
- <!-- スライス・切り落とし系 -->
- <div class="product-card" data-sub="slice" data-variants='[{"id":50830187200810,"t":"1つ","p":2600},{"id":50830187233578,"t":"2つセット【5%オフ】","p":4940},{"id":50830187266346,"t":"3つセット【10%オフ】","p":7020}]'>
- <div class="product-card-img" data-label="WAGYU SLICE"></div>
- <div class="product-tag-row"><span class="product-tag">Wagyu · Slice</span><span class="product-price">¥2,600</span></div>
- <p class="product-name">赤身スライス</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,300</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="slice" data-variants='[{"id":50830303822122,"t":"1つ","p":1600},{"id":50830303854890,"t":"2つセット","p":3040},{"id":50830303887658,"t":"3つセット","p":4320}]'>
- <div class="product-card-img" data-label="KIRIOTOSHI"></div>
- <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Slice</span><span class="product-price">&yen;1,600</span></div>
- <p class="product-name">切り落とし</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>&yen;800</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
-
- <div class="product-card" data-sub="slice" data-variants='[{"id":50831003700401,"t":"1つ","p":3700},{"id":50831003700402,"t":"2つセット【5%オフ】","p":7030},{"id":50831003700403,"t":"3つセット【10%オフ】","p":9990}]'>
- <div class="product-card-img" data-label="SHIMOFURI SLICE"></div>
- <div class="product-tag-row"><span class="product-tag">Wagyu · Slice</span><span class="product-price">¥3,700</span></div>
- <p class="product-name">霜降スライス</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,850</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- ミンチ（加工品カテゴリ） -->
- <div class="product-card" data-sub="processed" data-variants='[{"id":50831001234567,"t":"1つ","p":1350},{"id":50831001234568,"t":"2つセット【5%オフ】","p":2565},{"id":50831001234569,"t":"3つセット【10%オフ】","p":3645}]'>
- <div class="product-card-img" data-label="WAGYU MINCED"></div>
- <div class="product-tag-row"><span class="product-tag">Wagyu · Minced</span><span class="product-price">¥1,350</span></div>
- <p class="product-name">ミンチ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥675</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- 焼肉系 -->
- <div class="product-card" data-sub="yakiniku" data-variants='[{"id":50830137655594,"t":"1つ","p":1900},{"id":50830137688362,"t":"2つセット【5%オフ】","p":3610},{"id":50830137721130,"t":"3つセット【10%オフ】","p":5130}]'>
- <div class="product-card-img" data-label="YAKINIKU BRISKET"></div>
- <div class="product-tag-row"><span class="product-tag">Yakiniku · Brisket</span><span class="product-price">¥1,900</span></div>
- <p class="product-name">バラ焼肉</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥950</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- ホルモン (P007) のカードは 2026-10-23 に田崎さん指示で店頭から外した。
-      products シートの行は published=FALSE / stock=0 で残してある。
-      再開するときはこのコメントを消して、git log から同じカードを戻す。 -->
-
- <div class="product-card" data-sub="yakiniku" data-variants='[{"id":50831002400101,"t":"1つ","p":2400},{"id":50831002400102,"t":"2つセット【5%オフ】","p":4560},{"id":50831002400103,"t":"3つセット【10%オフ】","p":6480}]'>
- <div class="product-card-img" data-label="AKAMI YAKINIKU"></div>
- <div class="product-tag-row"><span class="product-tag">Yakiniku · Red Meat</span><span class="product-price">¥2,400</span></div>
- <p class="product-name">赤身焼肉</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,200</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="yakiniku" data-variants='[{"id":51019002600101,"t":"1つ","p":2600},{"id":51019002600102,"t":"2つセット【5%オフ】","p":4940},{"id":51019002600103,"t":"3つセット【10%オフ】","p":7020}]'>
- <div class="product-card-img" data-label="SHIMOFURI YAKINIKU"></div>
- <div class="product-tag-row"><span class="product-tag">Yakiniku · Marbled</span><span class="product-price">¥2,600</span></div>
- <p class="product-name">霜降り焼肉</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥1,300</strong></div>
- <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- 加工品系 -->
- <div class="product-card" data-sub="processed" data-variants='[{"id":50830191427882,"t":"1つ","p":760},{"id":50830191493418,"t":"3つセット【5%オフ】","p":2166},{"id":50830191526186,"t":"6つセット【10%オフ】","p":4104}]'>
- <div class="product-card-img" data-label="HAMBURG"></div>
- <div class="product-tag-row"><span class="product-tag">Hamburg</span><span class="product-price">¥760</span></div>
- <p class="product-name" data-en="Hamburg steak" data-name-suffix="（130g）">ハンバーグ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g換算 <strong>¥585</strong></div>
- <div class="product-stat-item">個包装 <strong>1個 130g</strong></div>
- </div>
- <p class="product-note">有機調味料のみ使用しています<br><span class="product-note-warn">※小麦使用</span></p>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="processed" data-variants='[{"id":51044025000001,"t":"1つ","p":1800}]'>
- <div class="product-card-img" data-label="HAMBURG XL"></div>
- <div class="product-tag-row"><span class="product-tag">Hamburg XL</span><span class="product-price">¥1,800</span></div>
- <p class="product-name" data-en="Hamburg steak XL" data-name-suffix="（250g）">特大ハンバーグ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g換算 <strong>¥720</strong></div>
- <div class="product-stat-item">個包装 <strong>1個 250g</strong></div>
- </div>
- <p class="product-note">有機調味料のみ使用しています<br><span class="product-note-warn">※小麦使用</span></p>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="processed" data-variants='[{"id":50982670532906,"t":"1つ (300g)","p":7400},{"id":50982670565674,"t":"2つセット【5%オフ】","p":14060},{"id":50982670598442,"t":"3つセット【10%オフ】","p":19980}]'>
- <div class="product-card-img" data-label="ROAST BEEF"></div>
- <div class="product-tag-row"><span class="product-tag">Roast Beef</span><span class="product-price">¥7,400</span></div>
- <p class="product-name">ローストビーフ (300g)</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥2,467</strong></div>
- <div class="product-stat-item">真空 <strong>300g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="processed" data-variants='[{"id":50877844750634,"t":"1つ","p":1250},{"id":50877844783402,"t":"2つセット【5%オフ】","p":2300},{"id":50877844816170,"t":"3つセット【10%オフ】","p":3300}]'>
- <div class="product-card-img" data-label="RAW HAM"></div>
- <div class="product-tag-row"><span class="product-tag">Raw Ham</span><span class="product-price">¥1,250</span></div>
- <p class="product-name">生ハム</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥3,125</strong></div>
- <div class="product-stat-item"><strong>40g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
-
-
- </div>
-
- <!-- ジャンル別プレビュー(2件)から商品一覧へ
-      2026-11-21 田崎さん指示。data-always="1" を付けた。
-      これが無いと「いま開いている部位タブの件数が data-preview-limit(5) 以下」のときに
-      ボタンごと消え、スライス(3点)で開く初期表示では和牛の一覧へ行く入口が1つも無かった（実測）。
-      data-sub="all" は飛び先の固定。付けないと productPreviewInit が開いている部位タブ
-      (slice など)を引き継いでしまい、「すべて表示」を押したのに絞られた一覧に着地する。 -->
- <div class="shop-viewall-wrap" data-cat="beef" data-sub="all" data-always="1">
- <a href="products.html?cat=beef&amp;sub=all#products" class="btn-viewall">和牛をすべて表示 →</a>
- </div>
-
- <!-- ===== 平飼い鶏 + オーガニック ===== -->
- <div class="shop-cat-head reveal" data-cat="chicken" style="margin-top: 80px;">
- <h2 class="shop-cat-title">鶏肉 <span>/ Free-Range &amp; Organic</span></h2>
- <p class="shop-cat-desc">平飼い鶏・大分県産・無投薬</p>
- </div>
-
- <div class="product-grid cols-4 reveal" data-cat="chicken">
- <!-- 平飼い鶏肉セット（2026-09-20 新設・published=FALSE なのでこのカードは非表示。
-      2026-11-29 時点で平飼い鶏の単品3品は販売中＝供給の問題ではなく、セットを出す判断が未了） -->
- <div class="product-card" data-sub="standard" data-variants='[{"id":50830990000001,"t":"1つ (400g)","p":1780},{"id":50830990000002,"t":"2つセット (800g)【5%オフ】","p":3382},{"id":50830990000003,"t":"3つセット (1.2kg)【10%オフ】","p":4806}]'>
- <div class="product-card-img" data-label="CHICKEN SET"></div>
- <div class="product-tag-row"><span class="product-tag">Chicken · Set</span><span class="product-price">¥1,780</span></div>
- <p class="product-name">平飼い鶏肉セット</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥445</strong></div>
- <div class="product-stat-item">真空 <strong>各200g 計400g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- 平飼い鶏 標準ライン（3品）— 200g パック -->
- <div class="product-card" data-sub="standard" data-variants='[{"id":50830250475818,"t":"1つ (200g)","p":920},{"id":50830250508586,"t":"2つセット (400g)【5%オフ】","p":1748},{"id":50830250541354,"t":"3つセット (600g)【10%オフ】","p":2484}]'>
- <div class="product-card-img" data-label="CHICKEN BREAST"></div>
- <div class="product-tag-row"><span class="product-tag">Chicken · Breast</span><span class="product-price">¥920</span></div>
- <p class="product-name">平飼い鶏 ムネ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥460</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="standard" data-variants='[{"id":50830293172522,"t":"1つ (200g)","p":980},{"id":50830293205290,"t":"2つセット (400g)【5%オフ】","p":1862},{"id":50830293238058,"t":"3つセット (600g)【10%オフ】","p":2646}]'>
- <div class="product-card-img" data-label="CHICKEN THIGH"></div>
- <div class="product-tag-row"><span class="product-tag">Chicken · Thigh</span><span class="product-price">¥980</span></div>
- <p class="product-name">平飼い鶏 モモ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥490</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="standard" data-variants='[{"id":50830210793770,"t":"1つ (200g)","p":800},{"id":50830210826538,"t":"2つセット (400g)【5%オフ】","p":1520},{"id":50830210859306,"t":"3つセット (600g)【10%オフ】","p":2160}]'>
- <div class="product-card-img" data-label="CHICKEN MINCED"></div>
- <div class="product-tag-row"><span class="product-tag">Chicken · Minced</span><span class="product-price">¥800</span></div>
- <p class="product-name">平飼い鶏 ミンチ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥400</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <!-- オーガニックライン（プレミアム）— 200g パック -->
- <div class="product-card" data-sub="organic" data-variants='[{"id":"organic-chicken-breast","t":"1つ (200g)","p":2760},{"id":"organic-chicken-breast-2","t":"2つセット (400g)【5%オフ】","p":5244},{"id":"organic-chicken-breast-3","t":"3つセット (600g)【10%オフ】","p":7452}]'>
- <div class="product-card-img" data-label="CHICKEN BREAST"><span class="badge badge-organic">有機JAS</span></div>
- <div class="product-tag-row"><span class="product-tag">Organic · Breast</span><span class="product-price">¥2,760</span></div>
- <p class="product-name">オーガニックチキン ムネ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥770</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="organic" data-variants='[{"id":"organic-chicken-thigh","t":"1つ (200g)","p":2940},{"id":"organic-chicken-thigh-2","t":"2つセット (400g)【5%オフ】","p":5586},{"id":"organic-chicken-thigh-3","t":"3つセット (600g)【10%オフ】","p":7938}]'>
- <div class="product-card-img" data-label="CHICKEN THIGH"><span class="badge badge-organic">有機JAS</span></div>
- <div class="product-tag-row"><span class="product-tag">Organic · Thigh</span><span class="product-price">¥2,940</span></div>
- <p class="product-name">オーガニックチキン モモ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥770</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="organic" data-variants='[{"id":"organic-chicken-minced","t":"1つ (200g)","p":2400},{"id":"organic-chicken-minced-2","t":"2つセット (400g)【5%オフ】","p":4560},{"id":"organic-chicken-minced-3","t":"3つセット (600g)【10%オフ】","p":6480}]'>
- <div class="product-card-img" data-label="CHICKEN MINCED"><span class="badge badge-organic">有機JAS</span></div>
- <div class="product-tag-row"><span class="product-tag">Organic · Minced</span><span class="product-price">¥2,400</span></div>
- <p class="product-name">オーガニックチキン ミンチ</p>
- <div class="product-stats">
- <div class="product-stat-item">100g <strong>¥600</strong></div>
- <div class="product-stat-item">真空 <strong>1袋 200g</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
-
- </div>
-
- <!-- ジャンル別プレビュー(2件)から商品一覧へ -->
- <div class="shop-viewall-wrap" data-cat="chicken">
- <a href="products.html?cat=chicken&amp;sub=all#products" class="btn-viewall">鶏肉をすべて表示 →</a>
- </div>
-
- <!-- ===== 刃（YAIBA）コラボ 特別セット品 — 2026-09-25 =====
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 このカードに reveal を付けない（付けると表示されない）。 -->
- <div class="shop-cat-head yaiba-head" id="yaiba" data-cat="beef" style="margin-top: 80px;">
- <h2 class="shop-cat-title">特別セット品 <span>/ YAIBA &times; 江田和牛</span></h2>
- <p class="shop-cat-desc">希少な果実と和三盆で甘みを組み立てたタレ「<span class="yaiba-mark">YAIBA -刃-</span>」。<br>六十年の家族の味を最高峰の素材で再構築した<strong>無添加</strong>のタレと、<strong>無投薬</strong>の江田和牛を組み合わせた特別セット商品です。</p>
- </div>
-
- <div class="product-grid cols-4" data-cat="beef" data-no-subfilter>
- <div class="product-card" data-sub="set" data-variants='[{"id":50925010800011,"t":"1セット","p":10800}]'>
- <div class="product-card-img" data-label="YAIBA SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; YAIBA</span><span class="product-price">&yen;10,800</span></div>
- <p class="product-name"><a href="product.html?id=P049" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">YAIBA × 江田和牛 焼肉200g / ステーキ200g</a></p>
- <div class="product-buy"></div>
- </div>
-
- <!-- 🔴 ローストビーフの本数は数量バリアント（2026-11-22 田崎さん指示）。
-      data-variant-select を付けたカードだけ選択肢が出る。
-      ラベル「2つセット（ソース1本）」そのものが在庫減算の入力
-      （gas/Code.gs variantUnits_ が「2つセット」を2口と読む）。文字列を崩さない。
-      products-master.js の variants と id・t・p を完全に一致させること。 -->
- <div class="product-card" data-sub="set" data-variant-select data-variants='[{"id":50925010800021,"t":"1つ（ソース1本）","p":7400},{"id":50925010800022,"t":"2つセット（ソース1本）","p":11000}]'>
- <div class="product-card-img" data-label="YAIBA ROAST"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; YAIBA</span><span class="product-price">&yen;7,400</span></div>
- <p class="product-name"><a href="product.html?id=P050" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">YAIBA × 江田和牛 プレミアム生ロースト200g</a></p>
- <div class="product-stats">
- <div class="product-stat-item">生ロースト <strong>200g</strong></div>
- <div class="product-stat-item">刃のソース <strong>1本</strong></div>
- <div class="product-stat-item wide">2つセット（ソース1本・肉400g） <strong>&yen;11,000</strong></div>
- </div>
- <div class="product-buy"></div>
- </div>
- </div>
-
-
-
- <!-- ===== エダチク米（2026-10-26 新設・自社田／常温便） =====
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
-      🔴 このカードに reveal を付けない（付けると表示されない）。
-      🔴 残数（個数）は出さない。data-limited-left は使わない。
-      🔴 米は常温便で送料 ¥1,100 固定。冷凍便の「¥11,000以上 送料無料」の対象外。
-         請求側の規則は checkout.html の renderSummary と gas/Code.gs の riceShipping_。 -->
- <div class="shop-cat-head reveal" data-cat="rice" style="margin-top: 80px;">
- <h2 class="shop-cat-title">エダチク米 <span>/ Edachiku Rice</span></h2>
- <p class="shop-cat-desc">宮崎県の大地で牛と米を育てています。</p>
- <p class="shop-cat-desc" style="margin-top:6px">牛舎から出た堆肥を田んぼに入れ、刈り取った藁は牛の飼料になります。霧島連山のふもとで、循環させて育てた令和7年産のヒノヒカリです。</p>
- <p class="shop-cat-desc" style="margin-top:6px">産地・品種・産年を混ぜない単一原料米を、ご注文をいただいてから精米して、常温便でお送りします。玄米のままもお選びいただけます。</p>
- </div>
-
- <!-- 精米／玄米の切替（2026-10-26 田崎さん指示）。
-      牛肉の部位タブとまったく同じ仕組み（.sub-tab-row[data-parent-cat] ＋ カードの data-sub）。
-      このページの既存行(beef)に合わせて「すべて」は置かず、先頭(精米)を初期選択にする。
-      初期選択は下部の applySubFilter が読み込み時に適用する。 -->
- <div class="sub-tab-row reveal" data-parent-cat="rice">
- <button class="sub-tab active" data-sub="seimai">精米</button>
- <button class="sub-tab" data-sub="genmai">玄米</button>
- </div>
-
- <div class="product-grid cols-4" data-cat="rice" data-preview-limit="1">
- <div class="product-card" data-sub="seimai" data-variants='[{"id":510260356466,"t":"1セット","p":3564}]'>
- <div class="product-card-img" data-label="RICE SEIMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Milled</span><span class="product-price">&yen;3,564</span></div>
- <p class="product-name"><a href="product.html?id=P066" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 精米 5kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>1袋 5kg</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;8,640</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="seimai" data-variants='[{"id":510260712867,"t":"1セット","p":7128}]'>
- <div class="product-card-img" data-label="RICE SEIMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Milled</span><span class="product-price">&yen;7,128</span></div>
- <p class="product-name"><a href="product.html?id=P067" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 精米 10kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>5kg&times;2袋</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;17,280</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="seimai" data-variants='[{"id":510261069268,"t":"1セット","p":10692}]'>
- <div class="product-card-img" data-label="RICE SEIMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Milled</span><span class="product-price">&yen;10,692</span></div>
- <p class="product-name"><a href="product.html?id=P068" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 精米 15kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>5kg&times;3袋</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;25,920</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="seimai" data-variants='[{"id":510261425669,"t":"1セット","p":14256}]'>
- <div class="product-card-img" data-label="RICE SEIMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Milled</span><span class="product-price">&yen;14,256</span></div>
- <p class="product-name"><a href="product.html?id=P069" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 精米 20kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>5kg&times;4袋</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;34,560</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="genmai" data-variants='[{"id":510260356470,"t":"1セット","p":3564}]'>
- <div class="product-card-img" data-label="RICE GENMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Brown</span><span class="product-price">&yen;3,564</span></div>
- <p class="product-name"><a href="product.html?id=P070" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 玄米 5kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>1袋 5kg</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;8,640</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="genmai" data-variants='[{"id":510260712871,"t":"1セット","p":7128}]'>
- <div class="product-card-img" data-label="RICE GENMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Brown</span><span class="product-price">&yen;7,128</span></div>
- <p class="product-name"><a href="product.html?id=P071" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 玄米 10kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>5kg&times;2袋</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;17,280</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="genmai" data-variants='[{"id":510261069272,"t":"1セット","p":10692}]'>
- <div class="product-card-img" data-label="RICE GENMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Brown</span><span class="product-price">&yen;10,692</span></div>
- <p class="product-name"><a href="product.html?id=P072" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 玄米 15kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>5kg&times;3袋</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;25,920</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
-
- <div class="product-card" data-sub="genmai" data-variants='[{"id":510261425673,"t":"1セット","p":14256}]'>
- <div class="product-card-img" data-label="RICE GENMAI"></div>
- <div class="product-tag-row"><span class="product-tag">Rice &middot; Brown</span><span class="product-price">&yen;14,256</span></div>
- <p class="product-name"><a href="product.html?id=P073" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">エダチク米 玄米 20kg</a></p>
- <div class="product-stats">
- <div class="product-stat-item">内容量 <strong>5kg&times;4袋</strong></div>
- <div class="product-stat-item wide">常温便 <strong>送料 &yen;1,100</strong>（税込・送料無料の対象外）</div>
- </div>
- <div class="rice-card-notice"><span class="rice-cn-badge">12/31まで</span><span class="rice-cn-future">1/1から <b>&yen;34,560</b>（税込）</span></div>
- <div class="product-buy"></div>
- </div>
- </div>
-
- <!-- ジャンル別プレビュー(1件)から商品一覧へ。beef/chicken と同じ .shop-viewall-wrap/.btn-viewall。
-      文言と href は productPreviewInit が差し替える（CAT_LABEL.rice='お米'）。
-      data-sub="all" / data-anchor="rice" で、飛び先では8点とも見える状態でお米の棚に着地する。 -->
- <div class="shop-viewall-wrap" data-cat="rice" data-sub="all" data-anchor="rice">
- <a href="products.html?cat=rice&amp;sub=all#rice" class="btn-viewall">お米をすべて表示 →</a>
- </div>
-
- <!-- 訳あり は会員限定 — 通常表示から削除（マイページからのみアクセス可） -->
- <!-- ギフトは「贈答用」セクション（gift-highlight）に集約 — 商品リストから削除 -->
-
- </div>
-</section>
-
-<!-- ========= ふるさと納税で江田和牛を ========= -->
-<details class="fold"><summary>和牛のこと ／ 江田畜産の育て方</summary>
-<section class="wagyu-guide section" id="about-wagyu">
- <div class="container">
- <div class="wagyu-guide-head reveal">
- <span class="eyebrow text-gold has-dash">Why Eda</span>
- <h2 class="wagyu-guide-title"><span class="wagyu-guide-emph">ご家族向け</span>に、選ばれる理由。</h2>
- <p class="wagyu-guide-lead">
- 共働きの忙しさも、無投薬肉が見つからない悩みも、ぜんぶ江田畜産が引き受けます。
- </p>
- </div>
-
- <div class="wagyu-guide-grid reveal">
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">01</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M13 2 L4 14 H12 L11 22 L20 10 H12 L13 2 Z"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">15分で完成、忙しい平日の味方。</h3>
- <p class="wagyu-guide-card-text">
- <strong>選ぶ手間が省けた</strong> ── スーパーで <strong>無投薬・ホルモン剤フリーのお肉</strong>を1つひとつ確認する手間は、想像以上の時間ロス。江田畜産なら全部クリア済み。流水で解凍するだけで、平日の夕食が15分で整います。
- </p>
- </article>
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">02</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M3 4 L20 4 L17 14 L7 14 L5 7 H3"/>
- <circle cx="9" cy="19" r="1.5"/>
- <circle cx="16" cy="19" r="1.5"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">「今日は何にしよう」がなくなる。</h3>
- <p class="wagyu-guide-card-text">
- <strong>カット不要・調理しやすい部位だけ</strong>を厳選して、必要なグラム数で小分け真空パック。スーパーで悩む時間も、お肉を切り分ける手間もゼロ。袋から出してそのまま調理に取りかかれます。
- </p>
- </article>
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">03</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M2 9V15H14V9H2Z"/>
- <path d="M14 11H18L21 14V15H14"/>
- <circle cx="6" cy="17" r="1.4" fill="currentColor"/>
- <circle cx="17" cy="17" r="1.4" fill="currentColor"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">最短3日でクール便お届け。</h3>
- <p class="wagyu-guide-card-text">
- 宮崎の自社加工場から直接ご自宅へ。<strong>最短3日目安です。北海道は1〜2日長くなります。年末年始やお盆期間は通常より1〜2日長くなる場合があります。</strong> <strong>送料 ¥1,100（北海道・沖縄 ¥2,200）</strong>。
- </p>
- </article>
-
- <article class="wagyu-guide-card">
- <div class="wagyu-guide-card-head">
- <span class="wagyu-guide-num-label">04</span>
- <span class="wagyu-guide-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
- <path d="M12 2v4"/>
- <path d="M6 8 L18 8 L17 20 L7 20 L6 8 Z"/>
- <path d="M9 12 L9 18 M15 12 L15 18"/>
- </svg>
- </span>
- </div>
- <h3 class="wagyu-guide-card-title">冷凍で半年、ストックの安心。</h3>
- <p class="wagyu-guide-card-text">
- 真空パック冷凍で<strong>賞味期限 約6ヶ月</strong>。冷凍庫の常備品として、必要な分だけ取り出せるから「今夜何作ろう」が解決。<strong>食品ロスゼロ</strong>、まとめ買いで送料も無料に。
- </p>
- </article>
-
- </div>
- </div>
-</section>
-</details>
-
-<!-- 「はじめての方へ」セクションは削除 -->
 
 <!-- ========= SOCIAL PROOF ========= -->
 <section class="shop-proof" id="reviews">
@@ -10968,7 +10181,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </section>
 
 <!-- ========= 保存・解凍・調理ガイド ========= -->
-<details class="fold"><summary>保存とおいしい食べ方</summary>
+<details class="fold fold--dark"><summary>保存とおいしい食べ方</summary>
 <section class="shop-guide section" id="guide">
  <div class="container">
  <div class="shop-guide-head reveal" style="text-align: center; margin-bottom: 56px;">
@@ -11028,7 +10241,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </details>
 
 <!-- ========= FAQ ========= -->
-<details class="fold"><summary>よくあるご質問</summary>
+<details class="fold fold--light"><summary>よくあるご質問</summary>
 <section class="shop-faq section-sm" id="faq">
  <div class="container">
  <div class="shop-faq-head reveal" style="text-align: center; margin-bottom: 56px;">
@@ -11083,137 +10296,9 @@ body.is-member .product-card--organic .org-chk-lock {
 </section>
 </details>
 
-<!-- ========= SUBSCRIPTION ========= -->
-<section class="shop-sub-cta" id="subscription">
- <div class="container">
- <div class="shop-sub-inner reveal">
-
- <!-- 1. ヘッドコピー -->
- <div class="shop-sub-head">
- <span class="sub-head-tag">
- <span class="sub-head-tag-dot"></span>
- BEST VALUE · 最もお得
- </span>
- <h2>
- <span class="sub-head-emph">最もお得な</span>
- <span class="sub-head-main">定期コース</span>
- </h2>
- <p class="sub-head-bullets">
- <span class="halfoff-only"><strong>初月半額</strong></span>
- <span><strong>配送無料</strong></span>
- <span><strong>スキップ可能</strong></span>
- <span><strong>カスタム可能</strong></span>
- </p>
- <p class="sub-head-fine">
- 月1回 自動でお届け / 解約は最低3ヶ月のご継続が条件
- </p>
- </div>
-
- <!-- 2. サイクル＋50%OFFバナーを横並び（シンプル版） -->
- <div class="shop-sub-band">
- <div class="sub-cycle-simple" id="subCycleVisual">
- <div class="sub-cycle-step">
- <span class="sub-cycle-step-label">ご注文</span>
- <span class="sub-cycle-step-date" id="subCycleToday">5/12</span>
- </div>
- <span class="sub-cycle-sep">→</span>
- <div class="sub-cycle-step sub-cycle-step--main">
- <span class="sub-cycle-step-label" id="subCycleFirstLabel">初回お届け</span>
- <span class="sub-cycle-step-date" id="subCycleFirst">6/1</span>
- <span class="sub-cycle-step-time" id="subCycleFirstTime">18:00-20:00</span>
- </div>
- <span class="sub-cycle-sep">→</span>
- <div class="sub-cycle-step sub-cycle-step--loop">
- <span class="sub-cycle-step-label">以降</span>
- <span class="sub-cycle-step-date sub-cycle-step-date--small">毎月1日</span>
- </div>
- </div>
- <div class="sub-promo-banner halfoff-only">
- <div class="sub-promo-banner-num">50<span style="font-size:0.55em;font-weight:700;vertical-align:0.2em;">%</span><span style="display:block;font-size:0.32em;letter-spacing:0.2em;margin-top:-2px;font-weight:700;">OFF</span></div>
- <div class="sub-promo-banner-text">
- <strong>初月50%OFF</strong>キャンペーン実施中
- <span class="sub-promo-deadline">
- <span class="sub-promo-deadline-dot"></span>
- <span class="sub-promo-deadline-label">残り</span>
- <strong id="subPromoDaysLeft">20</strong>
- <span class="sub-promo-deadline-unit">日</span>
- <span class="sub-promo-deadline-suffix" id="subPromoMonth" data-suffix="まで">5月末まで</span>
- </span>
- <span class="sub-promo-microcopy">今月入会のみ適用 / 来月以降は通常価格</span>
- </div>
- </div>
- </div>
-
- <!-- 3. プラン一覧 — 静的 HTML はフォールバック / __renderPlans(plans) で上書き -->
- <div class="shop-sub-plans-wrap">
- <div class="sub-plans-grid">
- <a href="subscription.html?plan=starter" class="sub-plan-mini">
- <div class="sub-plan-badge sub-plan-badge--mini">🌱</div>
- <div class="sub-plan-cycle">MINI · 毎月お届け</div>
- <div class="sub-plan-name">ミニ</div>
- <div class="sub-plan-target"><span class="sub-plan-target-size">1人暮らし</span><span class="sub-plan-target-spec">1.2kg・6品</span></div>
- <div class="sub-plan-pricing">
- <div class="sub-plan-price">¥9,280<small>/月</small></div>
- </div>
- <div class="sub-plan-cta-link">🛒 購入する →</div>
- </a>
- <a href="subscription.html?plan=regular" class="sub-plan-mini featured">
- <span class="sub-plan-tag">人気 No.1</span>
- <div class="sub-plan-badge sub-plan-badge--pro">🏆</div>
- <div class="sub-plan-cycle">LIGHT · 毎月お届け</div>
- <div class="sub-plan-name">ライト</div>
- <div class="sub-plan-target"><span class="sub-plan-target-size">1-2名</span><span class="sub-plan-target-spec">1.6kg・8品</span></div>
- <div class="sub-plan-pricing">
- <div class="sub-plan-price">¥12,300<small>/月</small></div>
- </div>
- <div class="sub-plan-cta-link">🛒 購入する →</div>
- </a>
- <a href="subscription.html?plan=volume" class="sub-plan-mini sub-plan-mini--vip">
- <span class="sub-plan-tag sub-plan-tag--vip">💰 お得</span>
- <div class="sub-plan-badge sub-plan-badge--vip">👑</div>
- <div class="sub-plan-cycle">FAMILY · 毎月お届け</div>
- <div class="sub-plan-name">ファミリー</div>
- <div class="sub-plan-target"><span class="sub-plan-target-size">3-4名</span><span class="sub-plan-target-spec">2.8kg・14品</span></div>
- <div class="sub-plan-pricing">
- <div class="sub-plan-price">¥21,800<small>/月</small></div>
- </div>
- <div class="sub-plan-cta-link">🛒 購入する →</div>
- </a>
- </div>
- </div>
-
- <!-- 4. 4つの特徴（プランの下に横並びで補強） -->
- <div class="shop-sub-features">
- <div class="shop-sub-feature halfoff-only">
- <strong>50%OFF 初月半額</strong>
- <p>初回限定で半額。和牛＋平飼い鶏を、まず気軽に。</p>
- </div>
- <div class="shop-sub-feature">
- <strong>¥0 配送無料</strong>
- <p>毎回、金額に関係なく送料無料。冷凍便でお届け。</p>
- </div>
- <div class="shop-sub-feature">
- <strong>⏸ スキップ可能</strong>
- <p>「今月はいらない」をLINEで1タップ。翌月から再開。</p>
- </div>
- <div class="shop-sub-feature">
- <strong>カスタム可能</strong>
- <p>「鶏多め」「赤身中心」「ステーキ追加」など、LINEで自由に。</p>
- </div>
- </div>
-
- <!-- 5. CTAボタン中央 — Tom指示「詳細を見るボタンのみ」 -->
- <div class="shop-sub-cta-row">
- <a href="subscription.html" class="btn btn-gold" style="font-size:14px">詳細を見る →</a>
- </div>
- <p class="shop-sub-fine"><span class="halfoff-only">※ 初月のみ50%OFF / 2回目以降は通常価格 / </span><span>解約は最低3ヶ月のご継続が条件（4回目以降いつでも可能）</span></p>
-
- </div>
- </div>
-</section>
 
 <!-- ========= HOW IT WORKS ========= -->
-<details class="fold"><summary>ご注文からお届けまで</summary>
+<details class="fold fold--light"><summary>ご注文からお届けまで</summary>
 <section class="shop-how section-sm" id="how-to-order">
  <div class="container">
  <div class="shop-how-head reveal" style="text-align: center; margin-bottom: 48px;">
@@ -11531,7 +10616,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </style>
 
 <!-- ========= SPECS ========= -->
-<details class="fold"><summary>商品共通スペック（産地・保存・送料）</summary>
+<details class="fold fold--dark"><summary>商品共通スペック（産地・保存・送料）</summary>
 <section class="article-body" style="padding: 64px 0;">
  <div class="container-narrow reveal">
  <h3>商品共通スペック</h3>
@@ -11560,7 +10645,7 @@ body.is-member .product-card--organic .org-chk-lock {
 </details>
 
 <!-- ========= 開封動画セクション（ポラロイド＋4ステップ タイムライン） ========= -->
-<details class="fold"><summary>お届けの中身</summary>
+<details class="fold fold--dark"><summary>お届けの中身</summary>
 <section class="unboxing-section" id="unboxing">
  <div class="container">
  <div class="unboxing-head">
@@ -11588,8 +10673,8 @@ body.is-member .product-card--organic .org-chk-lock {
  </div>
 
  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:32px;">
- <a href="#products" class="btn btn-gold" style="font-size:13px">Collection →</a>
- <a href="#subscription" class="btn" style="font-size:13px; border-color: var(--color-forest); color: var(--color-forest);">定期便を申し込む</a>
+ <a href="products.html" class="btn btn-gold" style="font-size:13px">Collection →</a>
+ <a href="subscription.html" class="btn" style="font-size:13px; border-color: var(--color-forest); color: var(--color-forest);">定期便を申し込む</a>
  </div>
  </div>
 </section>
@@ -11840,7 +10925,7 @@ function toggleUnboxingSound() {
 </section>
 
 <!-- ========= 比較表 ========= -->
-<details class="fold"><summary>スーパーのお肉との違い</summary>
+<details class="fold fold--light"><summary>スーパーのお肉との違い</summary>
 <section class="compare-section" id="compare">
  <div class="container">
  <div class="compare-head">
@@ -11900,176 +10985,6 @@ function toggleUnboxingSound() {
  </div>
 </section>
 
-<!-- ========= 贈答用（写真戻し + 2商品） ========= -->
-<section class="gift-highlight" id="gift-highlight">
-<!-- 旧 footer link 互換用 anchor -->
-<span id="gift" style="display:block;position:relative;top:-80px"></span>
- <div class="container">
-
- <!-- ====== シーズン別ギフト受付バナー（自動切替） ====== -->
- <div class="gift-season-banner" id="giftSeasonBanner" data-season="">
- <div class="gift-season-banner-inner">
- <div class="gift-season-icon" id="giftSeasonIcon">🎁</div>
- <div class="gift-season-text">
- <div class="gift-season-eyebrow" id="giftSeasonEyebrow">NOW ACCEPTING</div>
- <div class="gift-season-headline" id="giftSeasonHeadline">大切な方へのGIFT 受付中</div>
- <div class="gift-season-meta">
- <span class="gift-season-meta-item">
- <strong>📅 受付期間</strong>
- <span id="giftSeasonRange">通年</span>
- </span>
- <span class="gift-season-meta-item">
- <strong>🚚 出荷日</strong>
- <span id="giftSeasonShip">ご注文後 3〜5 日以内</span>
- </span>
- <span class="gift-season-meta-item gift-season-deadline" id="giftSeasonDeadlineBox" style="display:none">
- <strong>⏳ 締切まで</strong>
- <span id="giftSeasonDeadline">残り — 日</span>
- </span>
- </div>
- </div>
- <a href="#gift-products" class="gift-season-cta" id="giftSeasonCta">予約する →</a>
- </div>
- </div>
-
- <div class="gift-hi-inner">
- <div class="gift-hi-photo">
- <picture><source type="image/webp" srcset="public/images/products/drive/gift-box.webp"><img src="public/images/products/drive/gift-box.jpg" alt="江田畜産 御歳暮ギフトボックス（のし対応・化粧箱入り）" loading="lazy"></picture>
- <div class="gift-hi-photo-caption">
- <span class="gift-hi-photo-tag">のし対応 / 化粧箱</span>
- <p>御歳暮・お中元・内祝い、すべての贈答シーンに。</p>
- </div>
- </div>
- <div class="gift-hi-content">
- <span class="eyebrow text-gold has-dash" style="margin-bottom: 12px; display:block;">For Someone You Care</span>
- <h2>気遣いの贈り物に。</h2>
- <p>健康を大切にされる方への、特別な贈り物。<br/>江田畜産オリジナル化粧箱・のし無料・直接配送対応。<br/>冷凍で6ヶ月日持ちするから、相手の都合に合わせて召し上がっていただけます。</p>
- <ul class="gift-hi-features">
- <li>✓ のし・名入れ 無料</li>
- <li>✓ オリジナル化粧箱</li>
- <li>✓ 直接配送・カード同梱</li>
- <li>✓ 賞味期限6ヶ月で日持ち</li>
- </ul>
- <div class="gift-hi-occasions">
- <span class="gift-hi-occ">👶 出産・内祝い</span>
- <span class="gift-hi-occ">🌸 母の日・父の日</span>
- <span class="gift-hi-occ">🎁 お中元・お歳暮</span>
- <span class="gift-hi-occ">🏢 法人ギフト</span>
- </div>
- </div>
- </div>
-
- <!-- ギフト仕様の詳細は購入確定後のチェックアウト/確認ページに記載 -->
-
- <!-- ギフト商品 — 静的 HTML はフォールバック / スプシ動的レンダリング上書き対応 -->
- <div class="gift-products-grid" id="gift-products">
- <div class="gift-product-card">
- <div class="gift-product-img" style="background-image: image-set(url('public/images/products/drive/fillet.webp') type('image/webp'), url('public/images/products/drive/fillet.jpg'))">
- <span class="gift-product-rank">松</span>
- </div>
- <div class="gift-product-body">
- <h3>ヒレステーキ ギフト【松】</h3>
- <p>江田畜産が誇る希少部位 ヒレ。きめ細かな赤身で、脂身が少なく食べやすい上等。大切な方への上等の贈り物に。</p>
- <div class="gift-product-meta">
- <span class="gift-product-vol">ヒレステーキ 150g×3（計450g）</span>
- <span class="gift-product-price">¥12,900<small>送料込み・税込</small></span>
- </div>
- <button onclick="orderGift('matsu', 12900, 'ヒレステーキ ギフト【松】 450g')" class="gift-product-cta" data-en="Order as a gift →">贈答用に注文する →</button>
- </div>
- </div>
- <div class="gift-product-card">
- <div class="gift-product-img" style="background-image: image-set(url('public/images/products/drive/red-meat.webp') type('image/webp'), url('public/images/products/drive/red-meat.jpg'))">
- <span class="gift-product-rank rank-take">竹</span>
- </div>
- <div class="gift-product-body">
- <h3>赤身ステーキ ギフト【竹】</h3>
- <p>脂身少なめで鉄分・たんぱく質がしっかり摂れる赤身。健康志向・ご年配・筋トレ層への贈り物に。無投薬・ホルモン剤不使用。</p>
- <div class="gift-product-meta">
- <span class="gift-product-vol">赤身ステーキ 600g</span>
- <span class="gift-product-price">¥11,000<small>送料込み・税込</small></span>
- </div>
- <button onclick="orderGift('take', 11000, '赤身ステーキ ギフト【竹】 600g')" class="gift-product-cta" data-en="Order as a gift →">贈答用に注文する →</button>
- </div>
- </div>
- </div><!-- /.gift-products-grid -->
-
- <!-- 複数人へ送る導線（grid 外に移動: フル幅センター配置） -->
- <div class="gift-multi-cta">
- <div class="gift-multi-cta-inner">
- <span class="gift-multi-cta-icon" aria-hidden="true">
- <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
- <polyline points="20 12 20 22 4 22 4 12"/>
- <rect x="2" y="7" width="20" height="5"/>
- <line x1="12" y1="22" x2="12" y2="7"/>
- <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
- <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
- </svg>
- </span>
- <div class="gift-multi-cta-text">
- <strong>複数の方へ、まとめて贈りたい</strong>
- <small>1注文で <b>最大5箇所</b> までお届け先を分けて発送。各送り先で個別の<b>のし対応</b>。</small>
- </div>
- <a href="checkout.html?mode=multi" class="gift-multi-cta-btn">複数人へ送る →</a>
- </div>
- </div>
- <style>
- .gift-multi-cta {
- margin: 32px auto 8px;
- max-width: 880px;
- padding: 22px 32px;
- background:
- radial-gradient(circle at 0% 50%, rgba(255,229,148,0.12), transparent 60%),
- linear-gradient(135deg, rgba(212,169,59,0.14), rgba(212,169,59,0.04));
- border: 1.5px solid rgba(212,169,59,0.45);
- border-radius: 16px;
- box-shadow: 0 8px 24px rgba(212,169,59,0.12);
- }
- .gift-multi-cta-inner {
- display: flex;
- align-items: center;
- gap: 22px;
- }
- .gift-multi-cta-icon {
- font-size: 32px;
- flex-shrink: 0;
- width: 56px; height: 56px;
- display: inline-flex; align-items: center; justify-content: center;
- background: rgba(212,169,59,0.18);
- border-radius: 50%;
- border: 1.5px solid rgba(212,169,59,0.4);
- }
- .gift-multi-cta-text { flex: 1; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; color: white; }
- .gift-multi-cta-text strong { font-family: var(--font-jp); font-size: 16px; font-weight: 700; color: white; letter-spacing: 0.02em; }
- .gift-multi-cta-text small { font-size: 12.5px; color: rgba(255,255,255,0.78); }
- .gift-multi-cta-text b { color: var(--color-gold); font-weight: 700; }
- .gift-multi-cta-btn {
- flex-shrink: 0;
- padding: 14px 26px;
- background: linear-gradient(135deg, #FFE594, var(--color-gold), #B89030);
- color: var(--color-forest-deep);
- border-radius: 28px;
- font-family: var(--font-jp);
- font-size: 13.5px;
- font-weight: 700;
- text-decoration: none;
- white-space: nowrap;
- border: 1.5px solid rgba(255,229,148,0.6);
- box-shadow: 0 8px 22px rgba(212,169,59,0.4);
- transition: transform .2s;
- }
- .gift-multi-cta-btn:hover { transform: translateY(-2px); }
- @media (max-width: 720px) {
- .gift-multi-cta { padding: 16px 18px; margin: 32px 0 8px; }
- .gift-multi-cta-inner { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
- .gift-multi-cta-icon { font-size: 26px; width: 48px; height: 48px; }
- .gift-multi-cta-text { align-items: center; }
- .gift-multi-cta-text strong { font-size: 14px; }
- .gift-multi-cta-text small { font-size: 11.5px; }
- .gift-multi-cta-btn { width: 100%; text-align: center; padding: 13px; }
- }
- </style>
- </div>
-</section>
 
 </div><!-- /.shop-main-wrap -->
 
@@ -15371,6 +14286,76 @@ function copyPopCoupon() {
 <script src="public/js/eda-bundle.js?v=012" defer></script>
 <!-- 売れ行きランキング（#popularBar のバナーを描く。products.html は並べ替えにも使う） -->
 <script src="public/js/popular.js?v=5" defer></script>
+
+<script>
+/* おすすめ商品ベスト5 — popular.js が取った売れ行き順に、マスターから描く。
+   商品カードがこのページに無いので popular.js のバナー処理は動かない。
+   データ（window.EDA_POPULAR）とマスターの両方がそろうまで待ち、来なければ出さない。 */
+(function(){
+  'use strict';
+  var MAX = 5, tries = 0;
+  var EXCLUDE = { '肉の日限定セット': true };
+
+  function sellableByName(){
+    var master = (window.EDA_PRODUCTS_MASTER && window.EDA_PRODUCTS_MASTER.products) || [];
+    var now = Date.now(), by = {};
+    master.forEach(function(p){
+      if (!p.name || p.published === false || p.comingSoon) return;
+      if (Number(p.stock) <= 0) return;
+      if (p.limitedUntil) {
+        var u = new Date(String(p.limitedUntil).replace(/-/g,'/')).getTime();
+        if (u && u < now) return;
+      }
+      if (!by[p.name]) by[p.name] = p;
+    });
+    return by;
+  }
+
+  function yen(n){ try { return '¥' + Number(n).toLocaleString('ja-JP'); } catch(e){ return '¥' + n; } }
+
+  function imgOf(p){
+    var src = p.img || p.image || (Array.isArray(p.images) && p.images[0]) || '';
+    return src || 'public/images/goods/eda-box-green.jpg';
+  }
+
+  function render(){
+    var box  = document.getElementById('shopPick');
+    var list = document.getElementById('shopPickList');
+    if (!box || !list) return;
+    var data = window.EDA_POPULAR;
+    var ready = data && data.ranking && data.ranking.length
+             && window.EDA_PRODUCTS_MASTER && window.EDA_PRODUCTS_MASTER.products;
+    if (!ready) {
+      if (++tries <= 25) setTimeout(render, 240);
+      return;
+    }
+    var sellable = sellableByName(), out = [];
+    (data.excluded || []).forEach(function(n){ EXCLUDE[String(n).trim()] = true; });
+    data.ranking.forEach(function(it){
+      if (out.length >= MAX) return;
+      var name = String(it.name == null ? '' : it.name).trim();
+      if (!name || EXCLUDE[name]) return;
+      var p = sellable[name];
+      if (!p) return;
+      out.push(p);
+    });
+    if (!out.length) return;
+    list.innerHTML = out.map(function(p, i){
+      return '<a class="pick-card" href="product.html?id=' + encodeURIComponent(p.productId) + '">'
+           +   '<span class="pick-thumb"><span class="pick-rank">' + (i+1) + '</span>'
+           +     '<img src="' + imgOf(p) + '" alt="" loading="lazy" decoding="async"></span>'
+           +   '<span class="pick-name">' + p.name + '</span>'
+           +   '<span class="pick-price">' + yen(p.price) + '</span>'
+           + '</a>';
+    }).join('');
+    box.hidden = false;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+  else render();
+})();
+</script>
+
 <script src="public/js/eda-i18n.js?v=20260812k" defer></script>
 <script src="public/js/member-gate.js" defer></script>
 <script src="public/js/gift-rules.js?v=010"></script>
