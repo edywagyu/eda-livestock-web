@@ -533,6 +533,9 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 }
 /* 選ばれていない系統のカードは出さない */
 .sub-plans-grid .sub-plan-card[hidden] { display: none !important; }
+.sub-choice-eyebrow{ margin:0 0 8px; font-size:10px; letter-spacing:.34em; color:var(--color-gold,#D4A93B); }
+.sub-choice-title{ margin:0 0 10px; font-family:var(--font-display); font-size:clamp(22px,3vw,30px); color:var(--color-forest,#0F3D2E); }
+
 /* 申込みの前の2択（2026-12-07 田崎さん指示） */
 .sub-choice{ margin:0 0 26px; text-align:center; }
 .sub-choice-lead{ margin:0 0 14px; font-size:13px; color:var(--color-ink-muted,#6B6B6B); }
@@ -553,8 +556,25 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
    「このまま申し込む」を押したら、ページの他の部分を伏せて申込みだけの画面にする。
    別ファイルに分けると、プラン読み込み・追加品・クーポン・決済の処理を丸ごと
    引っ越すことになり、いまの決済が止まる危険があるため、同じページで切り替える。 */
+/* 2026-12-07 田崎さん指示。申込みまでを3つの画面に分ける。
+   ふだんのページでは「お得にカスタマイズも！」と「申込フォーム」を出さない。
+     1) 内容例の下の「◯◯定期便を申し込む」 → 2択の画面(is-choosing)
+     2) カスタマイズする                     → 追加の画面(is-customizing)
+     3) そのまま申し込む／この内容で申し込む → 申込フォーム(is-applying) */
+body:not(.is-choosing):not(.is-applying) > section#checkout { display:none !important; }
+body:not(.is-customizing) > section#addons { display:none !important; }
+
+body.is-choosing > section:not(#checkout),
+body.is-choosing > footer,
+body.is-customizing > section:not(#addons),
+body.is-customizing > footer,
 body.is-applying > section:not(#checkout),
 body.is-applying > footer { display:none !important; }
+/* [hidden] より .checkout-form 側の display 指定が強いので、消す指定を足す */
+.checkout-form[hidden]{ display:none !important; }
+body.is-choosing .sub-checkout-head,
+body.is-choosing .sub-apply-back { display:none; }
+body.is-applying .sub-apply-back { display:inline-flex; }
 body.is-applying .sub-apply-back { display:inline-flex; }
 .sub-apply-back{
   display:none; align-items:center; gap:7px; margin:0 0 18px;
@@ -2696,8 +2716,8 @@ body.is-applying .sub-apply-back { display:inline-flex; }
 
  <!-- 2026-12-07 田崎さん指示。内容例の下から申込みへ進めるようにする -->
  <div class="sub-detail-cta">
-  <button type="button" class="sub-detail-cta-btn" id="detailSelectBtn">このプランを選ぶ →</button>
-  <p class="sub-detail-cta-note">次の画面でお届け先とお支払いをご入力いただきます。</p>
+  <button type="button" class="sub-detail-cta-btn" id="detailSelectBtn"><span id="ctaPlanName">この</span>定期便を申し込む →</button>
+  <p class="sub-detail-cta-note">次の画面で、カスタマイズするかどうかをお選びいただけます。</p>
  </div>
 
 </section>
@@ -2740,6 +2760,12 @@ body.is-applying .sub-apply-back { display:inline-flex; }
  <strong id="subAddonsTotal">¥0</strong>
  </div>
  </div>
+
+ <!-- 2026-12-07 田崎さん指示。カスタマイズの画面からも申込みへ進めるようにする -->
+ <div class="sub-detail-cta">
+  <button type="button" class="sub-detail-cta-btn" id="addonsApplyBtn">この内容で<span id="addonsPlanName">この</span>定期便を申し込む →</button>
+  <button type="button" class="sub-apply-back" id="addonsBack" style="display:inline-flex;margin-top:14px;">← もどる</button>
+ </div>
  </div>
 </section>
 
@@ -2757,10 +2783,13 @@ body.is-applying .sub-apply-back { display:inline-flex; }
  <!-- 2026-12-07 田崎さん指示。入力の前に、中身を足すか そのまま申し込むかを選べるようにする。
       「このまま申し込む」を押すまでフォームは畳んでおく。 -->
  <div class="sub-choice" id="subChoice">
-  <p class="sub-choice-lead">お届けする中身は、そのままでも、足してもお選びいただけます。</p>
+  <button type="button" class="sub-apply-back" id="choiceBack" style="display:inline-flex">← 内容例にもどる</button>
+  <p class="sub-choice-eyebrow">OPTION</p>
+  <h2 class="sub-choice-title">お得にカスタマイズも可能です</h2>
+  <p class="sub-choice-lead">定期便と同じ箱に同梱すれば、追加分は全品10%OFF・追加送料0円。<br>このままのお届けでも、もちろん大丈夫です。</p>
   <div class="sub-choice-btns">
    <button type="button" class="sub-choice-btn sub-choice-btn--ghost" id="choiceCustomize">カスタマイズする</button>
-   <button type="button" class="sub-choice-btn sub-choice-btn--gold" id="choiceApply">このまま<span id="choicePlanName">この</span>プランを申し込む →</button>
+   <button type="button" class="sub-choice-btn sub-choice-btn--gold" id="choiceApply">カスタマイズなしで<span id="choicePlanName">この</span>定期便を申し込む →</button>
   </div>
  </div>
 
@@ -3822,38 +3851,37 @@ document.addEventListener('click', (e) => {
 /* 申込みの前の2択（2026-12-07 田崎さん指示）
    カスタマイズする → 「今月だけ追加」へ戻す
    このまま申し込む → フォームを開いて、お届け先の入力へ */
-document.addEventListener('click', function (e) {
-  if (e.target.closest('#choiceCustomize')) {
-    var a = document.getElementById('addons');
-    if (a) window.scrollTo({ top: a.getBoundingClientRect().top + window.pageYOffset - 60, behavior: 'smooth' });
-    return;
-  }
-  if (e.target.closest('#choiceApply')) {
-    var f = document.getElementById('checkoutForm');
-    var c = document.getElementById('subChoice');
-    if (f) { f.hidden = false; }
-    if (c) { c.style.display = 'none'; }
-    document.body.classList.add('is-applying');     /* 申込みだけの画面にする */
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    return;
-  }
-  if (e.target.closest('#applyBack')) {
-    var f2 = document.getElementById('checkoutForm');
-    var c2 = document.getElementById('subChoice');
-    document.body.classList.remove('is-applying');
-    if (f2) f2.hidden = true;
-    if (c2) c2.style.display = '';
+/* 画面の切り替え（2026-12-07 田崎さん指示）
+   normal → choosing（カスタマイズするか2択）→ customizing（追加）→ applying（申込フォーム） */
+function subGoto(screen) {
+  var b = document.body;
+  b.classList.remove('is-choosing', 'is-customizing', 'is-applying');
+  var form = document.getElementById('checkoutForm');
+  var choice = document.getElementById('subChoice');
+  if (screen) b.classList.add('is-' + screen);
+  if (form) form.hidden = (screen !== 'applying');
+  if (choice) choice.style.display = (screen === 'choosing') ? '' : 'none';
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (!screen) {
     var d = document.getElementById('detail');
     if (d) window.scrollTo({ top: d.getBoundingClientRect().top + window.pageYOffset - 60, behavior: 'auto' });
   }
+}
+
+document.addEventListener('click', function (e) {
+  if (e.target.closest('#choiceCustomize'))  { subGoto('customizing'); return; }
+  if (e.target.closest('#choiceApply'))      { subGoto('applying');    return; }
+  if (e.target.closest('#addonsApplyBtn'))   { subGoto('applying');    return; }
+  if (e.target.closest('#addonsBack'))       { subGoto('choosing');    return; }
+  if (e.target.closest('#choiceBack'))       { subGoto(null);          return; }
+  if (e.target.closest('#applyBack'))        { subGoto('choosing');    return; }
 });
 
 /* 内容例の下の「このプランを選ぶ」→ 申込み（お届け先・お支払い）へ
    2026-12-07 田崎さん指示。いま選んでいるプランのまま下へ送る。 */
 document.addEventListener('click', function (e) {
   if (!e.target.closest('#detailSelectBtn')) return;
-  var target = document.getElementById('checkout');
-  if (target) window.scrollTo({ top: target.getBoundingClientRect().top + window.pageYOffset - 60, behavior: 'smooth' });
+  subGoto('choosing');
 });
 
 /* ============ URL ?plan= 取得 ============ */
@@ -3958,6 +3986,10 @@ function selectPlan(planKey, fromUser) {
  document.getElementById('summaryPlanName').textContent = plan.name + '定期便';
  var choiceName = document.getElementById('choicePlanName');
  if (choiceName) choiceName.textContent = plan.name;
+ var ctaName = document.getElementById('ctaPlanName');
+ if (ctaName) ctaName.textContent = plan.name;
+ var addName = document.getElementById('addonsPlanName');
+ if (addName) addName.textContent = plan.name;
  document.getElementById('summaryRegular').textContent = '¥' + plan.regular.toLocaleString() + '/月';
  /* 初月半額を止めているときは割引行そのものを出さない（plan.hasHalf=false）。 */
  const discRow = document.getElementById('summaryDiscountRow');
