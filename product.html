@@ -707,6 +707,15 @@ details[open] .pdp-detail-summary::after { content: '−'; }
   font-family: var(--font-display); font-size: 15px; color: var(--color-ink);
 }
 .pdp-bd-howto { font-size: 13px; color: var(--color-ink-muted); margin: -6px 0 18px; }
+/* 「追加」ボタン（2026-12-08 田崎さん指示でチェックから置き換え） */
+.pdp-bd-add {
+  display: block; width: 100%; margin-top: 10px; min-height: 40px; cursor: pointer;
+  border: 1.5px solid var(--color-forest); border-radius: 24px; background: #fff;
+  color: var(--color-forest); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em;
+  transition: background .18s ease, color .18s ease;
+}
+.pdp-bd-add:hover { background: var(--color-cream, #FAF7F0); }
+.pdp-bd-add.is-on { background: var(--color-forest); color: #fff; }
 .pdp-bd-state { font-size: 11px; font-weight: 700; letter-spacing: .06em; margin-top: 8px; color: #9b9b9b; }
 .pdp-bd-state.is-on { color: var(--color-forest); }
 .pdp-bd-count { font-size: 14px; color: var(--color-ink); }
@@ -1132,7 +1141,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
   <section class="pdp-bundle" id="pdpBundle" hidden>
     <p class="pdp-related-title" id="pdpBdEyebrow">— Frequently Bought Together —</p>
     <h2 class="pdp-bundle-lead" id="pdpBdLead">よく一緒に買われています。</h2>
-    <p class="pdp-bd-howto">写真をタップで、入れる／外すを切り替えられます。</p>
+    <p class="pdp-bd-howto">「追加」を押すと、下のボタンでまとめてカートに入れられます。</p>
     <div class="pdp-bd-cards" id="pdpBdCards"></div>
     <div class="pdp-bd-box">
       <div class="pdp-bd-row" id="pdpBdRow"></div>
@@ -2057,7 +2066,9 @@ details[open] .pdp-detail-summary::after { content: '−'; }
     all.forEach(x => { byId[x.productId] = x; });
     const items = C.combo
       .map(c => ({ p: byId[c.id], q: c.q, pr: c.price || 0, vl: c.variant || '' }))
-      .filter(x => x.p && !x.p.comingSoon && (x.p.productId === productId || (x.p.stock || 0) > 0))
+      /* 2026-12-08 田崎さん指示。在庫が無いものはここに出さない。
+         いま見ている商品も例外にしない（売り切れを「一緒にどうぞ」と出さないため）。 */
+      .filter(x => x.p && !x.p.comingSoon && x.p.published !== false && (x.p.stock || 0) > 0)
       .map(x => Object.assign(x, { unit: x.pr || x.p.price || 0 }));
     if (items.length < 2) return;
     const sec = document.getElementById('pdpBundle');
@@ -2073,13 +2084,11 @@ details[open] .pdp-detail-summary::after { content: '−'; }
     }
     document.getElementById('pdpBdCards').innerHTML = items.map((x, i) => `
       <article class="pdp-bd-card">
-        <label class="pdp-bd-imgwrap">
-          <input type="checkbox" class="pdp-bd-cb" data-i="${i}" checked>
-          <span class="pdp-bd-box-mark"></span>
+        <div class="pdp-bd-imgwrap">
+          <input type="checkbox" class="pdp-bd-cb" data-i="${i}" hidden>
           <img src="${bustImg((x.p.images && x.p.images[0]) || 'public/images/cuts/hero-0.jpeg')}" alt="${esc(x.p.name)}">
-        </label>
+        </div>
         <div class="pdp-bd-tag">${i === 0 ? 'この商品' : '&nbsp;'}</div>
-        <div class="pdp-bd-state" data-i="${i}"></div>
         <h3>${esc(x.p.name)}</h3>
         <div class="pdp-bd-price">¥${x.unit.toLocaleString()}${x.vl ? ' <span>' + esc(x.vl) + '</span>' : ''}</div>
         <div class="pdp-bd-qty" role="group" aria-label="${esc(x.p.name)} の数量">
@@ -2087,6 +2096,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
           <span class="pdp-bd-qnum" data-i="${i}">${x.q}</span>
           <button type="button" class="pdp-bd-qbtn" data-i="${i}" data-d="1" aria-label="増やす">＋</button>
         </div>
+        <button type="button" class="pdp-bd-add" data-i="${i}">追加</button>
       </article>`).join('');
     function sync() {
       const on = [].slice.call(document.querySelectorAll('.pdp-bd-cb'))
@@ -2098,11 +2108,14 @@ details[open] .pdp-detail-summary::after { content: '−'; }
         ? '<div class="pdp-bd-count">選んでいるのは <b>' + on.length + '</b> 商品（' + items.length + '商品中）・合計 <b>'
             + on.reduce(function (s2, x) { return s2 + x.q; }, 0) + '</b> 点</div>'
         : '<div class="pdp-bd-empty">写真をタップして選んでください。</div>';
-      document.querySelectorAll('.pdp-bd-state').forEach(function (el) {
-        var cb = document.querySelector('.pdp-bd-cb[data-i="' + el.dataset.i + '"]');
+      /* 2026-12-08 田崎さん指示。「入れる／外している」の文字はやめ、
+         追加ボタンの見た目だけで入っているかどうかを表す。 */
+      document.querySelectorAll('.pdp-bd-add').forEach(function (b) {
+        var cb = document.querySelector('.pdp-bd-cb[data-i="' + b.dataset.i + '"]');
         var onNow = cb && cb.checked;
-        el.textContent = onNow ? '入れる' : '外している';
-        el.className = 'pdp-bd-state' + (onNow ? ' is-on' : '');
+        b.textContent = onNow ? '追加済み' : '追加';
+        b.classList.toggle('is-on', !!onNow);
+        b.setAttribute('aria-pressed', onNow ? 'true' : 'false');
       });
       document.getElementById('pdpBdTotal').textContent = on.length ? '合計 ¥' + total.toLocaleString() : '';
       /* 🍚 送料無料の判定はお米を除いた合計で行う */
@@ -2121,6 +2134,15 @@ details[open] .pdp-detail-summary::after { content: '−'; }
       btn.__items = on;
     }
     document.querySelectorAll('.pdp-bd-cb').forEach(cb => cb.addEventListener('change', sync));
+    document.querySelectorAll('.pdp-bd-add').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        var cb = document.querySelector('.pdp-bd-cb[data-i="' + b.dataset.i + '"]');
+        if (!cb) return;
+        cb.checked = !cb.checked;
+        sync();
+      });
+    });
 
     /* 2026-10-23 田崎さん指示: 商品ごとに個数を決められるようにする。
        items[i].q を直接書き換えるので、合計・ボタン文言・カート投入は
