@@ -2107,7 +2107,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
       document.getElementById('pdpBdRow').innerHTML = on.length
         ? '<div class="pdp-bd-count">選んでいるのは <b>' + on.length + '</b> 商品（' + items.length + '商品中）・合計 <b>'
             + on.reduce(function (s2, x) { return s2 + x.q; }, 0) + '</b> 点</div>'
-        : '<div class="pdp-bd-empty">写真をタップして選んでください。</div>';
+        : '<div class="pdp-bd-empty">追加をタップすると、カートに追加されます。</div>';
       /* 2026-12-08 田崎さん指示。「入れる／外している」の文字はやめ、
          追加ボタンの見た目だけで入っているかどうかを表す。 */
       document.querySelectorAll('.pdp-bd-add').forEach(function (b) {
