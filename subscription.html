@@ -1343,6 +1343,25 @@ body.is-applying .sub-apply-back { display:inline-flex; }
  padding-left: clamp(20px, 4vw, 56px);
  padding-right: clamp(20px, 4vw, 56px);
 }
+/* 2026-12-07 田崎さん指示。カスタマイズの一覧は横スクロールをやめ、
+   商品一覧ページと同じように縦に並べる（横に流すと奥の商品が見られないため）。 */
+.sub-addons-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  overflow-x: visible !important;
+  scroll-snap-type: none !important;
+  padding-bottom: 0;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.sub-addons-grid .sub-addon-card { flex: none !important; scroll-snap-align: none !important; }
+@media (max-width: 560px) {
+  .sub-addons-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+}
+
 .sub-addons-grid::-webkit-scrollbar { height: 6px; }
 .sub-addons-grid::-webkit-scrollbar-thumb { background: var(--color-gold); border-radius: 3px; }
 .sub-addons-grid::-webkit-scrollbar-track { background: transparent; }
