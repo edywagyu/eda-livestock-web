@@ -3913,8 +3913,24 @@ function selectPlan(planKey, fromUser) {
     同じ6行になってしまい、プランごとの差が出ない。
     プランの品数ぶんだけ候補を順に取り（足りなければ2巡目に入り、同じ品は「×2」でまとめる）、
     そのプランの合計（800g / 1.2kg / 1.6kg）と行の合計が合うようにする。 */
+ /* プランごとの詰め方の決めごと（2026-12-07 田崎さん指示）。
+    ここに書いたプランは、機械的な割り振りではなくこの数で出す。
+    合計が productCount と合うようにすること。 */
+ const POOL_FIXED = {
+   wagyu_family: { '赤身ステーキ': 2, 'サーロインステーキ': 1, '霜降スライス': 1,
+                   '赤身スライス': 2, '赤身焼肉': 1, 'バラ焼肉': 1 }   /* 計8品 */
+ };
  let viewItems = plan.items;
- if (plan.isPool && plan.productCount > 0 && plan.items.length) {
+ if (plan.isPool && POOL_FIXED[planKey]) {
+   const fix = POOL_FIXED[planKey];
+   viewItems = plan.items
+     .filter(it => fix[it.name] > 0)
+     .map(it => {
+       const unit = String(it.qty || '').trim();
+       const n = fix[it.name];
+       return Object.assign({}, it, { qty: n > 1 ? unit + ' × ' + n : unit });
+     });
+ } else if (plan.isPool && plan.productCount > 0 && plan.items.length) {
    const picked = [];
    for (let i = 0; i < plan.productCount; i++) {
      const base = plan.items[i % plan.items.length];
