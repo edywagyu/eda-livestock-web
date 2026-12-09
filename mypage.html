@@ -1856,6 +1856,71 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
  color: var(--color-forest);
  white-space: nowrap;
 }
+/* お届け先ごとの表示（ギフト＝自分以外へ送った分がマイページで見えなかった問題。2026-12-09）
+   データは orders シートの destinations_json に最初から入っている。GAS は列をそのまま返すので
+   ここで分解して出すだけ。宛先はお客様ご自身が入力したものなので、そのままお見せしてよい。 */
+.order-dests {
+ border-top: 1px solid var(--color-bone);
+ padding-top: 14px;
+ display: grid;
+ gap: 10px;
+}
+.order-dests-count {
+ font-family: var(--font-jp);
+ font-size: 12px;
+ color: var(--color-ink-muted);
+ margin: -4px 0 0;
+}
+.order-dest {
+ border: 1px solid var(--color-bone);
+ border-radius: 10px;
+ padding: 12px 13px;
+ background: rgba(0,0,0,0.015);
+}
+.order-dest-head {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ flex-wrap: wrap;
+ margin-bottom: 6px;
+}
+.order-dest-tag {
+ font-family: var(--font-jp);
+ font-size: 10.5px;
+ letter-spacing: 0.06em;
+ padding: 3px 8px;
+ border-radius: 999px;
+ background: var(--color-forest);
+ color: #fff;
+ white-space: nowrap;
+}
+.order-dest-tag.self {
+ background: var(--color-bone);
+ color: var(--color-ink);
+}
+.order-dest-name {
+ font-family: var(--font-jp);
+ font-size: 13.5px;
+ font-weight: 700;
+ color: var(--color-ink);
+}
+.order-dest-addr {
+ font-family: var(--font-jp);
+ font-size: 12px;
+ line-height: 1.65;
+ color: var(--color-ink-muted);
+ margin: 0 0 6px;
+}
+.order-dest .order-item { padding: 4px 0; font-size: 12.5px; }
+.order-dest-meta {
+ font-family: var(--font-jp);
+ font-size: 12px;
+ color: var(--color-ink-muted);
+ margin-top: 6px;
+ display: flex;
+ gap: 6px;
+ flex-wrap: wrap;
+}
 .order-total-row {
  display: flex;
  justify-content: space-between;
@@ -4604,6 +4669,63 @@ function renderDashboard(customer, orders) {
  if (_initTab) switchTab(_initTab);
 }
 
+/* ---- お届け先ごとの明細（2026-12-09）----
+   ギフトで複数宛に送った注文が、マイページでは注文者ご自身の分しか見えなかった。
+   宛先の実体は orders シートの destinations_json（決済時に保存）。GAS の getOrdersByEmail は
+   シートの列をそのまま返すので、ここで読んで分解する＝バックエンドの変更は不要。
+   ⚠️ 伝票番号(tracking_number)は今も注文に1つだけ。お届け先ごとの追跡は未対応。 */
+function mpParseDests(order) {
+ var raw = (order && order.destinations_json !== undefined) ? order.destinations_json : (order && order.destinations);
+ var arr = [];
+ if (Array.isArray(raw)) arr = raw;
+ else if (typeof raw === 'string' && raw.trim()) { try { arr = JSON.parse(raw); } catch (_e) { arr = []; } }
+ if (!Array.isArray(arr)) arr = [];
+ return arr.filter(function (d) { return d && (d.name || d.address || (d.items && d.items.length)); });
+}
+
+function mpDestAddrLine(d) {
+ var zip = String(d.zip || d.postal || '').trim();
+ var pref = String(d.pref || d.prefecture || '').trim();
+ var addr = String(d.address || '').trim();
+ return ((zip ? '〒' + zip + '　' : '') + pref + addr).trim();
+}
+
+function mpDestMeta(d) {
+ var dl = d.delivery || {};
+ var date = dl.date || d.delivery_date || '';
+ var time = dl.time || d.delivery_time || '';
+ if (!date && !time) return '';
+ var txt = date ? formatDateLong(date) : 'お届け日の指定なし';
+ return '<span>📅 お届け希望日</span><strong style="color:var(--color-ink);">' + escapeHtml(txt) + (time ? '（' + escapeHtml(time) + '）' : '') + '</strong>';
+}
+
+function mpDestBlocksHtml(dests) {
+ var head = dests.length > 1 ? '<p class="order-dests-count">お届け先 ' + dests.length + ' か所</p>' : '';
+ var body = dests.map(function (d, i) {
+  var isGift = String(d.type || '') === 'gift';
+  var itemsHtml = (d.items || []).map(function (it) {
+   var qty = it.qty || 1;
+   var price = (typeof it.price === 'number' && it.price > 0) ? '<span class="order-item-price">' + formatYen(it.price * qty) + '</span>' : '';
+   return '<div class="order-item">' +
+    '<span class="order-item-name">' + escapeHtml(it.displayTitle || it.title || it.name || '') + (it.variant ? '　' + escapeHtml(it.variant) : '') + '</span>' +
+    '<span class="order-item-qty">x' + qty + '</span>' + price +
+    '</div>';
+  }).join('');
+  var addr = mpDestAddrLine(d);
+  var meta = mpDestMeta(d);
+  return '<div class="order-dest">' +
+   '<div class="order-dest-head">' +
+    '<span class="order-dest-tag' + (isGift ? '' : ' self') + '">' + (isGift ? 'ギフト' : 'ご自宅') + '　お届け先' + (i + 1) + '</span>' +
+    '<span class="order-dest-name">' + escapeHtml(d.name || '') + ' 様</span>' +
+   '</div>' +
+   (addr ? '<p class="order-dest-addr">' + escapeHtml(addr) + '</p>' : '') +
+   itemsHtml +
+   (meta ? '<div class="order-dest-meta">' + meta + '</div>' : '') +
+  '</div>';
+ }).join('');
+ return '<div class="order-dests">' + head + body + '</div>';
+}
+
 /* ---- Render Orders ---- */
 function renderOrders(orders) {
  const container = document.getElementById('ordersContainer');
@@ -4641,6 +4763,12 @@ function renderOrders(orders) {
  '</div>';
  });
  }
+
+ /* お届け先ごとの明細が取れるなら、そちらを出す（ギフトの送り先が見えなかった問題）。
+    取れない古い注文は従来どおり商品だけの一覧に倒す。 */
+ const _dests = mpParseDests(order);
+ const _useDests = _dests.some(function (d) { return (d.items || []).length > 0; });
+ const bodyHtml = _useDests ? mpDestBlocksHtml(_dests) : '<div class="order-items">' + itemsHtml + '</div>';
 
  let trackingHtml = '';
  if (order.tracking_number) {
@@ -4681,7 +4809,7 @@ function renderOrders(orders) {
  '<div class="order-date">' + orderDate + '</div></div>' +
  '<span class="status-badge ' + st.class + '"><span class="status-badge-dot"></span>' + st.label + '</span>' +
  '</div>' +
- '<div class="order-items">' + itemsHtml + '</div>' +
+ bodyHtml +
  '<div class="order-total-row">' +
  '<span class="order-total-label">合計</span>' +
  '<span class="order-total-price">' + formatYen(order.total || 0) + '</span>' +
