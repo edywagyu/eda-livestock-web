@@ -4046,6 +4046,16 @@ function deliveryFieldHtml(dest, dIdx) {
      同梱ブロックは時間帯セレクトを出さないので、既定の 18:00-20:00 が残ると
      注文データ・送り状（1820）・社内通知だけが定期便（0812）と食い違う。 */
   dv.time = senkouTeikibinTime();
+ } else if (!destHasSenkou(dest) && dv.date && dv.date < b.min) {
+  /* 📅 下限より前の日付が残っていたら「未指定＝最短」に戻す（2026-12-09）。
+     控え(eda-checkout-form)は期限なく端末に残るので、数日前にこの画面で選んだ
+     お届け日が、日をまたいで戻ってくる。入力欄の min は選びにくくするだけで、
+     入ったままの値は止めない＝今日や過去の日付のまま注文できていた
+     （EDA-20261209-8BAA0B / 12/9 注文で 12/9 着の希望日）。
+     丸め先を b.min（＝12/12 等）にせず '' にするのは、お客様が選んでいない日付を
+     こちらで作らないため。未指定は最短でお届け＝hint の「最短 ◯月◯日〜」と一致する。
+     ⚠️ 先行販売の宛先は下の分岐で県別の床まで丸める（こちらは床が決まっている）。 */
+  dv.date = '';
  } else if (destHasSenkou(dest) && dv.date && dv.date < b.min) {
   /* 🔴 丸める先は、都道府県が入っていれば県別の床(b.min)、未入力のうちは _dateMin
      （＝西日本22県の床。日付欄の min と同じ値）。
@@ -4156,6 +4166,14 @@ function deliveryFieldHtml(dest, dIdx) {
       画面の入力欄は空のまま（＝お客様には「未指定」）で、送る値だけ床を入れる。 */
 function resolveDestDelivery(d, dIdx) {
  const dv = d.delivery || {};
+ /* 📅 最後の砦。画面の丸め（deliveryFieldHtml）を通らずにここへ来る経路が残っていても、
+    守れない日付は注文に入れない。下限より前なら '' ＝最短でお届け。
+    「年末の定期便に同梱」だけは 12/30 固定でこちらが決めた日なので触らない。 */
+ const _notBeforeMin = function (r) {
+  if (destIsSenkouTeikibin(d, dIdx)) return r;
+  if (r.date && r.date < _deliveryBounds(d).min) r.date = '';
+  return r;
+ };
  const _senkouFloor = function (r) {
   if (!destHasSenkou(d)) return r;
   /* 🎁「年末の定期便に同梱」は 12月30日（水）で固定。
@@ -4172,11 +4190,11 @@ function resolveDestDelivery(d, dIdx) {
   const selfHasItems = (d.itemIds || []).length > 0;
   /* 🎁 先行品のある宛先に「毎月1日（翌月1日）」を入れない。年内のお届けは 12/30 で、
      2027-01-01 は先行品の床より後＝上書きされずにそのまま注文へ入ってしまう。 */
-  if (destHasSenkou(d)) return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
-  if (!selfHasItems || dv.mode !== 'separate') return _senkouFloor({ date: _deliveryBounds(d).first, time: dv.time || '' });
-  return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
+  if (destHasSenkou(d)) return _notBeforeMin(_senkouFloor({ date: dv.date || '', time: dv.time || '' }));
+  if (!selfHasItems || dv.mode !== 'separate') return _notBeforeMin(_senkouFloor({ date: _deliveryBounds(d).first, time: dv.time || '' }));
+  return _notBeforeMin(_senkouFloor({ date: dv.date || '', time: dv.time || '' }));
  }
- return _senkouFloor({ date: dv.date || '', time: dv.time || '' });
+ return _notBeforeMin(_senkouFloor({ date: dv.date || '', time: dv.time || '' }));
 }
 
 function updateDestDelivery(idx, key, value) {
