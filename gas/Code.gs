@@ -458,9 +458,41 @@ function ping() {
        coupon_code: optional
      }
 */
+
+/* ============================================================
+   📅 守れないお届け希望日を、注文に入れる前に落とす（2026-12-09）
+   ------------------------------------------------------------
+   決済ページは入力欄の min で「最短(注文日+3)」より前を選びにくくしているが、
+   min は選びにくくするだけで、すでに入っている値は止めない。決済ページの控えは
+   期限なくお客様の端末に残るので、数日前に選んだお届け日が日をまたいで戻り、
+   そのまま注文に入っていた（EDA-20261209-8BAA0B＝12/9 のご注文に 12/9 着の希望日）。
+   画面側は checkout.html で直したが、受け取るこちら側でも同じ線を引く。
+   線の引き方は「その日に着くには、今日までに出す必要があるか」＝
+   希望日 − 輸送日数(西1/東・不明2) < 今日 なら物理的に間に合わない → 希望日を空にする。
+   空 = 未指定 = 最短でお届け。こちらで勝手に別の日を作らない。
+   ============================================================ */
+function sanitizeDestDeliveryDates_(destinations) {
+  var today = _jstDayNum(new Date());
+  var dropped = [];
+  (destinations || []).forEach(function (d) {
+    if (!d || !d.delivery || !d.delivery.date) return;
+    var wish = _ymdDayNum(d.delivery.date);
+    if (wish == null) return;
+    if (wish - shipEtaTransitDays_(d.pref) < today) {
+      dropped.push(String(d.name || '') + ':' + String(d.delivery.date));
+      d.delivery.date = '';
+    }
+  });
+  if (dropped.length) log('delivery_date_dropped', { dests: dropped.join(' / ') });
+  return destinations;
+}
+
 function createCheckout(body) {
   const STRIPE = cfg('STRIPE_SECRET_KEY');
   if (!STRIPE) throw new Error('Stripe not configured');
+
+  /* 📅 守れないお届け希望日はここで落とす（上の sanitizeDestDeliveryDates_ 参照） */
+  sanitizeDestDeliveryDates_(body.destinations);
 
   // 商品行を集約
   // - stripePriceId があれば Price ID を使用 (Stripe商品マスタと連携)
@@ -694,6 +726,8 @@ function bankAccountText() {
    body: createCheckout と同形 + display_total（クーポン適用後の最終合計）
    ============================================================ */
 function createBankOrder(body) {
+  /* 📅 守れないお届け希望日はここで落とす（カード決済と同じ線。sanitizeDestDeliveryDates_ 参照） */
+  sanitizeDestDeliveryDates_(body.destinations);
   const items = collectItems(body);
 
   // 在庫上限チェック（createCheckout と同一）
@@ -2497,8 +2531,11 @@ function finalizeOrder(session) {
       var _vArr = JSON.parse(meta.deliveries_json || '[]');
       if (Array.isArray(_dArr) && Array.isArray(_vArr) && _vArr.length) {
         _dArr.forEach(function (d, i) { if (_vArr[i] && (_vArr[i].d || _vArr[i].t)) d.delivery = { date: _vArr[i].d || '', time: _vArr[i].t || '' }; });
-        destinationsOut = JSON.stringify(_dArr);
       }
+      /* 📅 ここでもう一度見る。決済ページを開いてから実際にお支払いが済むまでに
+         日が変わると、注文を作った時点では間に合った希望日が間に合わなくなるため
+         （Stripe のセッションは数日生きる）。sanitizeDestDeliveryDates_ 参照。 */
+      if (Array.isArray(_dArr)) destinationsOut = JSON.stringify(sanitizeDestDeliveryDates_(_dArr));
     } catch (e) { /* lean のまま (後方互換) */ }
 
     sh.appendRow([
