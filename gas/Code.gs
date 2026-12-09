@@ -393,6 +393,8 @@ function doPost(e) {
       /* ===== LINE LIFF Auth ===== */
       case 'line_login':                   return lineLogin(body);
       case 'line_link_account':            return lineLinkAccount(body);
+      /* 旧カート(Shopify/WIX)の定期便の方を、携帯番号かメール1つで連携する (2026-12-09) */
+      case 'line_link_by_contact':         return lineLinkByContact(body);
       case 'line_register':                return lineRegister(body);
       case 'update_profile':               return updateProfile(body);
       /* ===== STAFF (POST) ===== */
@@ -3331,6 +3333,10 @@ function getOrdersByEmail(email) {
         //   これが無いと「発送前なのに発送済」誤表示・履歴バッジが常に準備中、になる(配送希望日機能で顕在化)。
         var _ps = String(o.payment_status || '').toLowerCase();
         o.status = (_ps === 'shipped' || _ps === 'delivered') ? _ps : (o.tracking_number ? 'shipped' : 'pending');
+        /* 2026-12-09: 旧カート(WIX/Shopify)から移した過去のお届けは payment_status='legacy'。
+           売上集計は paid/shipped/delivered だけを数えるので二重計上にならず、
+           マイページでは「お届け済み」として履歴に並ぶ。未発送アラート(paidのみ)にも乗らない。 */
+        if (_ps.indexOf('legacy') === 0) { o.status = 'delivered'; o.is_legacy = true; }
         // 発送前の注文に「発送予定日」を添える（マイページの発送準備中カードで表示）。
         //   通知（LINE/メール）と同じ shipEtaForOrderRow_ を使う＝言った日と画面の日がズレない。
         var _eta = shipEtaForOrderRow_(o);
@@ -4877,14 +4883,30 @@ function lineLogin(body) {
       return jsonResponse({ ok:true, matched:false });
     }
 
+    /* 🔴 2026-12-09: 友だち追加だけで作られた「中身の無い行」を連携済みにしない。
+       customers には line_uid しか入っていない行(ゴースト行)ができることがあり、
+       ここで matched:true を返してしまうと line-link.html が「登録済みです」を出して
+       そこで止まり、メール付きの連携リンクを何度踏んでも一生連携できなかった。
+       → メールも電話も無い行は飛ばして、連携処理に進ませる。 */
+    const _emailIdxL = headers.indexOf('email');
+    const _phoneIdxL = headers.indexOf('phone');
     for (let i = 1; i < data.length; i++) {
       if (data[i][lineIdx] === body.line_uid) {
+        const _hasMail  = _emailIdxL >= 0 && String(data[i][_emailIdxL] || '').trim();
+        const _hasPhone = _phoneIdxL >= 0 && String(data[i][_phoneIdxL] || '').trim();
+        if (!_hasMail && !_hasPhone) continue;
         const customer = {};
         headers.forEach((h, idx) => { customer[h] = data[i][idx]; });
         // 表示名・写真を更新 (LINE側で変更されている可能性)
         if (body.display_name) customer.line_name = body.display_name;
         if (body.picture_url) customer.line_picture = body.picture_url;
         // 注文履歴: email紐付けがあれば email で取得。無い/0件でも電話番号で必ず照合（#1 自動連携・読取のみ）
+        /* 2026-12-09: 電話しか無い方は、まず定期便マスターからメールを引き当てる。
+           これが入らないとマイページの定期便タブが出ない（判定がメール一致のため）。 */
+        if (!customer.email && customer.phone) {
+          const _subMail = subMasterEmailByPhone_(customer.phone);
+          if (_subMail) customer.email = _subMail;
+        }
         let orders = customer.email ? getOrdersByEmail(customer.email) : [];
         if (!orders.length && customer.phone) {
           const bridgedEmail = emailByPhone_(customer.phone);
@@ -4987,6 +5009,10 @@ function lineLinkAccount(body) {
       line_name: body.display_name || '',
       is_new: orders.length === 0
     };
+
+    /* 2026-12-09: 同じ line_uid の「中身の無い行」が残っていると、次回の line_login が
+       そちらを先に拾って「登録済み」で止まる。連携できた側を残して uid を外しておく。 */
+    try { lineLinkClearGhosts_(body.line_uid, body.email); } catch (e0) {}
 
     // LINE プッシュ通知: 連携完了 + 配送状況リンク
     sendLinePush(body.line_uid, [buildLinkSuccessMessage(customer_name)]);
