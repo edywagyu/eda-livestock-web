@@ -1829,6 +1829,10 @@ var rewardStage = 0;        // 今回の注文が何回目か（customer_lookup 
 var rewardStock = {};       // { 商品名: 在庫 } 在庫を割った特典は付けない
 var rewardDropped = false;  // 在庫で弾かれて一度落としたら、その場では二度と足さない
 var _rewardKey = '';
+/* 🎁 ブラウザの控えで先に出している最中か（サーバーの答えがまだ返っていない） */
+var _rewardProvisional = false;
+/* 🎁 サーバーの答えが返るまでの約束。注文を確定するとき placeOrder() が必ず待つ */
+var _rewardReady = null;
 
 /* いま付ける特典（無ければ null）。条件は都度評価する＝カートを減らして
    5,000円を割ったら消える／ギフトだけの注文には付かない。 */
@@ -1955,6 +1959,34 @@ async function postOrderWithRewardFallback(action, payload) {
 }
 
 /* ============================================================
+   🎁 特典を先に出す（2026-12-10 田崎さん指示「もっと早く」）
+   ------------------------------------------------------------
+   何回目のご注文かは GAS に聞く(order_count)しかなく、実測 約3.5秒かかる。
+   その間ずっと特典が出ないので遅く感じる。ログイン中の方はブラウザに
+   注文履歴の控え(eda-mypage-session)を持っているので、それで先に出す。
+
+   🔴 数え方はサーバーと同じ reward-count.js を使う＝案内と実物が食い違わない。
+   🔴 控えは古いことがある（別の端末で買った等）。だから先に出すのは画面だけで、
+      注文を確定するときは placeOrder() が必ずサーバーの答え(_rewardReady)を待つ。
+      待っても返らないときは特典を付けない(fail-closed)。違う物を送るより軽い。
+   🔴 条件は currentReward() と同じ。もらえない方には出さない。
+   ============================================================ */
+function seedRewardStageFromCache() {
+  if (rewardStage || rewardDropped || subscription) return;
+  if (REWARD_LINE_ONLY && !getLineUid()) return;
+  try {
+    var ses = JSON.parse(localStorage.getItem('eda-mypage-session') || 'null');
+    var orders = ses && ses.cache && ses.cache.orders;
+    if (!window.EdaRewardCount || !Array.isArray(orders)) return;
+    var stage = window.EdaRewardCount.countOrders(orders) + 1;
+    if (!REWARD_BY_STAGE[stage]) return;
+    rewardStage = stage;
+    _rewardProvisional = true;
+    renderOrderList(); renderSummary();
+  } catch (e) { /* 控えが読めなければ、これまでどおりサーバーの答えを待つ */ }
+}
+
+/* ============================================================
    🗂 在庫表(public_catalog)の使い回し
    ------------------------------------------------------------
    2026-12-10 田崎さん指摘「無料特典が出てくるのが遅い」の対策。
@@ -1980,6 +2012,9 @@ async function runRewardCheck(email, uid) {
   if (key === _rewardKey) return;
   if (!window.EDA_API) return;
   _rewardKey = key;
+  /* 🎁 注文確定(placeOrder)がこの答えを待てるように、約束を1つ置く */
+  var _settle;
+  _rewardReady = new Promise(function (r) { _settle = r; });
   try {
     /* 2026-09-10: ここはログイン前なので customer_lookup（要ログイン）は使えない。
        個人情報を返さない order_count に切り替えた。数え方は下の reward-count.js のまま。 */
@@ -1991,6 +2026,7 @@ async function runRewardCheck(email, uid) {
       ? window.EdaRewardCount.countOrders(d.orders)
       : ((d && d.customer && Number(d.customer.total_orders)) || (d && d.orders && d.orders.length) || 0);
     rewardStage = count + 1;                                   // 今出そうとしている注文が何回目か
+    _rewardProvisional = false;                                // サーバーの答えで確定した
     var r = REWARD_BY_STAGE[rewardStage];
     if (!r) { renderOrderList(); renderSummary(); return; }
     /* 🔴 2026-12-10 田崎さん指摘。ここで先に1回描く。
@@ -2015,6 +2051,9 @@ async function runRewardCheck(email, uid) {
     renderOrderList(); renderSummary();
   } catch (e) {
     rewardStage = 0;                                           // 分からないときは付けない(fail-closed)
+    _rewardProvisional = false;
+  } finally {
+    _settle();
   }
 }
 
@@ -3264,6 +3303,18 @@ function init() {
  renderStockAlert();
  lockPaymentMethodForSubscription();
  updatePaymentUI();
+ /* 🎁 ログイン中の方は、サーバーに聞く前にブラウザの控えで特典を出す（約3.5秒 → 0秒）。
+    確定時は placeOrder() がサーバーの答えを待つので、違う物は入らない。
+    🔴 数え方を持つ reward-count.js は defer 付きで、この init() より後に動く。
+       ここで直に呼ぶと window.EdaRewardCount がまだ無くて空振りする。
+       defer は DOMContentLoaded より前に必ず終わるので、そこまで待つ。 */
+ if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function () {
+   try { seedRewardStageFromCache(); } catch (e) {}
+  });
+ } else {
+  try { seedRewardStageFromCache(); } catch (e) {}
+ }
  checkCartStock();   // カートの中身が今も買えるか、開いた時点で確かめる
 
  // subscription 経由の場合、プリフィル済の通知
@@ -4767,6 +4818,23 @@ document.querySelectorAll('.payment-option input').forEach(input => {
 
 /* ---- 注文確定 (Stripe Checkout 連携) ---- */
 async function placeOrder() {
+ /* 🎁 ブラウザの控えで先に特典を出している間は、サーバーの答えを待ってから確定する。
+    控えが古いと違う段階の特典（例: ハンバーグのはずが鶏モモ）が入るため。
+    入力している間に返っているのが普通なので、ここでの待ち時間はほぼ0。
+    🔴 8秒待っても返らないときは特典を付けない(fail-closed)。
+       違う物を送るより、付けずに出して後から送る方が直せる。 */
+ if (_rewardProvisional) {
+  try {
+   await Promise.race([
+    _rewardReady || Promise.resolve(),
+    new Promise(function (r) { setTimeout(r, 8000); })
+   ]);
+  } catch (e) {}
+  if (_rewardProvisional) {
+   rewardStage = 0; _rewardProvisional = false;
+   try { renderOrderList(); renderSummary(); } catch (e) {}
+  }
+ }
  /* 🔴 締切をまたいで画面を開きっぱなしにしていた場合、ここで初めて引っかかる。
     checkCartStock は読み込み時にしか走らないので、押した瞬間にもう一度見る。 */
  var _closedNow = window.EDA_SALE_CLOSE ? window.EDA_SALE_CLOSE.closedTitlesIn(cartItems) : [];
