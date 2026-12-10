@@ -486,6 +486,14 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  padding: 14px 18px 8px;
 }
 .order-card .order-item:last-child { padding-bottom: 8px; }
+/* 🫙 刃ソースの「追加する」「刃ソースとは」の横並び（2026-12-10 田崎さん指示）。
+   .order-item（64px 1fr auto のグリッド）の外に出しているので、左右の余白は
+   .order-card .order-item と同じ値に手で合わせている。片方だけ変えると画像・文章と
+   ボタンの左端が揃わなくなるので、必ず両方直すこと。 */
+.sauce-addon-actions {
+ display: flex; flex-wrap: wrap; align-items: stretch;
+ gap: 8px; padding: 0 18px 14px;
+}
 .item-dest-control {
  display: flex;
  margin: 0 14px 4px;
@@ -1276,6 +1284,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  .order-item-price { font-size: 14px; }
  .gift-noshi-row { grid-template-columns: 1fr; }
  .order-card .order-item { padding: 12px 14px 6px; }
+ .sauce-addon-actions { gap: 7px; padding: 0 14px 12px; }
  .item-dest-control { margin: 0 10px 4px; }
  .item-dest-btn { padding: 8px 10px; font-size: 11.5px; }
  .item-gift-expand { margin: 4px 10px 12px; padding: 12px 14px; }
@@ -2290,21 +2299,32 @@ function sauceAddonHtml() {
     '<span>' + (_collab === 'only'
       ? 'こちらの商品には刃ソースが1本同梱されています。もう1本追加したい方はこちら。'
       : 'YAIBA JAPANESE EXPERIENCE SAUCE 1本 80ml ／ 同じ便で同梱します') + '</span>' +
-    '<div style="font-size:11.5px;color:var(--color-ink-muted);margin-top:4px">化学調味料・保存料 不使用。沖縄産アップルバナナ、和歌山産あら川の桃、鳥取産西条柿、香川産和三盆。</div>' +
+    /* 🔴 2026-12-10 田崎さん指示で原材料の産地（沖縄産アップルバナナ〜香川産和三盆）は落とした。
+       ここに残すのは「化学調味料・保存料 不使用」の一言だけ。産地は yaiba.html に書いてある。 */
+    '<div style="font-size:11.5px;color:var(--color-ink-muted);margin-top:4px">化学調味料・保存料 不使用。</div>' +
     (_collab === 'mixed'
       ? '<div style="font-size:11.5px;color:var(--color-red,#C8102E);margin-top:4px">※ YAIBA × 江田和牛 の商品には刃ソースが1本同梱されています。</div>'
       : '') +
-    '<button type="button" onclick="toggleSauce()" style="margin-top:10px;padding:9px 16px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;' +
-     (on ? 'background:#fff;color:var(--color-forest);border:1.5px solid var(--color-forest)' : 'background:var(--color-forest);color:#fff;border:1.5px solid var(--color-forest)') + '">' +
-     (on ? '追加済み／外す' : '追加する') +
-    '</button>' +
-    /* 🔗 副ボタン（2026-11-22 田崎さん指示）。飛び先は「刃の紹介だけの1枚ページ」yaiba.html。
-       商品ページ(PDP)には価格・数量・カートに追加が付いてくるので、説明を読ませる用途には
-       合わないため専用ページにした。from=cart で「ご注文手続きに戻る」を出させる。
-       主＝追加する（塗り）／副＝詳細（白地・細字）で見分ける。 */
-    '<a href="yaiba.html?from=cart" style="display:block;margin-top:8px;padding:9px 14px;text-align:center;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;text-decoration:none;border:1px solid var(--color-gold,#D4A93B);background:#fff;color:var(--color-forest)">刃ソースとは（商品の詳細）→</a>' +
    '</div>' +
-   '<div class="order-item-price">' + (on ? '¥3,240' : '<small>＋¥3,240</small>') + '</div>' +
+   /* 🔴 2026-12-10 田崎さん指示で右側の「＋¥3,240」は外した。
+      金額は赤字の見出し「（＋¥3,240税込）」1箇所に集約する。 */
+  '</div>' +
+  /* 2026-12-10 田崎さん指示。「追加する」と「刃ソースとは」を横に並べる。
+     副ボタンは幅いっぱいの帯をやめて、主ボタンと同じ高さ・同じ角丸の小さい箱にする。
+     🔴 ボタンの行は .order-item（64px 1fr auto のグリッド）の外に出してある。
+        中に入れたままだとスマホで文章の列が約190pxしかなく、2つ横に並ばない。 */
+  '<div class="sauce-addon-actions">' +
+   '<button type="button" onclick="toggleSauce()" style="padding:9px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.2;' +
+    (on ? 'background:#fff;color:var(--color-forest);border:1.5px solid var(--color-forest)' : 'background:var(--color-forest);color:#fff;border:1.5px solid var(--color-forest)') + '">' +
+    (on ? '追加済み／外す' : '追加する') +
+   '</button>' +
+   /* 🔗 副ボタン（2026-11-22 田崎さん指示）。飛び先は「刃の紹介だけの1枚ページ」yaiba.html。
+      商品ページ(PDP)には価格・数量・カートに追加が付いてくるので、説明を読ませる用途には
+      合わないため専用ページにした。from=cart で「ご注文手続きに戻る」を出させる。
+      主＝追加する（塗り）／副＝詳細（白地・細字）で見分ける。 */
+   /* 🔴 字送りと余白はスマホ(375px)で「追加済み／外す」と2つ横に並ぶぎりぎりの値。
+      大きくすると行が折れて縦2段に戻るので、変えるときは375pxで必ず見ること。 */
+   '<a href="yaiba.html?from=cart" style="display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:0;white-space:nowrap;padding:9px 8px;border-radius:8px;font-family:inherit;font-size:10px;font-weight:700;line-height:1.2;text-decoration:none;border:1.5px solid var(--color-gold,#D4A93B);background:#fff;color:var(--color-forest)">刃ソースとは（商品説明）</a>' +
   '</div>' +
  '</div>';
 }
@@ -2919,9 +2939,6 @@ function renderOrderList() {
  `;
  });
 
- /* 🫙 無添加 刃ソースもつける（アドオン） */
- html += sauceAddonHtml();
-
  /* 🎁 ¥0 の特典（購入回数特典・肉の日キャンペーン特典）。お客様は増減も削除もできない */
  currentGifts().forEach(function (_rw) {
  html += `
@@ -2938,6 +2955,11 @@ function renderOrderList() {
  </div>
  `;
  });
+
+ /* 🫙 無添加 刃ソースもつける（アドオン）
+    2026-12-10 田崎さん指示で、ご注文内容の一番下（¥0 の特典の下）へ移した。
+    買う品 → 特典 → 追加でいかがですか、の順にする。 */
+ html += sauceAddonHtml();
 
  if (!html) {
  html = '<p style="color: var(--color-ink-muted); text-align: center; padding: 32px 0; font-size: 13px;">カートは空です</p>';
