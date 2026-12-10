@@ -203,6 +203,11 @@ h1, h2, h3 {
 .egn-cart-line.is-on{
   background:rgba(15,61,46,.07); border-style:solid; border-color:rgba(15,61,46,.35);
 }
+/* 2026-12-10 特典の行が複数になりうる（購入回数特典＋キャンペーン特典）ので
+   まとめ役の入れ物を挟んだ。行そのものの見た目は変えていない。 */
+.egn-cart-lines{display:block}
+.egn-cart-lines .egn-cart-line + .egn-cart-line{margin-top:6px}
+.egn-cart-line small{display:block;margin-top:3px;font-size:11px;opacity:.75;line-height:1.4}
 #summaryRows .egn-cart-line{margin-top:10px}
 
 /* ============================================================

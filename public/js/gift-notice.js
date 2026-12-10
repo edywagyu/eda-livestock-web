@@ -146,23 +146,82 @@
       : { on: false, html: 'あと<strong>' + esc(yen(C.minSubtotal - sub)) + '</strong>で ' + esc(cText) + ' をプレゼント' };
   }
 
-  /* 既存の「あと¥◯◯で送料無料」の真下と、決済画面のサマリー末尾に1行足す。
-     各ページのカート描画関数には触らない（描き直されても次の refresh で戻る）。 */
-  function renderCartProgress() {
-    var st = campaignState();
-    var anchors = [].slice.call(document.querySelectorAll('.cart-shipping-note'));
-    var sum = document.getElementById('summaryRows');
-    if (sum) anchors.push(sum);
+  /* ------------------------------------------------------------
+     🎁 購入回数特典（初回／2回目…）のカート1行。
+     2026-12-10 田崎さん指示。これまで右上のポップにしか出していなかったが、
+     カートの中身を見た時点で「今回は◯◯の特典がつきます」と分かるようにする。
 
-    anchors.forEach(function (a) {
-      var isSummary = (a.id === 'summaryRows');
-      var line = isSummary ? a.querySelector(':scope > .egn-cart-line')
-                           : (a.nextElementSibling && a.nextElementSibling.classList.contains('egn-cart-line') ? a.nextElementSibling : null);
-      if (!st) { if (line) line.remove(); return; }
+     🔴 条件は checkout.html の currentReward とまったく同じものを見る
+        （ログイン済み＋REWARD_LINE_ONLY なら公式LINE連携済み＋段階に品がある）。
+        ここだけ緩めると「付きます」と言ってから付かない注文が出る。
+     🔴 ログインしていない人には出さない。誰の何回目か分からないため。
+     ------------------------------------------------------------ */
+  function rewardState() {
+    var R = window.EDA_GIFT_RULES;
+    if (!R) return null;
+    var session = readJSON(SESSION_KEY, null);
+    if (!session) return null;
+    var r = R.REWARD_BY_STAGE[stageOf(session)];
+    if (!r) return null;
+    if (R.REWARD_LINE_ONLY && !session.line_uid) return null;
+
+    var sub = cartSubtotal();
+    if (sub <= 0) return null;                                /* 空カートには出さない */
+
+    var name = r.title + ' ' + r.variant + (r.qty > 1 ? '×' + r.qty : '');
+    if (R.REWARD_MIN_SUBTOTAL > 0 && sub < R.REWARD_MIN_SUBTOTAL) {
+      return { on: false, html: 'あと<strong>' + esc(yen(R.REWARD_MIN_SUBTOTAL - sub)) + '</strong>で '
+                               + esc(name) + ' の特典がつきます' };
+    }
+    /* 品切れのときは同じくらいの品をお入れする運用（2026-09-08 田崎さん指示）。
+       在庫はここでは持っていないので、必ず一言添える。 */
+    return { on: true, html: '🎁 今回は <strong>' + esc(name) + '</strong> の特典がつきます'
+                             + '<br><small>' + esc(r.label) + '／在庫が無い場合は、同じくらいの品をお入れします</small>' };
+  }
+
+  /* 既存の「あと¥◯◯で送料無料」の真下と、決済画面のサマリー末尾に足す。
+     各ページのカート描画関数には触らない（描き直されても次の refresh で戻る）。
+
+     🔴 決済画面（#summaryRows）はキャンペーン特典の1行だけ。購入回数特典は
+        サマリーに ¥0 の商品行としてもう出ているので、足すと二重になる。 */
+  function renderCartProgress() {
+    var camp = campaignState();
+    var rew  = rewardState();
+
+    /* カートドロワー側: 購入回数特典 → キャンペーン特典 の順で並べる */
+    [].slice.call(document.querySelectorAll('.cart-shipping-note')).forEach(function (a) {
+      syncLines(a, [rew, camp].filter(Boolean), false);
+    });
+
+    var sum = document.getElementById('summaryRows');
+    if (sum) syncLines(sum, camp ? [camp] : [], true);
+  }
+
+  /* anchor の直後（サマリーは中）に .egn-cart-line を states の数だけ置き直す。 */
+  function syncLines(anchor, states, inside) {
+    var host = anchor.__egnHost;
+    if (host && !host.isConnected) host = null;
+    if (!states.length) {
+      if (host) host.remove();
+      anchor.__egnHost = null;
+      return;
+    }
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'egn-cart-lines';
+      if (inside) anchor.appendChild(host); else anchor.insertAdjacentElement('afterend', host);
+      anchor.__egnHost = host;
+    } else if (!inside && anchor.nextElementSibling !== host) {
+      anchor.insertAdjacentElement('afterend', host);   /* カート再描画で順番が崩れたら戻す */
+    }
+
+    while (host.children.length > states.length) host.removeChild(host.lastElementChild);
+    states.forEach(function (st, i) {
+      var line = host.children[i];
       if (!line) {
         line = document.createElement('div');
         line.className = 'egn-cart-line';
-        if (isSummary) a.appendChild(line); else a.insertAdjacentElement('afterend', line);
+        host.appendChild(line);
       }
       line.classList.toggle('is-on', !!st.on);
       if (line.innerHTML !== st.html) line.innerHTML = st.html;

@@ -9640,11 +9640,11 @@ body.is-member .product-card--organic .org-chk-lock {
 .animate-paused-when-offscreen { animation-play-state: paused; }
 .animate-paused-when-offscreen.in-view { animation-play-state: running; }
 </style>
-<link rel="stylesheet" href="public/css/eda-core.css?v=20260928a">
+<link rel="stylesheet" href="public/css/eda-core.css?v=20261210a">
 <link rel="stylesheet" href="public/css/jp-typography.css?v=20260824a">
 <link rel="stylesheet" href="public/css/a11y.css?v=20260812k">
 <link rel="stylesheet" href="public/css/mobile-modern.css?v=20260812k">
-<link rel="stylesheet" href="public/css/go-checkout.css?v=20261027c">
+<link rel="stylesheet" href="public/css/go-checkout.css?v=20261210a">
 <link rel="stylesheet" href="public/css/simple-ui.css?v=20261023e">
 <script src="public/js/geo-restrict.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11089,7 +11089,7 @@ function toggleUnboxingSound() {
  <p class="delivery-picker-note" id="deliveryPickerNote" data-en="If you have no preference, we ship on the earliest date.">指定なしの場合、最短日でお届けします</p>
  </div>
 
- <button class="btn-checkout" id="cartCheckout" data-en="Proceed to checkout">レジに進む — Checkout</button>
+ <button class="btn-checkout" id="cartCheckout" data-en="Proceed to checkout">購入手続きへ進む</button>
  <button class="cart-continue" id="cartContinue" data-en="Continue shopping">買い物を続ける</button>
  </div>
 </aside>
@@ -11403,7 +11403,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  <span class="sticky-cart-total" id="stickyCartTotal">¥0</span>
  <span id="stickyShipNote" style="font-size: 12px;color:#fff;opacity:0.85;display:block;margin-top:2px;"></span>
  </div>
- <button class="sticky-cart-btn" id="stickyCartBtn" data-en="View cart">カートを見る</button>
+ <button class="sticky-cart-btn" id="stickyCartBtn" data-en="View selected items">選んだ商品を見る</button>
 </div>
 
 <script>
@@ -14360,7 +14360,7 @@ function copyPopCoupon() {
 <script src="public/js/member-gate.js" defer></script>
 <script src="public/js/gift-rules.js?v=010"></script>
 <script src="public/js/reward-count.js?v=001" defer></script>
-<script src="public/js/gift-notice.js?v=007" defer></script>
+<script src="public/js/gift-notice.js?v=20261210a" defer></script>
 <script src="public/js/mobile-menu.js?v=2" defer></script>
 
 <!-- LINE内ブラウザ(LIFF)なら line_uid を自動取得し注文へ自動紐付け（通常ブラウザは無処理） -->
@@ -14778,7 +14778,7 @@ function copyPopCoupon() {
 <!-- シンプル化プレビュー: スマホ用 固定カートバー -->
 <div class="simple-sticky-cart" id="simpleStickyCart" hidden>
  <span class="ssc-label">カート <b id="sscCount">0</b>点</span>
- <button type="button" class="ssc-btn" id="sscBtn">カートを見る</button>
+ <button type="button" class="ssc-btn" id="sscBtn">選んだ商品を見る</button>
 </div>
 <script>
 (function(){
@@ -14846,15 +14846,18 @@ function copyPopCoupon() {
   else window.addEventListener('load', run);
 })();
 </script>
-<!-- ========= 決済へ進む（右下・レジへの近道） =========
-     2026-10-27 田崎さん指示。カートに1点でも入ったら出す。
+<!-- ========= 選んだ商品を見る（右下） =========
+     2026-10-27 田崎さん指示で設置。カートに1点でも入ったら出す。
+     2026-12-10 田崎さん指示で、レジへの直行をやめてカートを開く入口にした。
+       いきなり決済に飛ばすのではなく、選んだ商品・送料無料まであと¥◯・特典を
+       見てから「購入手続きへ進む」を押してもらう。
      既存のカートに追加・カートドロワー・レジの計算には触っていない。
      金額は出さない（レジの合計＝送料込みと食い違うため）。点数だけ。 -->
-<a class="eda-gocheckout eda-gocheckout--corner" id="goCheckoutBtn" href="checkout.html" aria-hidden="true">
- <span data-en="Proceed to checkout">決済へ進む</span>
+<a class="eda-gocheckout eda-gocheckout--corner" id="goCheckoutBtn" href="checkout.html" data-gc-open-cart="1" aria-hidden="true">
+ <span data-en="View selected items">選んだ商品を見る</span>
  <span class="gc-count" data-gc-count>0</span>
  <svg class="gc-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
 </a>
-<script src="public/js/go-checkout.js?v=20261027c"></script>
+<script src="public/js/go-checkout.js?v=20261210a"></script>
 </body>
 </html>

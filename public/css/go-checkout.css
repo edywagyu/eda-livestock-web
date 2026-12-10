@@ -124,6 +124,11 @@
   body:not(.has-sticky-cart) .eda-gocheckout--corner {
     bottom: calc(16px + env(safe-area-inset-bottom));
   }
+  /* 2026-12-10 田崎さん指示で右下ボタンが「選んだ商品を見る」になり、
+     下の固定バーのボタンと役目が同じになった。スマホで2つ重ねて出すと
+     どちらを押すのか分からないので、固定バーが出ているときは右下を出さない。
+     固定バーが無い状態（カートが空／PC幅）では今までどおり右下が出る。 */
+  body.has-sticky-cart .eda-gocheckout--corner { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
