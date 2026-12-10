@@ -547,6 +547,22 @@
     return String(t == null ? '' : t)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  /* 🔢 カートの1行で ＋ を止める数。
+     ・先行品 … 受注上限（senkou-limits.js が正本。GAS に聞いた残数で上書きされる）
+     ・それ以外（shop.html などで入れた通常の品）… その行の maxQty。
+       🔴 maxQty が無い行は**上限なし**にする。根拠: 本番ECのカート
+          （products.html 11505行 `items[idx].qty++`）も上限を持たず、在庫の歯止めは
+          GAS の validateStockBeforeCheckout が決済の直前に掛ける。ここで勝手な数を
+          当てると、本当は買える通常商品が買えなくなる（＝売り損ね）。
+          先行品は products シートに未登録で GAS の在庫検査が効かないので、
+          そちらだけは必ず上限を持たせてある。 */
+  function cartLineMax(c) {
+    var it = byVid(c && c.variantId);
+    if (it) return it.stock;
+    var m = Number(c && c.maxQty);
+    return (isFinite(m) && m > 0) ? m : Infinity;
+  }
+
   function paintCartPanel(cart) {
     var list = document.getElementById('cartList');
     if (!list) return;
@@ -555,16 +571,81 @@
       var name = c.displayTitle || c.title || '';
       var q = Number(c.qty) || 0;
       var price = Number(c.price) || 0;
+      var max = cartLineMax(c);
+      var atMax = (q >= max);
+      /* 🔴 先行品は締切後に数を増やせない（増やしても注文できない）。
+         通常の品は先行の締切と関係ないので止めない。 */
+      var frozen = !!(c.senkou && closed());
       return '<li class="cartrow">'
         + (c.img ? '<img class="cartrow-img" src="' + esc(c.img) + '" alt="" loading="lazy">' : '')
         + '<div class="cartrow-main">'
         +   '<div class="cartrow-n">' + esc(name) + '</div>'
-        +   '<div class="cartrow-q">' + q + '点 × ¥' + yen(price) + '</div>'
+        /* 🔴「◯点 × ¥◯」にしない。すぐ下の数量欄にも点数が出るので、1行に
+           「1点」と「2点」が並んでお客様が読み違える（2026-12-10 レビュー指摘）。
+           単位あたりの金額だと分かる言い方にし、税込であることもここに書く
+           （パネルが画面を覆うので、ページ下部の「価格はすべて税込です」が
+           同時に見えない）。 */
+        +   '<div class="cartrow-q">1点あたり ¥' + yen(price) + '（税込）</div>'
+        /* 🛒 2026-12-10 田崎さん指示。並びは −／数量／＋／外す。
+           🔴 外すは「外す」の文字のまま。本番ECのカート(products.html 11427行)は
+              ✕ 1文字だが、このパネルは右上に「閉じる ×」があるので、同じ記号に
+              2つの意味を持たせることになる（田崎さんが迷った原因そのもの）。 */
+        +   '<div class="cartrow-ctl">'
+        +     '<button type="button" class="cartrow-step cartrow-minus" data-cq="' + esc(c.variantId) + '"'
+        +       ' aria-label="1つ減らす"' + ((q <= 1 || frozen) ? ' disabled' : '') + '>−</button>'
+        +     '<span class="cartrow-num">' + q + '<small>点</small></span>'
+        +     '<button type="button" class="cartrow-step cartrow-plus" data-cq="' + esc(c.variantId) + '"'
+        +       ' aria-label="1つ増やす"' + ((atMax || frozen) ? ' disabled' : '') + '>＋</button>'
+        +     '<button type="button" class="cartrow-x" data-rm="' + esc(c.variantId) + '">外す</button>'
+        +   '</div>'
+        /* 🔴 ＋ が止まった理由は**見える文字**で出す。title は無効化したボタンでは
+           出ないブラウザがあり、スマホでは出ない。先行販売の入口は公式LINE＝ほぼ
+           スマホなので、title だけだと「押しても何も起きない」になる
+           （件3でお客様が迷ったのと同じ形を作ってしまう。2026-12-10 レビュー指摘）。
+           🔴 文言はカードの .qty-max（actionsHtml）と同じにそろえる。
+              数量そのものは出さない（「残り◯個」は出さない方針）。 */
+        +   (atMax && !frozen ? '<p class="cartrow-max">ご用意できる数に達しました</p>' : '')
         + '</div>'
         + '<div class="cartrow-p">¥' + yen(price * q) + '</div>'
-        + '<button type="button" class="cartrow-x" data-rm="' + esc(c.variantId) + '">外す</button>'
         + '</li>';
     }).join('');
+  }
+
+  /* 🛒 カートの中で数量を変える（2026-12-10 田崎さん指示
+     「マイナス・プラスボタンをつけて商品の数を決められるようにしてほしい」）。
+     🔴 書くのは localStorage の 'eda-cart' だけ。カードの ＋ − と同じ1か所なので、
+        合計・点数・カードの「カートに◯点 入っています」が必ずそろう。
+     🔴 1未満にはしない。0 にするのは「外す」。
+     🔴 ＋ は cartLineMax() で止める＝カードの ＋ と同じ受注上限。 */
+  function changeCartLine(vid, delta) {
+    var cart = readCart();
+    var idx = -1;
+    for (var i = 0; i < cart.length; i++) {
+      /* 🔴 文字にそろえて比べる。先行品の variantId は 'SENKOU-…' の文字だが、
+         shop.html / products.html が入れた通常の品は**数値**（data-variants の id）。
+         data-cq から来る値は必ず文字なので、=== で比べると通常の品に当たらず、
+         ＋ − を押しても何も起きない（2026-12-10 実機で確認）。 */
+      if (cart[i] && String(cart[i].variantId) === String(vid)) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    var row = cart[idx];
+    if (row.senkou && closed()) return;              /* 締切後の先行品は動かさない */
+    var max = cartLineMax(row);
+    var q = (Number(row.qty) || 0) + delta;
+    if (q < 1) return;                               /* 0 にしたいときは「外す」 */
+    if (q > max) q = max;
+    /* 🔴 上限で丸めた**後**にもう一度 1未満を弾く。max が 0（完売）のとき、
+       ここが無いと qty:0 のまま書き込んでしまい、0点の行が 'eda-cart' に残って
+       決済ページに 0点の商品が渡る。syncRemaining() は 0点の先行品行を捨てて
+       いるので、挙動も食い違う（2026-12-10 レビュー指摘）。 */
+    if (q < 1) return;
+    if (q === (Number(row.qty) || 0)) return;
+    row.qty = q;
+    if (isFinite(max)) row.maxQty = max;             /* 受注上限は入れ直す（残数が減ったとき用） */
+    writeCart(cart);                                 /* → paintCartBar → パネルと帯を描き直す */
+    /* カードの ＋ − の初期値と「カートに◯点 入っています」もそろえる */
+    var it = byVid(vid);
+    if (it) { PENDING[vid] = q; paintCardActions(vid); }
   }
 
   function openCart(on) {
@@ -584,7 +665,12 @@
   /* パネルの「外す」。先行品でも通常の品でも同じように1行消すだけ。
      🔴 書くのは 'eda-cart' のみ。消したあとカードの表示も合わせ直す。 */
   function removeLine(vid) {
-    var cart = readCart().filter(function (c) { return !c || c.variantId !== vid; });
+    /* 🔴 ここも文字にそろえて比べる。通常の品の variantId は数値なので、
+       === のままだと「外す」を押しても消えなかった（main からの持ち越し。
+       2026-12-10 実機で確認して直した）。 */
+    var cart = readCart().filter(function (c) {
+      return !c || String(c.variantId) !== String(vid);
+    });
     writeCart(cart);
     syncSenkouKeys();
     var it = byVid(vid);
@@ -774,6 +860,12 @@
     if (cclose) cclose.addEventListener('click', function () { openCart(false); });
     var clist = document.getElementById('cartList');
     if (clist) clist.addEventListener('click', function (e) {
+      /* 🔴 ＋ − を先に見る。「外す」と同じ行の中にあるので、当たり順で取り違えない */
+      var step = e.target.closest('.cartrow-step');
+      if (step && !step.disabled) {
+        changeCartLine(step.getAttribute('data-cq'), step.classList.contains('cartrow-plus') ? 1 : -1);
+        return;
+      }
       var x = e.target.closest('.cartrow-x');
       if (x) removeLine(x.getAttribute('data-rm'));
     });
