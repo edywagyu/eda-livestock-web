@@ -155,42 +155,59 @@ h1, h2, h3 {
 }
 
 /* ============================================================
-   🎁 特典のお知らせ（右上・ログイン中のみ / public/js/gift-notice.js）
-   2026-08-27 たろ指示
+   🎁 特典のお知らせ（画面下の固定カートバーの中 / public/js/gift-notice.js）
+   2026-08-27 たろ指示で右上に設置
+   → 2026-12-10 田崎さん指示でカートバーの中へ移設。
+   → 同日 再指示。箱（ボタンのような見た目）にはせず、
+     「カート ◯点」の文字のすぐ下に、小さい文字で載せるだけにする。
+
+   バーを 2列グリッドにして、左の列を2段（カート点数／特典）、
+   右の「選んだ商品を見る」は2段ぶちぬきにする。
+   🔴 DOM の並びは 点数 → ボタン → 特典 なので、位置は grid-row/column で指定する。
    ============================================================ */
-#edaGiftNotice{
-  position:fixed; top:84px; right:18px; z-index:900;
-  width:min(320px, calc(100vw - 36px));
-  padding:14px 16px 12px; border-radius:14px;
-  background:linear-gradient(150deg,#0F3D2E 0%,#14503B 100%);
-  border:1px solid rgba(212,169,59,.55);
-  box-shadow:0 10px 30px rgba(15,61,46,.28);
-  color:#fff; font-size:13px; line-height:1.5;
-  animation:egnIn .45s cubic-bezier(.2,.8,.2,1) both;
+#simpleStickyCart{
+  display:grid;
+  grid-template-columns:1fr minmax(0,140px);
+  column-gap:12px; row-gap:3px;
+  align-items:center;
 }
-@keyframes egnIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-#edaGiftNotice .egn-head{
-  margin:0 22px 8px 0; font-weight:700; font-size:12px;
-  letter-spacing:.04em; color:#D4A93B;
+#simpleStickyCart .ssc-label{grid-column:1; grid-row:1}
+#simpleStickyCart .ssc-btn{grid-column:2; grid-row:1 / span 2; max-width:none; width:100%;
+  padding-left:12px; padding-right:12px; white-space:nowrap}
+#simpleStickyCart .egn-sticky{grid-column:1; grid-row:2}
+
+#stickyCartBar{
+  display:grid;
+  grid-template-columns:1fr minmax(0,140px);
+  column-gap:12px; row-gap:3px;
+  align-items:center;
 }
-#edaGiftNotice .egn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-#edaGiftNotice .egn-row{display:flex;gap:9px;align-items:flex-start}
-#edaGiftNotice .egn-row b{display:block;font-weight:600;font-size:13px}
-#edaGiftNotice .egn-row small{display:block;margin-top:2px;font-size:11px;opacity:.72}
-#edaGiftNotice .egn-row:not(.is-on) b{opacity:.85;font-weight:500}
-#edaGiftNotice .egn-dot{flex:none;width:20px;text-align:center;font-size:13px}
-#edaGiftNotice .egn-close{
-  position:absolute; top:8px; right:10px;
-  background:none;border:0;cursor:pointer;color:#fff;opacity:.55;
-  font-size:17px;line-height:1;padding:4px;
+#stickyCartBar .sticky-cart-info{grid-column:1; grid-row:1}
+#stickyCartBar .sticky-cart-btn{grid-column:2; grid-row:1 / span 2; width:100%}
+#stickyCartBar .egn-sticky{grid-column:1; grid-row:2}
+
+/* 🔴 2026-12-10 田崎さん指示。特典の2行まとめて、薄い黒を敷く。
+   枠線は付けない（ボタンに見せないため）。白いバーの上なので黒の6%で十分。 */
+.egn-sticky{
+  min-width:0;
+  margin-top:1px; padding:4px 7px 5px;
+  border-radius:6px; background:rgba(0,0,0,.06);
+  font-size:10.5px; line-height:1.4; color:#1D5B3F;
 }
-#edaGiftNotice .egn-close:hover{opacity:1}
-@media (max-width:768px){
-  #edaGiftNotice{top:auto;bottom:14px;right:12px;left:12px;width:auto}
+.egn-sticky .egn-head{
+  margin:0; font-weight:700; font-size:9.5px;
+  letter-spacing:.02em; color:#856A20;
 }
-@media (prefers-reduced-motion:reduce){
-  #edaGiftNotice{animation:none}
-}
+.egn-sticky .egn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.egn-sticky .egn-row b{display:block;font-weight:700;font-size:10px}
+.egn-sticky .egn-row:not(.is-on) b{opacity:.8;font-weight:500}
+
+/* 緑のバー（products.html 系）の上では文字を明るく、黒も濃いめにする */
+#stickyCartBar .egn-sticky{color:#fff; background:rgba(0,0,0,.22)}
+#stickyCartBar .egn-sticky .egn-head{color:#D4A93B}
+
+/* 特典の行があるぶん、ページの下の余白を足す（本文がバーに隠れないように） */
+body.has-sticky-cart.has-gift-line{padding-bottom:104px}
 
 /* カートの「あと¥◯◯で切り落としプレゼント」（ログイン不要 / gift-notice.js） */
 .egn-cart-line{

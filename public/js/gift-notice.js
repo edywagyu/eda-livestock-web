@@ -22,7 +22,6 @@
 
   var SESSION_KEY = 'eda-mypage-session';
   var CART_KEY    = 'eda-cart';
-  var HIDE_KEY    = 'eda-gift-notice-hidden';
 
   function readJSON(k, fallback) {
     try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }
@@ -65,6 +64,7 @@
 
     var sub  = cartSubtotal();
     var rows = [];
+    var head = '';          /* 見出しの「◯回目ご注文特典として」。購入回数特典があるときだけ入る */
 
     /* ① 購入回数特典
        🔗 連携者限定のときは、連携していない人に「付いてきます」と見せない
@@ -72,13 +72,18 @@
     var r = R.REWARD_BY_STAGE[stageOf(session)];
     if (r && R.REWARD_LINE_ONLY && !(session && session.line_uid)) r = null;
     if (r) {
-      /* 品切れのときは別の品をお入れする運用（2026-09-08 田崎さん指示）。
-         ここでは在庫を持っていないので、条件を満たしている人には必ず一言添える。 */
+      /* 🔴 2026-12-10 田崎さん指示。右上の案内では「初回ご注文特典／在庫が無い場合は…」の
+         添え書きを出さない（render が sub を描かなくなった）。品名の1行だけでよい。
+         品切れ時の但し書きは、カートの1行(rewardState)と決済画面に残っている。 */
       var SUB_NOTE = '在庫が無い場合は、同じくらいの品をお入れします';
+      /* 🔴 2026-12-10 田崎さん指示。見出しを「今回のご注文時に」から
+         「◯回目ご注文特典として」に変える。◯回目の呼び名は gift-rules.js の
+         label（初回ご注文特典／2回目ご注文特典…）をそのまま使う＝2か所で数えない。 */
+      head = r.label + 'として';
       /* 金額条件が 0（＝条件なし）のときは「あと¥◯で付きます」を出さない。
          「あと¥0で付きます」になってしまうため。 */
       rows.push((R.REWARD_MIN_SUBTOTAL <= 0 || sub >= R.REWARD_MIN_SUBTOTAL)
-        ? { on: true,  text: r.title + (r.qty > 1 ? '（' + r.qty + '点）' : '') + ' が付いてきます', sub: r.label + '／' + SUB_NOTE }
+        ? { on: true,  text: r.title + (r.qty > 1 ? ' ×' + r.qty : '') + ' が付いてきます‼︎', sub: r.label + '／' + SUB_NOTE }
         : { on: false, text: 'あと ' + yen(R.REWARD_MIN_SUBTOTAL - sub) + ' で ' + r.title + ' が付いてきます', sub: r.label });
     }
 
@@ -88,41 +93,72 @@
     if (C && now >= R.at(C.from) && now <= R.at(C.until)) {
       var cText = R.campaignText();
       rows.push(sub >= C.minSubtotal
-        ? { on: true,  text: cText + ' が付いてきます', sub: C.label }
+        ? { on: true,  text: cText + ' が付いてきます‼︎', sub: C.label }
         : { on: false, text: 'あと ' + yen(C.minSubtotal - sub) + ' で ' + cText + ' が付いてきます', sub: C.label });
     }
 
     if (!rows.length) return null;
-    return { name: name, rows: rows };
+    /* 購入回数特典が無く、キャンペーン特典だけのときは「◯回目」と言えないので元の言い方 */
+    return { name: name, head: head || '今回のご注文時に', rows: rows };
+  }
+
+  /* ------------------------------------------------------------
+     🔴 2026-12-10 田崎さん指示。右上の浮かぶ案内はやめて、
+     画面下の固定カートバー（「カート ◯点｜選んだ商品を見る」）の中に、
+     その行の下へ足す。バーは2段になり、その分だけ背が高くなる。
+
+     置き先はページによって2種類ある。どちらも無いページには出さない。
+       ・shop.html        … #simpleStickyCart（白いバー）
+       ・products.html 他 … #stickyCartBar  （緑のバー）
+     ------------------------------------------------------------ */
+  var GIFT_BAR_IDS = ['simpleStickyCart', 'stickyCartBar'];
+
+  function stickyBar() {
+    for (var i = 0; i < GIFT_BAR_IDS.length; i++) {
+      var el = document.getElementById(GIFT_BAR_IDS[i]);
+      /* バーが出ていない＝カートが空。そこに書いても見えないので何もしない */
+      if (el && !el.hidden && getComputedStyle(el).display !== 'none') return el;
+    }
+    return null;
   }
 
   function render(data) {
-    var el = document.getElementById('edaGiftNotice');
-    if (!data) { if (el) el.remove(); return; }
+    /* 以前の右上のポップが残っていたら消す */
+    var old = document.getElementById('edaGiftNotice');
+    if (old) old.remove();
+
+    var bar = stickyBar();
+    if (!bar) { document.body.classList.remove('has-gift-line'); return; }
+
+    var el = bar.querySelector('.egn-sticky');
+    if (!data) {
+      if (el) el.remove();
+      document.body.classList.remove('has-gift-line');
+      return;
+    }
     if (!el) {
-      el = document.createElement('aside');
-      el.id = 'edaGiftNotice';
+      el = document.createElement('div');
+      el.className = 'egn-sticky';
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
-      document.body.appendChild(el);
-      el.addEventListener('click', function (e) {
-        if (!e.target.closest('.egn-close')) return;
-        try { localStorage.setItem(HIDE_KEY, new Date().toDateString()); } catch (err) {}
-        el.remove();
-      });
+      bar.appendChild(el);
+    } else if (bar.lastElementChild !== el) {
+      bar.appendChild(el);   /* バーが描き直されて順番が崩れたら末尾へ戻す */
     }
+
     var lines = data.rows.map(function (r) {
+      /* 🔴 絵文字を別の列にすると、折り返した2行目がその分だけ狭くなる。
+         カートバーは横幅が無いので、文の頭に入れて行幅を使い切る。 */
       return '<li class="egn-row' + (r.on ? ' is-on' : '') + '">'
-           + '<span class="egn-dot">' + (r.on ? '🎁' : '＋') + '</span>'
-           + '<span><b>' + esc(r.text) + '</b><small>' + esc(r.sub) + '</small></span></li>';
+           + '<b>' + (r.on ? '🎁 ' : '＋ ') + esc(r.text) + '</b></li>';
     }).join('');
     /* 🔴 中身が同じときは書き直さない。クリックのたびに refresh が走るので、
-       毎回 innerHTML を入れ替えると右上の案内が点滅して見える。 */
+       毎回 innerHTML を入れ替えると案内が点滅して見える。 */
     var _html =
-      '<button class="egn-close" type="button" aria-label="閉じる">×</button>'
-      + '<p class="egn-head">' + esc(data.name) + ' 様｜今回のご購入で</p>'
+      '<p class="egn-head">' + esc(data.name) + ' 様｜' + esc(data.head) + '</p>'
       + '<ul class="egn-list">' + lines + '</ul>';
     if (el.innerHTML !== _html) el.innerHTML = _html;
+    document.body.classList.add('has-gift-line');
   }
 
   function esc(s) {
@@ -271,11 +307,9 @@
   }
 
   function refresh() {
-    var hidden = false;
-    try { hidden = localStorage.getItem(HIDE_KEY) === new Date().toDateString(); } catch (e) {}
-    /* 決済画面には右上の案内を出さない（サマリーに特典行がもう出ているため） */
+    /* 決済画面には出さない（サマリーに特典行がもう出ているため） */
     var onCheckout = !!document.getElementById('summaryLineItems');
-    render((hidden || onCheckout) ? null : build());
+    render(onCheckout ? null : build());
     renderCartProgress();
     renderCampaignBars();
   }
