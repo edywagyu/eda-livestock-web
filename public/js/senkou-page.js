@@ -1,0 +1,750 @@
+/* ============================================================
+   先行販売ページの中身 — senkou.html / senkou-line.html / senkou-item.html の共通
+   ------------------------------------------------------------
+   2026-12-10 切り出し。もとは senkou.html と senkou-line.html の <script> に、
+   価格と1行の差しかない同じ620行が2本入っていた。商品詳細ページ
+   (senkou-item.html)が3本目になるため、ここ1か所にまとめた。
+
+   🔴 ページ側は読み込む前に window.EDA_SENKOU_PAGE に設定を置く:
+        { src: 'teikibin' | 'line',      案内先。価格とカート行の印(senkouSrc)が決まる
+          mode: 'list' | 'item' }        一覧か、商品1点の詳細か
+      src の既定は 'teikibin'、mode の既定は 'list'。
+
+   🔴 先に読み込んでおくもの（この順）:
+        public/js/sale-close.js          締切（商品名で引く最後の栓）
+        public/js/senkou-limits.js       受注上限の正本
+        public/js/senkou-delivery.js     最短お届け日の正本
+        public/js/senkou-items.js        14品のカタログ
+      mode:'item' のときはさらに
+        public/data/products-master.js   説明文の正本
+        public/data/pdp-content.js       部位・解凍・焼き方・飼育の正本
+        public/js/senkou-item-content.js 上の2つを組み立てる
+
+   🔴 カートの数量の正は localStorage の 'eda-cart' だけ（決済ページと同じ1か所）。
+      一覧でも詳細でも同じ関数で書くので、点数と合計が食い違わない。
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ============================================================
+     ページの設定（HTML 側が window.EDA_SENKOU_PAGE で渡す）
+     ------------------------------------------------------------
+     src  … 'teikibin'（定期便ご利用者向け・senkou.html）
+             'line'（公式LINEご登録者向け・senkou-line.html）
+             商品詳細ページは開いたときの ?src= を見る（下の SRC）。
+     mode … 'list'（一覧）／'item'（商品1点の詳細）
+     🔴 SENKOU_SRC はカート行の印（senkouSrc）になり、ご注文手続きの3択で
+        「年末の定期便に同梱」を出すかの判定に使われる（'line' は出さない）。
+        ここを取り違えると、公式LINEの方に定期便の選択肢が出る。
+     ============================================================ */
+  var CFG = (typeof window !== 'undefined' && window.EDA_SENKOU_PAGE) || {};
+  var CAT = (typeof window !== 'undefined' && window.EDA_SENKOU_ITEMS) || null;
+  var MODE = (CFG.mode === 'item') ? 'item' : 'list';
+
+  /* 🔴 商品詳細ページは、どちらの案内から来たかを ?src= で受ける（価格が違うため）。
+     指定が無い／知らない値のときは senkou-items.js が 'teikibin' に寄せる。 */
+  function queryParam(k) {
+    try {
+      var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search);
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+    } catch (e) { return ''; }
+  }
+  var SENKOU_SRC = CAT
+    ? CAT.normalizeSource((MODE === 'item') ? (queryParam('src') || CFG.src) : CFG.src)
+    : 'teikibin';
+
+  /* ============================================================
+     先行販売（非公開・URL案内のみ）
+     ------------------------------------------------------------
+     🔴 14品のカタログは public/js/senkou-items.js が正本。name・価格・
+        受注上限の決め事とその理由は、すべてそちらのコメントに書いてある。
+     ============================================================ */
+
+  var IMG = CAT ? CAT.IMG_DIR : 'public/images/products/drive/';
+  var PREFIX = CAT ? CAT.PREFIX : '先行｜';
+
+  /* ご注文期限 12/15（火）いっぱい（2026-12-10 田崎さん変更。12/13 → 12/15）。
+     sale-close.js の CLOSE_AT と同じ時刻にそろえてある
+     （あちらは秒を補わないので「12/16 00:00」と書いて 12/15 いっぱいで閉じる）。 */
+  var ORDER_CLOSE_AT = new Date('2026-12-16T00:00:00+09:00');
+  /* 🎁「年末の定期便に同梱」のお届け日（固定）。正本は public/js/senkou-delivery.js。 */
+  var TEIKIBIN_DATE = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
+    ? window.EDA_SENKOU_DELIVERY.TEIKIBIN_DATE : '2026-12-30';
+
+
+  /* ============================================================
+     📅 画面に出す日付は、ここ1か所から描く（直書きしない）
+     ------------------------------------------------------------
+     ・ご注文期限 … ORDER_CLOSE_AT の1つ前の日（栓と必ず同じ日になる）
+     ・最短お届け … public/js/senkou-delivery.js の MIN_WEST（正本）
+     HTML に書いてある日付は、JS が読めなかったときのための控えで、
+     読めれば必ずここで上書きする。日付を変えるときは定数だけを直す。
+     ============================================================ */
+  var DELIV_MIN_YMD = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
+    ? window.EDA_SENKOU_DELIVERY.MIN_WEST : '';
+  var CLOSE_YMD = (function () {
+    var d = new Date(ORDER_CLOSE_AT.getTime() - 1);   /* 12/16 00:00 の1つ前 ＝ 12/15 */
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  })();
+  function dateLabel(ymd) {
+    if (!ymd) return '';
+    if (window.EDA_SENKOU_DELIVERY) return window.EDA_SENKOU_DELIVERY.labelOf(ymd);
+    var p = String(ymd).split('-');
+    if (p.length < 3) return '';
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + ['日','月','火','水','木','金','土'][d.getDay()] + '）';
+  }
+  /* 期限帯の大きな数字（12<span class="u">月</span>15<span class="u">日</span><span class="dow">（火）</span>） */
+  function bigDateHtml(ymd, suffix) {
+    var p = String(ymd || '').split('-');
+    if (p.length < 3) return '';
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return (d.getMonth() + 1) + '<span class="u">月</span>' + d.getDate() + '<span class="u">日</span>'
+      + '<span class="dow">（' + ['日','月','火','水','木','金','土'][d.getDay()] + '）' + (suffix || '') + '</span>';
+  }
+  function paintDates() {
+    var els = document.querySelectorAll('[data-senkou-date]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var which = el.getAttribute('data-senkou-date');
+      var ymd = (which === 'close') ? CLOSE_YMD
+              : (which === 'teikibin') ? TEIKIBIN_DATE
+              : DELIV_MIN_YMD;
+      if (!ymd) continue;                                  /* 読めなければ HTML の控えのまま */
+      var sfx = el.getAttribute('data-senkou-suffix') || '';
+      if (el.classList.contains('deadline-d')) el.innerHTML = bigDateHtml(ymd, sfx);
+      else el.textContent = dateLabel(ymd) + sfx;
+    }
+  }
+
+  /* 🔴 14品のカタログは public/js/senkou-items.js が正本。案内先(src)ごとの価格・
+     内部名(name)・内容量(variant)・受注上限(limit)・初期在庫(stock)は、すべて
+     あちらが組んで返す。ここには品名も数字も書かない（2枚のページと詳細ページで
+     取り違えないため）。 */
+  var ITEMS = CAT ? CAT.itemsFor(SENKOU_SRC) : [];
+
+  /* 🧮 残数（上限 − 受注済み）は GAS に聞く。同じ上限表をサーバー側も見ていて、
+     決済の直前にも検査している（画面だけでは同時注文を止められないため）。
+     取れなかったときは上限そのままで描く＝買えるが、最後は GAS が弾く。 */
+  var REMAINING_URL = 'https://script.google.com/macros/s/AKfycbx7u3D5mMFGW4FMTLy5eeH6BjOtnSuzIzEmjtHu5hy7O8YcPpeou3DJyyesuffDHTFFyQ/exec?action=senkou_remaining';
+
+  var CART_KEY = 'eda-cart';
+  var DELIV_KEY = 'eda-senkou-delivery';
+
+  function yen(n) { return Number(n || 0).toLocaleString('ja-JP'); }
+  function readCart() {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function writeCart(c) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) {}
+    paintCartBar();
+  }
+  function closed() { return Date.now() >= ORDER_CLOSE_AT.getTime(); }
+
+  /* ---------- 描画 ---------- */
+  /* 商品詳細ページの URL。?src= を必ず付ける（案内先で価格が違うため。
+     付け忘れると公式LINEの方に定期便向けの安い価格が出る）。 */
+  function detailHref(it) {
+    return 'senkou-item.html?id=' + encodeURIComponent(it.pid) + '&src=' + encodeURIComponent(SENKOU_SRC);
+  }
+
+  function cardHtml(it) {
+    var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
+    var out = (it.stock <= 0) || closed();
+    return '<article class="card' + (out ? ' is-out' : '') + '" data-cat="' + it.cat + '" data-vid="' + it.vid + '">'
+      + '<div class="card-media">'
+      +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
+      /* 🧊 温度帯のバッジ。既定は冷凍。it.temp に '' を入れた品は出さない
+         （刃ソースは常温保存で、冷凍便は同梱のための便であって保存方法ではない）。 */
+      +   (function () { var t = (it.temp === undefined) ? '冷凍' : it.temp;
+                         return t ? '<span class="badge-temp">' + t + '</span>' : ''; })()
+      +   '<img src="' + IMG + it.img + '" alt="' + it.label + '" loading="lazy">'
+      +   '<span class="badge-weight">' + it.w + '</span>'
+      +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
+      + '</div>'
+      + '<div class="card-body">'
+      +   '<h3>' + it.label + '</h3>'
+      +   '<p class="card-spec">' + it.spec.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</p>'
+      /* 🔴 詳細ページへの導線は**小さな文字のリンク1本**。カード全体や写真を
+         リンクにしない（「カートに入れる」を押したいときに誤って飛ぶ）。
+         位置も購入エリアの手前に固定して、ボタンと重ねない。 */
+      +   '<p class="card-more"><a href="' + detailHref(it) + '">詳しく見る</a></p>'
+      +   '<div class="card-price">'
+      +     '<span class="price-was">'
+      +       (it.was
+              ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
+                + (off > 0 ? '<span class="off-tag">' + off + '% OFF</span>' : '')
+              : '<span class="was" style="text-decoration:none">' + (it.flat ? '定価' : '特別価格') + '</span>')
+      +     '</span>'
+      +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
+      +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
+      +   '</div>'
+      + '</div>'
+      + '</article>';
+  }
+
+  /* 🔢 カードの ＋ − で動かしている「これから入れる数」。
+     🔴 これはカートの中身ではない。カートの数量の正は localStorage の 'eda-cart'
+        （決済ページと同じ1か所）だけで、ここは押す前の入力欄の値にすぎない。
+        ＝ 二重管理にはならない。カートを書き換えたら必ずここも合わせ直す。 */
+  var PENDING = {};
+  function pendingQtyOf(it) {
+    var v = PENDING[it.vid];
+    if (typeof v !== 'number') v = cartQtyOf(it.vid) || 1;   /* 既定は1。カートにあればその数 */
+    if (v > it.stock) v = it.stock;
+    if (v < 1) v = 1;
+    PENDING[it.vid] = v;
+    return v;
+  }
+
+  /* カードの購入エリア。
+     最初から ＋ − と数量を出し、数量を決めてから「カートに入れる」を押す形。
+     すでにカートに入っている品は、その数を初期値にして「◯点にする」＝置き換え。 */
+  function actionsHtml(it) {
+    var out = (it.stock <= 0) || closed();
+    if (out) {
+      return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '" disabled>'
+           + (closed() ? '締切' : '完売') + '</button>';
+    }
+    var inCart = cartQtyOf(it.vid);
+    var q = pendingQtyOf(it);
+    var atMax = q >= it.stock;          /* ＋ は受注上限(senkou-limits.js の正本)で止める */
+    var atMin = q <= 1;                 /* − は1未満にしない */
+    return '<div class="qty">'
+         +   '<button class="qty-btn qty-minus" type="button" data-vid="' + it.vid + '" aria-label="1つ減らす"'
+         +     (atMin ? ' disabled' : '') + '>−</button>'
+         +   '<span class="qty-num">' + q + '<small>点</small></span>'
+         +   '<button class="qty-btn qty-plus" type="button" data-vid="' + it.vid + '" aria-label="1つ増やす"'
+         +     (atMax ? ' disabled title="これ以上お作りできません"' : '') + '>＋</button>'
+         + '</div>'
+         + (atMax ? '<span class="qty-max">ご用意できる数に達しました</span>' : '')
+         + '<button class="btn btn-add" type="button" data-vid="' + it.vid + '">'
+         +   (inCart ? 'カートの数量を' + q + '点にする' : 'カートに入れる')
+         + '</button>'
+         + (inCart
+            ? '<span class="in-cart">カートに' + inCart + '点 入っています'
+              + '<small>数量を変えて押し直すと入れ替わります</small></span>'
+              + '<button class="btn-remove" type="button" data-vid="' + it.vid + '">カートから外す</button>'
+            : '');
+  }
+
+  /* そのカードの購入エリアだけ描き直す（画像を読み直さないため、全体は作り直さない） */
+  function paintCardActions(vid) {
+    var it = byVid(vid);
+    var box = document.querySelector('.card-actions[data-vid="' + vid + '"]');
+    if (it && box) box.innerHTML = actionsHtml(it);
+  }
+
+  function cartQtyOf(vid) {
+    var hit = readCart().filter(function (c) { return c && c.variantId === vid; })[0];
+    return hit ? (Number(hit.qty) || 0) : 0;
+  }
+
+  /* ---------- 商品詳細（mode:'item'） ----------
+     🔴 購入エリアは一覧のカードと**同じ** actionsHtml() を出す。数量・受注上限・
+        締切・カートへの入れ方が一覧と1つも変わらないようにするため、
+        ここで別の購入ボタンを作らない。
+     🔴 説明文は public/js/senkou-item-content.js が組む。このファイルは
+        文章を持たない（正本は products-master.js / pdp-content.js と
+        田崎さん確定の内臓5品の原文）。 */
+  function detailItem() {
+    var id = queryParam('id');
+    if (!id) return null;
+    var want = String(id).trim().toUpperCase();
+    var hit = ITEMS.filter(function (it) { return it.pid === want; });
+    return hit.length ? hit[0] : null;
+  }
+
+  function backHref() {
+    return (SENKOU_SRC === 'line') ? 'senkou-line.html' : 'senkou.html';
+  }
+  /* 🔴 公式LINEご登録者向けのページは全文で「特別価格のご案内」と言っていて、
+     「先行販売」という言葉を一度も使っていない（定期便の方だけの言い方）。
+     戻る導線もそろえる。 */
+  function backLabel() {
+    return (SENKOU_SRC === 'line') ? '特別価格のご案内へ戻る' : '先行販売の一覧へ戻る';
+  }
+
+  function detailMissingHtml() {
+    return '<div class="detail-miss">'
+      + '<p>申し訳ございません。お探しの商品が見つかりませんでした。<br>'
+      + '一覧からお選びいただけます。</p>'
+      + '<a href="' + backHref() + '">' + esc(backLabel()) + '</a>'
+      + '</div>';
+  }
+
+  function detailDescHtml(it) {
+    var CC = window.EDA_SENKOU_ITEM_CONTENT;
+    var c = CC ? CC.contentFor(it) : null;
+    if (!c) return '';
+    var h = '';
+
+    if (c.missing) {
+      /* 🔴 正本から説明文が引けなかったときは、作文で埋めない。
+         商品名・内容量・価格・画像は上に出ているので、買えなくはならない。 */
+      h += '<div class="detail-desc"><p>この商品の詳しいご説明は、'
+        + 'ご用意できておりません。お問い合わせいただければ、お答えいたします。</p></div>';
+    } else {
+      h += '<div class="detail-desc">';
+      (c.paragraphs || []).forEach(function (p) { h += '<p>' + esc(p) + '</p>'; });
+      if (c.cutCopy) h += '<h2>どの部位ですか</h2><p>' + esc(c.cutCopy) + '</p>';
+      if (c.cookNote) {
+        h += '<div class="detail-cook"><b>調理</b>' + esc(c.cookNote) + '</div>';
+      }
+      if (c.cook && c.cook.length) {
+        h += '<h2>' + esc(String(c.cookTitle || '召し上がり方').replace(/。$/, '')) + '</h2>';
+        c.cook.forEach(function (s) {
+          h += '<div class="detail-cook"><b>' + esc(s.t) + '</b>' + esc(s.d) + '</div>';
+        });
+      }
+      h += '</div>';
+    }
+
+    if (c.rows && c.rows.length) {
+      h += '<div class="detail-rows"><dl>';
+      c.rows.forEach(function (r) {
+        h += '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
+      });
+      h += '</dl></div>';
+    }
+    /* 原材料名・栄養成分（加工食品だけ。pdp-content.js の label がある品）。
+       🔴 nutrition は ['エネルギー','266 kcal'] の**組の配列**。product.html と同じく
+          2列で組む（1列に流すと「エネルギー,266 kcal」と出る）。
+       🔴 source の但し書き（推定値・保存日数）を落とさない。数値だけ出して
+          推定値と書かないのは避ける。 */
+    if (c.label && c.label.ingredients) {
+      h += '<div class="detail-rows"><dl>';
+      h += '<dt>原材料名</dt><dd>' + esc(c.label.ingredients)
+         + (c.label.note ? esc(c.label.note) : '') + '</dd>';
+      (c.label.nutrition || []).forEach(function (r, i) {
+        h += '<dt>' + (i === 0 ? '栄養成分表示' + (c.label.basis ? '<br>（' + esc(c.label.basis) + '）' : '') : '')
+           + '</dt><dd>' + esc(r[0]) + '　' + esc(r[1]) + '</dd>';
+      });
+      h += '</dl>';
+      if (c.label.source) h += '<p class="detail-src">' + esc(c.label.source) + '</p>';
+      h += '</div>';
+    }
+    if (c.how && c.how.length) {
+      h += '<div class="detail-feat"><h2>どう育てたか</h2><ul>';
+      c.how.forEach(function (s) {
+        h += '<li><b>' + esc(s.t) + '</b>　' + esc(s.d) + '</li>';
+      });
+      h += '</ul></div>';
+    }
+    return h;
+  }
+
+  function detailHtml(it) {
+    var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
+    var out = (it.stock <= 0) || closed();
+    return '<div class="detail' + (out ? ' is-out' : '') + '">'
+      + '<div class="detail-media">'
+      +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
+      +   (function () { var t = (it.temp === undefined) ? '冷凍' : it.temp;
+                         return t ? '<span class="badge-temp">' + t + '</span>' : ''; })()
+      +   '<img src="' + IMG + it.img + '" alt="' + esc(it.label) + '">'
+      +   '<span class="badge-weight">' + esc(it.w) + '</span>'
+      +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
+      + '</div>'
+      + '<div class="detail-body">'
+      +   '<h1>' + esc(it.label) + '</h1>'
+      +   '<p class="detail-spec">' + it.spec.map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</p>'
+      +   '<div class="detail-price">'
+      +     '<span class="price-was">'
+      +       (it.was
+              ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
+                + (off > 0 ? '<span class="off-tag">' + off + '% OFF</span>' : '')
+              : '<span class="was" style="text-decoration:none">' + (it.flat ? '定価' : '特別価格') + '</span>')
+      +     '</span>'
+      +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
+      +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
+      +   '</div>'
+      +   detailDescHtml(it)
+      + '</div>'
+      + '</div>';
+  }
+
+  function render() {
+    var host = document.getElementById('cards');
+    if (!host) return;
+    if (MODE === 'item') {
+      var it = detailItem();
+      host.innerHTML = it ? detailHtml(it) : detailMissingHtml();
+      var back = document.getElementById('detailBack');
+      if (back) { back.setAttribute('href', backHref()); back.textContent = '← ' + backLabel(); }
+      if (it) document.title = it.label + '｜江田和牛 特別価格のご案内';
+      return;
+    }
+    host.innerHTML = ITEMS.map(cardHtml).join('');
+    applyFilter(currentCat);
+  }
+
+  /* ---------- カート ---------- */
+  function byVid(vid) {
+    return ITEMS.filter(function (it) { return it.vid === vid; })[0];
+  }
+
+  /* ＋ − はカートを触らない。これから入れる数だけを動かす。 */
+  function changePending(it, delta) {
+    if (closed() || it.stock <= 0) return;
+    var q = pendingQtyOf(it) + delta;
+    if (q > it.stock) q = it.stock;
+    if (q < 1) q = 1;
+    PENDING[it.vid] = q;
+    paintCardActions(it.vid);
+  }
+
+  /* 「カートに入れる」で、決めた数量ぶんをカートに入れる。
+     すでに入っている品は押した数量に置き換える（足し算にしない＝画面の数と一致する）。
+     🔴 カート行の形は checkout.html が読む形のまま変えない
+        （title / displayTitle / maxQty / variant / variantBase / senkou）。 */
+  function setCartQty(it, q, btn) {
+    if (closed() || it.stock <= 0) return;
+    q = Number(q) || 0;
+    if (q > it.stock) q = it.stock;
+    if (q < 0) q = 0;
+
+    var cart = readCart();
+    var idx = -1;
+    for (var i = 0; i < cart.length; i++) { if (cart[i] && cart[i].variantId === it.vid) { idx = i; break; } }
+    var before = (idx >= 0) ? (Number(cart[idx].qty) || 0) : 0;
+
+    if (q <= 0) {
+      if (idx >= 0) cart.splice(idx, 1);
+    } else if (idx >= 0) {
+      cart[idx].qty = q;
+      cart[idx].maxQty = it.stock;      /* 受注上限は毎回入れ直す（残数が減ったときのため） */
+    } else {
+      cart.push({
+        variantId: it.vid, productId: it.pid,
+        title: it.name,                 /* ← 先行｜… 内部名。突合キー（決済・在庫・締切の照合用） */
+        displayTitle: it.label,         /* ← お客様に見せる名前。checkout.html がこちらを表示する */
+        maxQty: it.stock,               /* ← 受注上限。checkout.html の ＋ ボタンもここで止まる */
+        variant: it.variant,
+        variantBase: it.variant,        /* お届け方法を後から付け直すための素の値 */
+        price: it.now, qty: q, img: IMG + it.img, stripePriceId: '',
+        senkou: true,
+        /* 🟩 出所の印。ご注文手続きの3択で「年末の定期便に同梱」を出すかの判定に使う
+           （'line' は公式LINE版＝定期便の方だけの選択肢なので出さない）。 */
+        senkouSrc: SENKOU_SRC
+      });
+    }
+    writeCart(cart);
+    syncSenkouKeys();
+    PENDING[it.vid] = (q > 0) ? q : 1;  /* 外したら入力欄は1に戻す */
+
+    if (q > before) {
+      try {
+        if (window.edaAnalytics) {
+          window.edaAnalytics.addToCart(it.pid, it.now, { source: 'senkou', variant: it.variant });
+        }
+      } catch (e) {}
+    }
+    /* 押した感触が残るよう一瞬だけ文言を出してから描き直す */
+    if (btn && q > 0) {
+      btn.textContent = 'カートに入れました ✓';
+      setTimeout(function () { paintCardActions(it.vid); }, 900);
+    } else {
+      paintCardActions(it.vid);
+    }
+  }
+
+  /* 🔴 カートから先行品が1点も無くなったら、お届け方法の控えも消す。
+     ご注文手続きで選ばれた 'eda-senkou-delivery' と 'eda-deliv-date'（12/30 など）が残ると、
+     checkout.html は先行品の有無に関係なくその日付を入れるので、
+     あとで買う通常の注文のお届け希望日まで 12/30 で埋まってしまう。 */
+  function syncSenkouKeys() {
+    var hasSenkou = readCart().some(function (c) { return c && c.senkou && (c.qty || 0) > 0; });
+    if (hasSenkou) return;
+    try {
+      /* 🔴 'eda-deliv-date' はこのページ専用のキーではない。
+         shop.html / products.html のカート内「お届け希望日」も同じキーに書く。
+         無条件に消すと、ショップで選んだお届け希望日が無言で消える。
+         このページが書いた値（同梱の 12/30 か、控えに残っている指定日）と
+         一致するときだけ消す。控え自体は無条件に消してよい。 */
+      var mine = '';
+      try {
+        var sk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null');
+        if (sk) mine = (sk.method === 'teikibin') ? TEIKIBIN_DATE : (sk.date || '');
+      } catch (e2) {}
+      var cur = localStorage.getItem('eda-deliv-date');
+      if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+      localStorage.removeItem(DELIV_KEY);
+    } catch (e) {}
+  }
+
+  function paintCartBar() {
+    var cart = readCart();
+    var n = cart.reduce(function (a, c) { return a + (c.qty || 0); }, 0);
+    var sum = cart.reduce(function (a, c) { return a + (c.price || 0) * (c.qty || 0); }, 0);
+    document.getElementById('cartCount').textContent = n + '点';
+    document.getElementById('cartTotal').textContent = '¥' + yen(sum);
+    document.getElementById('cartTotalPanel').textContent = '¥' + yen(sum);
+    document.getElementById('cartbar').classList.toggle('on', n > 0);
+    document.body.classList.toggle('has-cart', n > 0);
+    paintCartPanel(cart);
+    if (n <= 0) openCart(false);        /* 空になったらパネルも閉じる */
+  }
+
+  /* 🛒 カートの中身。'eda-cart' を読んで描くだけ（別の持ち方はしない）。
+     このページ以外（shop.html など）で入れた品も同じキーに入るので、
+     先行品かどうかに関係なく全部出す。 */
+  function esc(t) {
+    return String(t == null ? '' : t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function paintCartPanel(cart) {
+    var list = document.getElementById('cartList');
+    if (!list) return;
+    cart = cart || readCart();
+    list.innerHTML = cart.filter(function (c) { return c && (c.qty || 0) > 0; }).map(function (c) {
+      var name = c.displayTitle || c.title || '';
+      var q = Number(c.qty) || 0;
+      var price = Number(c.price) || 0;
+      return '<li class="cartrow">'
+        + (c.img ? '<img class="cartrow-img" src="' + esc(c.img) + '" alt="" loading="lazy">' : '')
+        + '<div class="cartrow-main">'
+        +   '<div class="cartrow-n">' + esc(name) + '</div>'
+        +   '<div class="cartrow-q">' + q + '点 × ¥' + yen(price) + '</div>'
+        + '</div>'
+        + '<div class="cartrow-p">¥' + yen(price * q) + '</div>'
+        + '<button type="button" class="cartrow-x" data-rm="' + esc(c.variantId) + '">外す</button>'
+        + '</li>';
+    }).join('');
+  }
+
+  function openCart(on) {
+    var bar = document.getElementById('cartbar');
+    var panel = document.getElementById('cartPanel');
+    var tgl = document.getElementById('cartToggle');
+    if (!bar || !panel || !tgl) return;
+    panel.hidden = !on;
+    bar.classList.toggle('is-open', !!on);
+    tgl.setAttribute('aria-expanded', on ? 'true' : 'false');
+    /* 🔴 2026-12-10 田崎さん指示。本番ECのカート(PR #487)に合わせて
+       「カートを見る」→「選んだ商品を見る」。HTML の控えと同じ文言にそろえる。 */
+    var lab = document.getElementById('cartSeeLabel');
+    if (lab) lab.textContent = on ? '閉じる' : '選んだ商品を見る';
+  }
+
+  /* パネルの「外す」。先行品でも通常の品でも同じように1行消すだけ。
+     🔴 書くのは 'eda-cart' のみ。消したあとカードの表示も合わせ直す。 */
+  function removeLine(vid) {
+    var cart = readCart().filter(function (c) { return !c || c.variantId !== vid; });
+    writeCart(cart);
+    syncSenkouKeys();
+    var it = byVid(vid);
+    if (it) { PENDING[it.vid] = 1; paintCardActions(it.vid); }
+  }
+
+  /* 🟩 この変更より前に作られたカートの行には senkouSrc が入っていない。
+     ご注文手続きの3択は、印が無いと「年末の定期便に同梱」を出さない（安全側）ので、
+     このページを開いた時点で、自分のカタログの品番と値段に一致する行へ印を打ち直す。
+     🔴 値段まで見るのは、品番が2枚で同じで値段だけが違うため（取り違え防止）。 */
+  function stampSenkouSrc() {
+    try {
+      var cart = readCart();
+      var changed = false;
+      cart.forEach(function (c) {
+        if (!c || !c.senkou || c.senkouSrc) return;
+        var it = byVid(c.variantId);
+        if (!it || Number(c.price) !== Number(it.now)) return;
+        c.senkouSrc = SENKOU_SRC;
+        changed = true;
+      });
+      if (changed) localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch (e) {}
+  }
+
+  /* ---------- お届け方法 ----------
+     🔴 2026-12-10、3択は **ご注文手続きページ（checkout.html）** に移した。
+        このページでは選ばせない＝「ご注文手続きへ」はそのまま進む。
+        選ばれた内容を注文データに残す2つの経路（明細の variant 末尾と
+        localStorage 'eda-senkou-delivery'）は checkout.html 側が書く。
+     🔴 だから、このページに残っていた控えは起動時に捨てる。移設前に選ばれた値が
+        端末に残っていると、お客様がご注文手続きで選び直していないのに
+        12/30 などが入ってしまう。 */
+  function clearSenkouDeliveryChoice() {
+    try {
+      var prevSk = null;
+      try { prevSk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null'); } catch (e2) {}
+      if (!prevSk) { localStorage.removeItem(DELIV_KEY); return; }
+      /* 🔴 ご注文手続きで選ばれた新しい形（v:2 以上）には触らない。
+         消すと、品を足そうとこのページへ戻っただけでお届け方法が無言で未選択に戻り、
+         控え(eda-checkout-form)に残った 12月30日 だけがお届け希望日に出たままになる。
+         捨てるのは移設前の古い控え（v が無いもの）だけ。 */
+      if (Number(prevSk.v) >= 2) return;
+      /* 🔴 'eda-deliv-date' はこのページ専用のキーではない（shop.html / products.html の
+         カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様が
+         ショップで選んだお届け希望日が無言で消える。
+         **先行販売の控えが書いた値と一致するときだけ**消す。 */
+      var mine = (prevSk.method === 'teikibin') ? TEIKIBIN_DATE : (prevSk.date || '');
+      var cur = localStorage.getItem('eda-deliv-date');
+      if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+      localStorage.removeItem(DELIV_KEY);
+    } catch (e) {}
+  }
+
+  /* ---------- 絞り込み ---------- */
+  var currentCat = 'all';
+  function applyFilter(c) {
+    currentCat = c;
+    var list = document.querySelectorAll('#cards .card');
+    var shown = [];
+    for (var i = 0; i < list.length; i++) {
+      var on = (c === 'all' || list[i].dataset.cat === c);
+      list[i].style.display = on ? '' : 'none';
+      list[i].classList.remove('center-last');
+      if (on) shown.push(list[i]);
+    }
+    /* 3列（900px以上）で最後の1枚だけが余るときは中央に寄せる。
+       :nth-child() は display:none のカードも数えてしまうので JS で付ける。
+       2列（スマホ）では CSS のメディアクエリ外なので効かない。 */
+    if (shown.length > 1 && shown.length % 3 === 1) {
+      shown[shown.length - 1].classList.add('center-last');
+    }
+  }
+
+  /* 残数を GAS に聞いて、売り切れた品を「完売しました」に切り替える。
+     カードは消さずに残す（何を出していたかが分かるように）。 */
+  function syncRemaining() {
+    fetch(REMAINING_URL).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok || !res.remaining) return;
+      var changed = false;
+      ITEMS.forEach(function (it) {
+        var left = res.remaining[it.name];
+        if (typeof left === 'number' && left !== it.stock) { it.stock = left; changed = true; }
+      });
+      if (changed) {
+        /* 🔴 カードの ＋ − の数も残数まで下げる（上限を超えた数で押せないように）。 */
+        ITEMS.forEach(function (it) {
+          if (typeof PENDING[it.vid] === 'number' && PENDING[it.vid] > it.stock) {
+            PENDING[it.vid] = Math.max(1, it.stock);
+          }
+        });
+        /* 🔴 先にカートを残数まで直してから描く。
+           順番が逆だと、カードの数量だけ古い数のまま残り（例「5点」）、
+           カートバーと決済ページは減った数（例「2点」）になる＝
+           注文に入らない数量をお客様の画面に出してしまう。 */
+        var reduced = [];
+        var cart = readCart().map(function (c) {
+          if (!c || !c.senkou) return c;
+          var it = byVid(c.variantId);
+          if (it) {
+            c.maxQty = it.stock;
+            if ((c.qty || 0) > it.stock) {
+              /* 🔴 数は出さない（558行の方針と同じ）。何が減ったか／完売かだけ伝える。
+                 いくつになったかはカードの「− N点 ＋」で分かる。
+                 🔴 語尾は1項目ごとに付ける。「◯◯／△△は完売」と書くと、
+                    前半の ◯◯ まで完売に読めてしまう。 */
+              reduced.push(it.label + (it.stock > 0 ? 'は数量を調整' : 'は完売'));
+              c.qty = it.stock;
+            }
+          }
+          return c;
+        }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
+        writeCart(cart);
+        syncSenkouKeys();
+        render();                      /* カートを直したあとに描く＝画面と注文が必ずそろう */
+        /* 無言で減らさない。何をいくつにしたかを伝える。 */
+        if (reduced.length) {
+          var note = document.getElementById('stockNote');
+          if (note) {
+            note.textContent = 'ご用意できる数に達したため、カートの内容を調整いたしました（'
+              + reduced.join('／') + '）。';
+            note.classList.add('on');
+          }
+        }
+      }
+    }).catch(function () { /* 取れなければ上限のまま。最後は GAS が弾く */ });
+  }
+
+  /* ---------- 起動 ---------- */
+  function init() {
+    /* 🔴 先行品がカートに1点も無い状態で開いたときも、前回の控えを片付けておく
+       （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。 */
+    syncSenkouKeys();
+    /* 🔴 お届け方法はご注文手続きページで選んでいただく（2026-12-10 移設）。
+       移設前にこのページで選ばれた控えが端末に残っていたら、ここで捨てる。 */
+    clearSenkouDeliveryChoice();
+    stampSenkouSrc();
+    paintDates();
+    render();
+    paintCartBar();
+    syncRemaining();
+
+    /* 🔴 以下は「その要素があるページだけ」で結ぶ。商品詳細ページには絞り込みが
+       無いので、無条件に結ぶと null で落ちてカートまで動かなくなる。
+       一覧ページでは全部そろっているので、挙動は今までと同じ。 */
+    var filters = document.getElementById('filters');
+    if (filters) filters.addEventListener('click', function (e) {
+      var b = e.target.closest('.fbtn');
+      if (!b) return;
+      var all = document.querySelectorAll('.fbtn');
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('is-on', all[i] === b);
+      applyFilter(b.dataset.cat);
+    });
+
+    var cards = document.getElementById('cards');
+    if (cards) cards.addEventListener('click', function (e) {
+      var add = e.target.closest('.btn-add');
+      if (add && !add.disabled) {
+        var it0 = byVid(add.dataset.vid);
+        if (it0) setCartQty(it0, pendingQtyOf(it0), add);
+        return;
+      }
+      var rm = e.target.closest('.btn-remove');
+      if (rm) {
+        var it2 = byVid(rm.dataset.vid);
+        if (it2) setCartQty(it2, 0, null);
+        return;
+      }
+      var step = e.target.closest('.qty-btn');
+      if (step && !step.disabled) {
+        var it1 = byVid(step.dataset.vid);
+        if (it1) changePending(it1, step.classList.contains('qty-plus') ? 1 : -1);
+      }
+    });
+
+    /* カートバーを押すと中身が開く／もう一度押すと閉じる */
+    var tgl = document.getElementById('cartToggle');
+    if (tgl) tgl.addEventListener('click', function () {
+      var panel = document.getElementById('cartPanel');
+      if (panel) openCart(panel.hidden);
+    });
+    var cclose = document.getElementById('cartClose');
+    if (cclose) cclose.addEventListener('click', function () { openCart(false); });
+    var clist = document.getElementById('cartList');
+    if (clist) clist.addEventListener('click', function (e) {
+      var x = e.target.closest('.cartrow-x');
+      if (x) removeLine(x.getAttribute('data-rm'));
+    });
+
+    var toCo = document.getElementById('toCheckout');
+    if (toCo) toCo.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (closed()) { alert('ご注文の受付は' + dateLabel(CLOSE_YMD) + 'で終了いたしました。'); return; }
+      /* 🔴 お届け方法はご注文手続きページで選んでいただく（2026-12-10 移設）。
+         ここでは何も栓をしない＝そのまま進む。ギフトかどうかで画面の組み立てが
+         変わる ?mode=gift も、あちらで選ばれた時点で付け直される。 */
+      location.href = 'checkout.html';
+    });
+
+    try {
+      if (window.edaAnalytics) {
+        /* 詳細ページは見ていただいた1品だけ。一覧は今までどおり14品ぶん。 */
+        var seen = (MODE === 'item') ? [detailItem()].filter(Boolean) : ITEMS;
+        seen.forEach(function (it) {
+          window.edaAnalytics.viewItem(it.pid, it.now, { title: it.name, variant: it.variant });
+        });
+      }
+    } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 40); });
+  } else {
+    setTimeout(init, 40);
+  }
+})();
