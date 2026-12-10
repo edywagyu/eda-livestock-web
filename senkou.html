@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="public/css/senkou.css?v=20261210b">
+<link rel="stylesheet" href="public/css/senkou.css?v=20261210c">
 </head>
 <body>
 
@@ -98,10 +98,19 @@
   <div class="cartpanel" id="cartPanel" hidden>
     <div class="cartpanel-head">
       <span class="cartpanel-t">カートの中身</span>
-      <button type="button" class="cartpanel-close" id="cartClose" aria-label="カートを閉じる">×</button>
+      <!-- 🔴 2026-12-10 田崎さん確認。この × は「カートを閉じる」で、商品を消すのは
+           各行の「外す」。田崎さんが「×を押しても消えない」と仰ったのは、× を
+           商品の削除だと思われたため（不具合ではない）。挙動は変えず、迷わない
+           ように「閉じる」の文字を添え、押しやすい大きさ（44px）にしてある。
+           🔴 本番ECのカート(shop.html 11048行 / products.html 10831行)は × 1文字だが、
+              あちらは各行の削除も ✕（products.html 11427行）で、同じ記号に2つの
+              意味がある。そこは写さない。 -->
+      <button type="button" class="cartpanel-close" id="cartClose">
+        <span class="cartpanel-close-t">閉じる</span><span class="cartpanel-close-x" aria-hidden="true">×</span>
+      </button>
     </div>
     <ul class="cartlist" id="cartList"></ul>
-    <div class="cartpanel-sum"><span>合計</span><b id="cartTotalPanel">¥0</b></div>
+    <div class="cartpanel-sum"><span>合計（税込）</span><b id="cartTotalPanel">¥0</b></div>
     <!-- 🔴 送料はここでは出さない。都道府県が決まらないと確定しないため。 -->
     <!-- 🎁 ご注文特典の1行は gift-notice.js がこの真下に足す（本番ECのカートと同じ位置）。
          class="cart-shipping-note" はそのための目印で、見た目は .cartpanel-ship のまま。
@@ -133,6 +142,6 @@
 <script src="public/js/reward-count.js?v=001" defer></script>
 <script src="public/js/gift-notice.js?v=20261210a" defer></script>
 <script>window.EDA_SENKOU_PAGE = { src: 'teikibin', mode: 'list' };</script>
-<script src="public/js/senkou-page.js?v=20261210b"></script>
+<script src="public/js/senkou-page.js?v=20261210c"></script>
 </body>
 </html>
