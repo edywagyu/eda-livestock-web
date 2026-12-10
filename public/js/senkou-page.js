@@ -8,7 +8,11 @@
    🔴 ページ側は読み込む前に window.EDA_SENKOU_PAGE に設定を置く:
         { src: 'teikibin' | 'line',      案内先。価格とカート行の印(senkouSrc)が決まる
           mode: 'list' | 'item' }        一覧か、商品1点の詳細か
-      src の既定は 'teikibin'、mode の既定は 'list'。
+      mode の既定は 'list'。
+      🔴 src に既定は置かない（2026-12-10 田崎さん承認）。一覧ページは HTML 側が
+         必ず書く。商品詳細ページ(mode:'item')は ?src= だけを見て、無いときは
+         **価格もカートのボタンも出さず**にご案内を出す。既定に寄せると
+         ?src= の落ちたURLで安いほう（定期便価格）が出てしまうため。
 
    🔴 先に読み込んでおくもの（この順）:
         public/js/sale-close.js          締切（商品名で引く最後の栓）
@@ -49,9 +53,15 @@
       return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
     } catch (e) { return ''; }
   }
-  var SENKOU_SRC = CAT
-    ? CAT.normalizeSource((MODE === 'item') ? (queryParam('src') || CFG.src) : CFG.src)
-    : 'teikibin';
+  /* 🔴 商品詳細ページは ?src= が**無いと価格を出さない**（2026-12-10 田崎さん承認）。
+        案内先が分からないまま既定（定期便＝安いほう）に寄せると、公式LINEの方が
+        ?src= の落ちたURLを開いたときに定期便価格が出てしまう。
+        ＝ 分からないときは値段を言わない。一覧のカードからは必ず付いて飛ぶので、
+           ふだんのご利用には出てこない画面。
+     🔴 一覧ページ（mode:'list'）は HTML 側が src を明示しているので、ここは常に true。 */
+  var SRC_RAW = (MODE === 'item') ? String(queryParam('src') || '').trim() : String(CFG.src || '').trim();
+  var SRC_GIVEN = !!(CAT && CAT.SOURCES.indexOf(SRC_RAW) >= 0);
+  var SENKOU_SRC = CAT ? CAT.normalizeSource(SRC_RAW) : 'teikibin';
 
   /* ============================================================
      先行販売（非公開・URL案内のみ）
@@ -149,10 +159,19 @@
     return 'senkou-item.html?id=' + encodeURIComponent(it.pid) + '&src=' + encodeURIComponent(SENKOU_SRC);
   }
 
+  /* 🔗 カードの写真・商品名・内容量までを**リンク1本**で包む（2026-12-10 田崎さん指示。
+        「普通の単品と同じように、カードを押したら商品ページに飛ぶ」）。
+     🔴 購入エリア（＋ − ／カートに入れる／カートから外す）は、このリンクの
+        **外側**（.card-body）に置く。中に入れると「カートに入れる」を押した指が
+        詳細ページへ飛ぶ＝カートに入らない事故になる。
+        ＝ 伝播を止める細工ではなく、DOM の位置で分けてある（止め忘れが起きない）。
+     🔴 リンクは1本だけ。<a> を入れ子にしない（キーボード操作と読み上げが壊れる）。
+        商品名は img の alt と同じなので、読み上げられる名前も1つになる。 */
   function cardHtml(it) {
     var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
     var out = (it.stock <= 0) || closed();
     return '<article class="card' + (out ? ' is-out' : '') + '" data-cat="' + it.cat + '" data-vid="' + it.vid + '">'
+      + '<a class="card-link" href="' + detailHref(it) + '">'
       + '<div class="card-media">'
       +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
       /* 🧊 温度帯のバッジ。既定は冷凍。it.temp に '' を入れた品は出さない
@@ -163,13 +182,12 @@
       +   '<span class="badge-weight">' + it.w + '</span>'
       +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
       + '</div>'
-      + '<div class="card-body">'
+      + '<div class="card-head">'
       +   '<h3>' + it.label + '</h3>'
       +   '<p class="card-spec">' + it.spec.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</p>'
-      /* 🔴 詳細ページへの導線は**小さな文字のリンク1本**。カード全体や写真を
-         リンクにしない（「カートに入れる」を押したいときに誤って飛ぶ）。
-         位置も購入エリアの手前に固定して、ボタンと重ねない。 */
-      +   '<p class="card-more"><a href="' + detailHref(it) + '">詳しく見る</a></p>'
+      + '</div>'
+      + '</a>'
+      + '<div class="card-body">'
       +   '<div class="card-price">'
       +     '<span class="price-was">'
       +       (it.was
@@ -264,6 +282,27 @@
      戻る導線もそろえる。 */
   function backLabel() {
     return (SENKOU_SRC === 'line') ? '特別価格のご案内へ戻る' : '先行販売の一覧へ戻る';
+  }
+
+  /* 🔴 ?src= が無い（または知らない値の）ときの画面。
+     価格も「カートに入れる」も出さない。
+     🔴 戻り先に senkou.html / senkou-line.html を出さない。どちらの案内の方か
+        分からないので、出すと塞いだはずの穴（安いほうの価格が見える）が
+        そのまま開く。通常の商品一覧（products.html）へご案内する。 */
+  function detailNoSrcHtml() {
+    return '<div class="detail-miss">'
+      + '<p>恐れ入ります。こちらの商品ページは、お送りしたご案内のリンクから'
+      + 'お開きいただくと、価格とご注文のボタンが表示されます。</p>'
+      + '<p>価格はご案内をお受け取りの方にのみお知らせしているため、'
+      + 'このページでは表示しておりません。お手元の公式LINEのメッセージ、'
+      + 'または定期便のご案内に記載のリンクから、'
+      + 'もう一度お開きいただけますでしょうか。</p>'
+      /* 🔴 リンク先は products.html（全商品を並べる本体）。shop.html は
+         カテゴリ2件のティザーなので「一覧」にならない。
+         文言に「オンラインショップ」は使わない。サイトのナビとフッターが
+         その呼び名を shop.html に当てていて、行き先とぶつかるため。 */
+      + '<a href="products.html">江田畜産の商品一覧へ</a>'
+      + '</div>';
   }
 
   function detailMissingHtml() {
@@ -369,9 +408,23 @@
     var host = document.getElementById('cards');
     if (!host) return;
     if (MODE === 'item') {
+      var back = document.getElementById('detailBack');
+      /* 🔴 ?src= が無いときは、価格もカートのボタンも出さない。
+         「一覧へ戻る」も消す（HTML の控えの href が senkou.html のままなので、
+         残すとそのまま安いほうの一覧へ行ける）。 */
+      if (!SRC_GIVEN) {
+        host.innerHTML = detailNoSrcHtml();
+        var backBox = back && back.parentNode;
+        if (backBox) backBox.style.display = 'none';
+        /* 🔴 下の「ご案内」も隠す。価格を1つも出していない画面に
+           「価格はすべて税込です」「この案内をお受け取りの方限り」だけが
+           残ると、言っていることが二重になり、意味も通らない。 */
+        var note = document.querySelector('main .note');
+        if (note) note.style.display = 'none';
+        return;
+      }
       var it = detailItem();
       host.innerHTML = it ? detailHtml(it) : detailMissingHtml();
-      var back = document.getElementById('detailBack');
       if (back) { back.setAttribute('href', backHref()); back.textContent = '← ' + backLabel(); }
       if (it) document.title = it.label + '｜江田和牛 特別価格のご案内';
       return;
@@ -668,11 +721,15 @@
     /* 🔴 お届け方法はご注文手続きページで選んでいただく（2026-12-10 移設）。
        移設前にこのページで選ばれた控えが端末に残っていたら、ここで捨てる。 */
     clearSenkouDeliveryChoice();
-    stampSenkouSrc();
+    /* 🔴 ?src= が無いときはカートの行に印を打たない。どちらの案内の方か分からない
+       まま 'teikibin' の印を押すと、ご注文手続きの3択に「年末の定期便に同梱」が
+       出てしまう（公式LINEの方には出さない選択肢）。 */
+    if (SRC_GIVEN) stampSenkouSrc();
     paintDates();
     render();
     paintCartBar();
-    syncRemaining();
+    /* 残数を聞くのは価格と購入ボタンを出す画面だけ */
+    if (SRC_GIVEN) syncRemaining();
 
     /* 🔴 以下は「その要素があるページだけ」で結ぶ。商品詳細ページには絞り込みが
        無いので、無条件に結ぶと null で落ちてカートまで動かなくなる。
@@ -732,8 +789,10 @@
     });
 
     try {
-      if (window.edaAnalytics) {
-        /* 詳細ページは見ていただいた1品だけ。一覧は今までどおり14品ぶん。 */
+      if (window.edaAnalytics && SRC_GIVEN) {
+        /* 詳細ページは見ていただいた1品だけ。一覧は今までどおり14品ぶん。
+           🔴 ?src= が無い画面は価格を出していないので、閲覧も記録しない
+              （記録すると案内先の分からない価格が数字に混ざる）。 */
         var seen = (MODE === 'item') ? [detailItem()].filter(Boolean) : ITEMS;
         seen.forEach(function (it) {
           window.edaAnalytics.viewItem(it.pid, it.now, { title: it.name, variant: it.variant });

@@ -13,7 +13,9 @@
      ・id  … 先行の品番（SENKOU-01〜14）。public/js/senkou-items.js が正本
      ・src … どちらの案内から来たか。'teikibin'（定期便ご利用者向け）か 'line'
              （公式LINEご登録者向け）。🔴 2枚で価格が違うので必ず付ける。
-             無いときは 'teikibin' に寄せる（一覧のカードは必ず付けて出す）。
+             🔴 無いときは**価格を出さない**（2026-12-10 田崎さん承認）。
+                既定に寄せると ?src= の落ちたURLで安いほう（定期便）が出るため。
+                一覧のカードは必ず付けて飛ばすので、ふだんは出てこない画面。
 
      🔴 既存の product.html には飛ばさない。あちらは products-master.js の
         通常価格を出すので、先行の特別価格と食い違う。
@@ -31,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="public/css/senkou.css?v=20261210a">
+<link rel="stylesheet" href="public/css/senkou.css?v=20261210b">
 </head>
 <body>
 
@@ -118,7 +120,10 @@
 <script src="public/js/gift-rules.js?v=010"></script>
 <script src="public/js/reward-count.js?v=001" defer></script>
 <script src="public/js/gift-notice.js?v=20261210a" defer></script>
-<script>window.EDA_SENKOU_PAGE = { src: 'teikibin', mode: 'item' };</script>
-<script src="public/js/senkou-page.js?v=20261210a"></script>
+<!-- 🔴 src は書かない。案内先は ?src= だけで決める（2026-12-10）。
+     ここに 'teikibin' を書いておくと、?src= の落ちたURLで定期便価格（安いほう）が
+     出てしまう。?src= が無いときは価格を出さずにご案内を出す。 -->
+<script>window.EDA_SENKOU_PAGE = { mode: 'item' };</script>
+<script src="public/js/senkou-page.js?v=20261210b"></script>
 </body>
 </html>
