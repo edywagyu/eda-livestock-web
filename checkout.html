@@ -2005,6 +2005,36 @@ function rewardSubstituteHtml() {
     + '同じくらいの品をお入れします。</span></div>';
 }
 
+/* ============================================================
+   🎁 ぜんぶ贈り物のときのご案内（2026-12-10 田崎さん指示）
+   ------------------------------------------------------------
+   無料特典は「ご自宅に届く荷物」にお入れするものなので、カートの品を
+   全部「贈り物として送る」にすると currentReward() が null を返して
+   ¥0 の行が黙って消える。何も言わずに消えると、もらえるはずのものが
+   無くなったように見えるので、代わりに一言置く。
+
+   🔴 品名は書かない。この注文も回数には入るので、次のご注文では
+      ひとつ先の段階の品（3回目ならハンバーグ等）になる。ここで
+      「平飼い鶏モモをお送りします」と書くと約束が違ってしまう。
+   🔴 条件は currentReward() と同じものを見る。もらえない方には出さない。
+      連携がまだの方には lineLinkPromoHtml() が別に出ている。
+   ============================================================ */
+function rewardGiftOnlyHtml() {
+  if (rewardDropped || subscription) return '';
+  if (REWARD_LINE_ONLY && !getLineUid()) return '';
+  if (!REWARD_BY_STAGE[rewardStage]) return '';
+  if (!cartItems.length) return '';
+  var selfIds = (destinations[0] && destinations[0].itemIds) || [];
+  if (selfIds.length) return '';                 /* 自宅に届く荷物がある＝通常の ¥0 行が出ている */
+  return '<div class="order-card" style="border:1px dashed var(--color-gold,#D4A93B);background:rgba(212,169,59,.06)">'
+    + '<div class="order-item" style="grid-template-columns:1fr">'
+    + '<div class="order-item-info">'
+    + '<strong style="color:var(--color-gold,#D4A93B)">' + REWARD_MARK + ' 無料特典は次回のご注文でお付けします</strong>'
+    + '<span style="font-size:12px;line-height:1.6">今回はすべて贈り物としてお送りするため、'
+    + 'ご自宅に届くお荷物がありません。無料特典は、次回ご自宅へお届けするご注文のときにお入れします。</span>'
+    + '</div></div></div>';
+}
+
 function getLineUid() {
  try {
    const raw = localStorage.getItem('eda-mypage-session');
@@ -2955,6 +2985,9 @@ function renderOrderList() {
  </div>
  `;
  });
+
+ /* 🎁 ぜんぶ贈り物にしたので特典が付かないときのご案内（¥0 の行の代わり） */
+ html += rewardGiftOnlyHtml();
 
  /* 🫙 無添加 刃ソースもつける（アドオン）
     2026-12-10 田崎さん指示で、ご注文内容の一番下（¥0 の特典の下）へ移した。
