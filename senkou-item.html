@@ -33,28 +33,34 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="public/css/senkou.css?v=20261210c">
+<link rel="stylesheet" href="public/css/senkou.css?v=20261210d">
 </head>
 <body>
 
-<header class="hero">
+<!-- 🔴 商品詳細ページの見出しは小さくしてある。product.html はページの頭が
+     パンくずで、大きな見出しは商品名（h1）だけ。ここで一覧と同じ大見出しを出すと
+     h1 が2つになり、商品名がページの主役に見えなくなる。
+     一覧ページ(senkou.html / senkou-line.html)の hero は触っていない。 -->
+<header class="hero hero-slim">
   <div class="wrap hero-inner">
     <p class="hero-eyebrow">宮崎県産・黒毛和牛</p>
-    <h1 class="mincho">江田和牛<em>特別価格のご案内</em></h1>
-    <p class="hero-sub">国産・無投薬にこだわった<br>安心でおいしいお肉を産地直送</p>
+    <p class="hero-slim-t mincho">江田和牛<em>特別価格のご案内</em></p>
   </div>
 </header>
 
 <main class="wrap">
-  <!-- 一覧へ戻る導線。href は senkou-page.js が src に合わせて付け直す
-       （'line' なら senkou-line.html）。 -->
-  <p class="detail-back"><a id="detailBack" href="senkou.html">← 先行販売の一覧へ戻る</a></p>
-
   <p class="stock-note" id="stockNote"></p>
 
   <!-- 🔴 id="cards" は一覧ページと同じ。senkou-page.js の描画先とクリックの
-       受け皿がここ1か所なので、購入ボタンの挙動が一覧とそろう。 -->
-  <section id="cards"></section>
+       受け皿がここ1か所なので、購入ボタンの挙動が一覧とそろう。
+       🔴 2026-12-10 田崎さん指示「単品ページで言う、ここに飛ばしたい」で、中身を
+          通常の単品ページ(product.html)と同じ組み立てに変えた。パンくず・2段組・
+          英字の小見出し・数量・「追加する」・「← 一覧に戻る」は senkou-page.js の
+          detailHtml() が描く（HTML 側には持たない）。
+       🔴 以前ここの上にあった <p class="detail-back"> は外した。戻る導線は
+          パンくずと CTA の「← 一覧に戻る」の2か所になった（product.html と同じ）。
+          どちらも backHref() / backLabel() を読むので、src ごとの出し分けは変わらない。 -->
+  <section id="cards" class="spdp-host"></section>
 
   <section class="note">
     <h3>ご案内</h3>
@@ -119,10 +125,15 @@
 <script src="public/js/senkou-limits.js?v=001"></script>
 <script src="public/js/senkou-delivery.js?v=003"></script>
 <script src="public/js/senkou-items.js?v=20261210a"></script>
+<!-- 🚚 送料表（正本・読むだけ）。商品ページの「別途 送料 ¥◯〜¥◯」の金額を
+     ここから計算する。🔴 product.html の「¥1,100（北海道・沖縄は ¥2,200）」を
+     写すと嘘になる（先行は都道府県別6地帯で、送料無料のラインが無い）。
+     🔴 中身は触っていない。読むだけ。 -->
+<script src="public/js/senkou-shipping.js?v=002"></script>
 <!-- 📖 説明文の正本。写さずにここから読む＝商品ページを直せばこのページにも乗る -->
 <script src="public/data/products-master.js?v=20261210a"></script>
 <script src="public/data/pdp-content.js?v=20261210a"></script>
-<script src="public/js/senkou-item-content.js?v=20261210a"></script>
+<script src="public/js/senkou-item-content.js?v=20261210b"></script>
 <!-- 🎁 ご注文特典のご案内。判定は決済画面とまったく同じ条件を見る（条件は触っていない）。
      🔴「あと¥◯で送料無料」は出さない。先行販売に送料無料のラインは無い
         （public/js/senkou-shipping.js「無料ラインは無し」）。 -->
@@ -133,6 +144,6 @@
      ここに 'teikibin' を書いておくと、?src= の落ちたURLで定期便価格（安いほう）が
      出てしまう。?src= が無いときは価格を出さずにご案内を出す。 -->
 <script>window.EDA_SENKOU_PAGE = { mode: 'item' };</script>
-<script src="public/js/senkou-page.js?v=20261210c"></script>
+<script src="public/js/senkou-page.js?v=20261210d"></script>
 </body>
 </html>

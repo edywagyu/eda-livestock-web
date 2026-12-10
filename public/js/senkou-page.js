@@ -142,6 +142,45 @@
   var CART_KEY = 'eda-cart';
   var DELIV_KEY = 'eda-senkou-delivery';
 
+  /* 🚚 送料の但し書き。
+     🔴 product.html の「送料 ¥1,100（北海道・沖縄は ¥2,200）」を写さないこと。
+        先行販売の送料は都道府県ごとの6地帯で、**送料無料のラインが無い**
+        （public/js/senkou-shipping.js の規則「¥11,000以上で送料無料は適用しない」
+        「freeShip 商品・リピート送料半額も適用しない」）。写すと嘘になる。
+     🔴 金額は直書きしない。正本（senkou-shipping.js の ZONES の fee）から毎回
+        計算する。表を直せばこの行も変わる。読めなかったときは金額を言わない。 */
+  function shippingRange() {
+    var S = (typeof window !== 'undefined') && window.EDA_SENKOU_SHIPPING;
+    if (!S || !S.ZONES || !S.ZONES.length) return null;
+    var lo = null, hi = null;
+    S.ZONES.forEach(function (z) {
+      var f = Number(z.fee);
+      if (!isFinite(f)) return;
+      if (lo === null || f < lo) lo = f;
+      if (hi === null || f > hi) hi = f;
+    });
+    return (lo === null) ? null : { lo: lo, hi: hi };
+  }
+  function priceNoteText() {
+    var r = shippingRange();
+    if (!r) {
+      /* 表が読めないときは金額を出さない（違う額を言うより何も言わない） */
+      return '表示価格はすべて税込 / 送料は別途、お届け先の都道府県により異なります';
+    }
+    var amount = (r.lo === r.hi) ? ('¥' + yen(r.lo)) : ('¥' + yen(r.lo) + '〜¥' + yen(r.hi));
+    /* 🔴「お届け先1件につき」を落とさない。senkou-shipping.js の規則は
+       「お届け先が複数あるときは、宛先ごとに、その宛先の都道府県ぶんをそれぞれ頂く」。
+       これが無いと上限が ¥2,900 に読めるが、宛先3件なら3件分かかる
+       （2026-12-10 レビュー指摘）。
+       🔴「送料無料のお取り扱いはございません」とは書かない。先行販売のページは
+       どこにも送料無料の案内を出していないので、打ち消す相手が画面に無い。
+       書くと「他では無料なのか」と思わせるうえ、言い方も冷たく出る。
+       言い回しは同じページの下の「ご案内」と一覧ページ3枚にそろえてある。 */
+    return '表示価格はすべて税込 / 別途 送料 お届け先1件につき ' + amount
+         + '（お届け先の都道府県によって異なります。'
+         + 'ご注文手続きでご住所をご入力いただくと確定いたします）';
+  }
+
   function yen(n) { return Number(n || 0).toLocaleString('ja-JP'); }
   function readCart() {
     try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch (e) { return []; }
@@ -248,10 +287,14 @@
   }
 
   /* そのカードの購入エリアだけ描き直す（画像を読み直さないため、全体は作り直さない） */
+  /* 🔴 商品詳細ページ(mode:'item')は product.html と同じ並びの購入エリアなので、
+     そちらを描き直す。一覧の actionsHtml() を入れると詳細ページの
+     「数量 / 追加する / ← 一覧に戻る」がカードの形に化ける。 */
   function paintCardActions(vid) {
     var it = byVid(vid);
     var box = document.querySelector('.card-actions[data-vid="' + vid + '"]');
-    if (it && box) box.innerHTML = actionsHtml(it);
+    if (!it || !box) return;
+    box.innerHTML = (MODE === 'item') ? detailBuyHtml(it) : actionsHtml(it);
   }
 
   function cartQtyOf(vid) {
@@ -282,6 +325,13 @@
      戻る導線もそろえる。 */
   function backLabel() {
     return (SENKOU_SRC === 'line') ? '特別価格のご案内へ戻る' : '先行販売の一覧へ戻る';
+  }
+
+  /* 🔴 パンくずの区分名は backLabel() と同じ出し分けにそろえる。
+     公式LINEご登録者向けのページは全文で「特別価格のご案内」と言っていて
+     「先行販売」という言葉を一度も使っていないので、パンくずでも使わない。 */
+  function crumbSectionLabel() {
+    return (SENKOU_SRC === 'line') ? '特別価格のご案内' : '先行販売';
   }
 
   /* 🔴 ?src= が無い（または知らない値の）ときの画面。
@@ -374,33 +424,198 @@
     return h;
   }
 
+  /* ============================================================
+     商品詳細の見た目 — 通常の単品ページ(product.html)と同じ組み立て
+     ------------------------------------------------------------
+     2026-12-10 田崎さん指示「単品ページで言う、ここに飛ばしたい」。
+     product.html の構成をそのまま写してある（独自に作り直していない）。写した順:
+       パンくず → 2段組（左に大きい写真／右に情報）→ 英字の小見出し
+       → 商品名（明朝・大きく）→ 内容量 → 価格（大きく）→ 税込と送料の但し書き
+       → 説明文 → 数量（− 1 ＋）→「追加する」（緑）→「← 一覧に戻る」（白）
+       → 「YAIBA — 一緒に」の刃ソース
+     写した元: product.html 837〜1000行（組み立て）／113〜435行（見た目）。
+
+     🔴 先行販売に合わせて変えたところ:
+       ・価格は先行の特別価格。通常価格がある品は取り消し線。SENKOU-14（刃ソース）は
+         flat:true なので「定価」と出し、値引き表示をしない
+       ・送料の但し書きは priceNoteText() が senkou-shipping.js から作る。
+         product.html の「¥1,100（北海道・沖縄は ¥2,200）」は**写さない**（嘘になる）
+       ・「ただいま品切れ中 — ご予約を承ります」「次回最短お届け日」は**出さない**。
+         先行は受注上限と締切で管理していて、予約の仕組みが別
+       ・戻り先は先行の一覧（backHref() / backLabel() は触っていない）
+       ・サムネイル列（.pdp-gallery-thumbs）は出さない。先行の14品は写真が1枚ずつで、
+         空の列が残るだけになる
+       ・バリアント選択（.pdp-variant-section）は出さない。先行は1品1内容量
+     🔴 「残り◯個」「等級(A5/A4/BMS)」は出さない。健康効果と結びつける書き方もしない
+     🔴 購入エリアは一覧のカードと**同じ** .card-actions[data-vid] で包む。
+        クリックの受け皿（#cards の委譲）と paintCardActions() が一覧と同じものに
+        なるので、数量・受注上限・締切の効き方が一覧と1つも変わらない。
+     ============================================================ */
+
+  /* 🧴 刃ソースのアドオン。先行にも出す（2026-12-10 コードで確認して決めた）。
+     根拠:
+       ・先行カタログ(senkou-items.js)に SENKOU-14 として刃ソースが実在し、
+         受注上限(senkou-limits.js)にも載っている＝先行として売る品である
+       ・ご注文手続き(checkout.html の dedupeSauceWithSenkou)が「先行の刃ソースが
+         入っていたら通常(P091)のアドオン側を外す」ようになっている＝先行側から
+         足すのが正しい入れ方として実装されている
+     🔴 足すのは **SENKOU-14（先行の定価 ¥3,240）**。通常の P091 を足さない。
+        案内先(src)で金額は変わらない品だが、カート行の印(senkouSrc)をそろえるため
+        必ず先行カタログから足す。
+     🔴 自分自身（SENKOU-14）のページには出さない。
+     🔴 SENKOU-02（生ロースト・刃ソース80ml 同梱）は product.html が P049/P050 で
+        しているのと同じく、見出しと説明を「もう1本追加」に差し替えて出す。 */
+  var SAUCE_VID = 'SENKOU-YAIBA-SAUCE';
+
+  function sauceAddonHtml(it) {
+    if (!it || it.vid === SAUCE_VID) return '';
+    var sa = byVid(SAUCE_VID);
+    if (!sa) return '';
+    if (closed() || sa.stock <= 0) return '';          /* 締切後・完売なら出さない */
+    var withSauce = (it.pid === 'SENKOU-02');          /* すでに同梱されている品 */
+    var inCart = cartQtyOf(SAUCE_VID);
+    var head = withSauce
+      ? '刃ソースをもう1本追加する（＋¥' + yen(sa.now) + '税込）'
+      : '無添加 刃ソースもつける（＋¥' + yen(sa.now) + '税込）';
+    var desc = withSauce
+      ? 'この商品には刃ソース80mlが1本ついています。もう1本ご一緒にいかがでしょうか。'
+        + '化学調味料・保存料 不使用。同じ便で同梱してお届けします。'
+      : 'YAIBA JAPANESE EXPERIENCE SAUCE 1本 80ml。化学調味料・保存料 不使用。'
+        + '同じ便で同梱してお届けします。';
+    /* 🔴 ボタンは product.html（2258〜2262行）と同じ**トグル**にする。
+       入っていたら「追加済み／外す」で、押せばその場で外せる。
+       押すたびに1本ずつ積むだけにすると、二度押しで ¥3,240 が余分に乗り、
+       カートを開かないと戻せない（2026-12-10 レビュー指摘）。
+       色も product.html と同じで、入っているときは白地＋緑文字に反転する。 */
+    return '<div class="spdp-sauce" id="spdpSauce">'
+      + '<div class="spdp-sauce-eyebrow">YAIBA — 一緒に</div>'
+      + '<div class="spdp-sauce-head">' + esc(head) + '</div>'
+      + '<div class="spdp-sauce-desc">' + esc(desc) + '</div>'
+      + '<button type="button" class="spdp-sauce-btn' + (inCart ? ' is-on' : '') + '">'
+      +   (inCart ? '追加済み／外す' : '追加する')
+      + '</button>'
+      /* 刃ソースの詳しい説明は先行の詳細ページへ。?src= を必ず引き継ぐ */
+      + '<a class="spdp-sauce-more" href="senkou-item.html?id=SENKOU-14&amp;src='
+      +   encodeURIComponent(SENKOU_SRC) + '">刃ソースとは（商品の詳細）→</a>'
+      + '</div>';
+  }
+
+  function paintSauceAddon() {
+    var box = document.getElementById('spdpSauce');
+    if (!box) return;
+    var it = detailItem();
+    var html = sauceAddonHtml(it);
+    if (!html) { box.parentNode.removeChild(box); return; }
+    /* 中身だけ差し替える（外側の箱は残す＝再描画で位置が飛ばない） */
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    box.innerHTML = tmp.firstChild.innerHTML;
+  }
+
+  /* 購入エリア（数量 ＋ CTA）。product.html の .pdp-qty-section / .pdp-cta-section
+     と同じ並び。クラス名（.qty / .qty-btn / .btn-add / .btn-remove）は一覧と同じに
+     しておく＝委譲ハンドラも paintCardActions() もそのまま効く。 */
+  function detailBuyHtml(it) {
+    var out = (it.stock <= 0) || closed();
+    if (out) {
+      return '<div class="spdp-cta-section">'
+        + '<button class="spdp-cta-primary btn-add" type="button" data-vid="' + it.vid + '" disabled>'
+        +   (closed() ? 'ご注文を締め切りました' : '完売しました')
+        + '</button>'
+        + '<a class="spdp-cta-back" href="' + backHref() + '">← ' + esc(backLabel()) + '</a>'
+        + '</div>';
+    }
+    var inCart = cartQtyOf(it.vid);
+    var q = pendingQtyOf(it);
+    var atMax = q >= it.stock;         /* ＋ は受注上限(senkou-limits.js の正本)で止める */
+    var atMin = q <= 1;                /* − は1未満にしない */
+    return '<div class="spdp-qty-section">'
+      +   '<span class="spdp-qty-label">数量</span>'
+      +   '<div class="qty spdp-qty">'
+      +     '<button class="qty-btn qty-minus" type="button" data-vid="' + it.vid + '" aria-label="1つ減らす"'
+      +       (atMin ? ' disabled' : '') + '>−</button>'
+      +     '<span class="qty-num">' + q + '</span>'
+      +     '<button class="qty-btn qty-plus" type="button" data-vid="' + it.vid + '" aria-label="1つ増やす"'
+      +       (atMax ? ' disabled' : '') + '>＋</button>'
+      +   '</div>'
+      /* 🔴 ＋ が止まった理由は見える文字で出す（title はスマホで出ない。
+         PR #498 のカートと同じ扱い・同じ文言）。数量そのものは出さない。 */
+      +   (atMax ? '<span class="qty-max">ご用意できる数に達しました</span>' : '')
+      + '</div>'
+      + '<div class="spdp-cta-section">'
+      +   '<button class="spdp-cta-primary btn-add" type="button" data-vid="' + it.vid + '">'
+      +     (inCart ? 'カートの数量を' + q + '点にする' : '追加する')
+      +   '</button>'
+      +   (inCart
+          ? '<p class="spdp-incart">カートに' + inCart + '点 入っています'
+            + '<small>数量を変えて押し直すと入れ替わります</small></p>'
+            + '<button class="spdp-cta-remove btn-remove" type="button" data-vid="' + it.vid + '">カートから外す</button>'
+          : '')
+      +   '<a class="spdp-cta-back" href="' + backHref() + '">← ' + esc(backLabel()) + '</a>'
+      + '</div>';
+  }
+
+  /* パンくず（product.html 839〜847行と同じ並び）。
+     Home / 先行販売（または特別価格のご案内）/ 区分 / 商品名 */
+  function crumbHtml(it, cat) {
+    var h = '<nav class="spdp-crumb" aria-label="パンくず">'
+      + '<a href="index.html">Home</a>'
+      + '<span class="spdp-crumb-sep">/</span>'
+      + '<a href="' + backHref() + '">' + esc(crumbSectionLabel()) + '</a>';
+    if (cat) {
+      h += '<span class="spdp-crumb-sep">/</span><span>' + esc(cat) + '</span>';
+    }
+    h += '<span class="spdp-crumb-sep">/</span><span>' + esc(it.label) + '</span>'
+      + '</nav>';
+    return h;
+  }
+
   function detailHtml(it) {
     var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
     var out = (it.stock <= 0) || closed();
-    return '<div class="detail' + (out ? ' is-out' : '') + '">'
-      + '<div class="detail-media">'
-      +   (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
-      +   (function () { var t = (it.temp === undefined) ? '冷凍' : it.temp;
-                         return t ? '<span class="badge-temp">' + t + '</span>' : ''; })()
-      +   '<img src="' + IMG + it.img + '" alt="' + esc(it.label) + '">'
-      +   '<span class="badge-weight">' + esc(it.w) + '</span>'
-      +   (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
-      + '</div>'
-      + '<div class="detail-body">'
-      +   '<h1>' + esc(it.label) + '</h1>'
-      +   '<p class="detail-spec">' + it.spec.map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</p>'
-      +   '<div class="detail-price">'
-      +     '<span class="price-was">'
-      +       (it.was
-              ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
-                + (off > 0 ? '<span class="off-tag">' + off + '% OFF</span>' : '')
-              : '<span class="was" style="text-decoration:none">' + (it.flat ? '定価' : '特別価格') + '</span>')
-      +     '</span>'
-      +     '<span class="now"><span class="yen">¥</span>' + yen(it.now) + '<span class="tax">税込</span></span>'
-      +     '<div class="card-actions" data-vid="' + it.vid + '">' + actionsHtml(it) + '</div>'
+    var CC = window.EDA_SENKOU_ITEM_CONTENT;
+    var c = CC ? CC.contentFor(it) : null;
+    var en = (c && c.en) || '';
+    var cat = (c && c.categoryLabel) || '';
+
+    return crumbHtml(it, cat)
+      + '<div class="spdp-grid' + (out ? ' is-out' : '') + '">'
+
+      /* ===== 左：大きい商品画像 ===== */
+      + '<section class="spdp-gallery" aria-label="商品画像">'
+      +   '<div class="spdp-gallery-main">'
+      +     (it.rare ? '<span class="badge-stack"><span class="badge-rare">特別販売</span><span class="badge-ultra">超希少</span></span>' : '')
+      +     (function () { var t = (it.temp === undefined) ? '冷凍' : it.temp;
+                           return t ? '<span class="badge-temp">' + t + '</span>' : ''; })()
+      +     '<img src="' + IMG + it.img + '" alt="' + esc(it.label) + '">'
+      +     '<span class="badge-weight">' + esc(it.w) + '</span>'
+      +     (out ? '<span class="badge-out">' + (closed() ? 'ご注文を締め切りました' : '完売しました') + '</span>' : '')
       +   '</div>'
+      + '</section>'
+
+      /* ===== 右：情報 ===== */
+      + '<section class="spdp-info">'
+      +   (en ? '<div class="spdp-cat">' + esc(en) + '</div>' : '')
+      +   '<h1 class="spdp-title">' + esc(it.label) + '</h1>'
+      +   '<div class="spdp-variant">' + it.spec.map(function (x) { return esc(x); }).join('／') + '</div>'
+      /* 通常価格がある品は取り消し線で上に出す。無い品は「特別価格」、
+         flat:true（刃ソース）は「定価」＝値引き表示をしない */
+      +   '<p class="spdp-was">'
+      +     (it.was
+            ? '<span class="was">通常 ¥' + yen(it.was) + '</span>'
+              + (off > 0 ? '<span class="off-tag">' + off + '% OFF</span>' : '')
+            : '<span class="flat">' + (it.flat ? '定価' : '特別価格') + '</span>')
+      +   '</p>'
+      +   '<div class="spdp-price">¥' + yen(it.now) + '<span class="tax">税込</span></div>'
+      +   '<p class="spdp-price-note">' + esc(priceNoteText()) + '</p>'
       +   detailDescHtml(it)
-      + '</div>'
+      /* 🔴 購入エリアは一覧と同じ .card-actions[data-vid]。paintCardActions() が
+         ここだけを描き直す＝写真を読み直さない。 */
+      +   '<div class="card-actions spdp-buy" data-vid="' + it.vid + '">'
+      +     detailBuyHtml(it)
+      +   '</div>'
+      +   sauceAddonHtml(it)
+      + '</section>'
       + '</div>';
   }
 
@@ -501,6 +716,7 @@
     } else {
       paintCardActions(it.vid);
     }
+    if (it.vid === SAUCE_VID) paintSauceAddon();
   }
 
   /* 🔴 カートから先行品が1点も無くなったら、お届け方法の控えも消す。
@@ -646,6 +862,8 @@
     /* カードの ＋ − の初期値と「カートに◯点 入っています」もそろえる */
     var it = byVid(vid);
     if (it) { PENDING[vid] = q; paintCardActions(vid); }
+    /* 刃ソースのアドオンのボタン（「追加する」／「追加済み／外す」）もそろえる */
+    if (String(vid) === SAUCE_VID) paintSauceAddon();
   }
 
   function openCart(on) {
@@ -675,6 +893,7 @@
     syncSenkouKeys();
     var it = byVid(vid);
     if (it) { PENDING[it.vid] = 1; paintCardActions(it.vid); }
+    if (String(vid) === SAUCE_VID) paintSauceAddon();
   }
 
   /* 🟩 この変更より前に作られたカートの行には senkouSrc が入っていない。
@@ -831,6 +1050,21 @@
 
     var cards = document.getElementById('cards');
     if (cards) cards.addEventListener('click', function (e) {
+      /* 🧴 刃ソースのアドオン。足すのは先行の SENKOU-14（定価 ¥3,240）。
+         🔴 トグル。入っていたら外す／入っていなければ1本入れる
+            （product.html 2258〜2262行と同じ）。
+         🔴 押すたびに1本ずつ積む作りに戻さないこと。二度押しで ¥3,240 が
+            余分に乗り、カートを開かないと戻せなくなる（2026-12-10 レビュー指摘）。 */
+      var sbtn = e.target.closest('.spdp-sauce-btn');
+      if (sbtn && !sbtn.disabled) {
+        var sa = byVid(SAUCE_VID);
+        if (sa && !closed() && sa.stock > 0) {
+          /* 入っていたら外す／入っていなければ1本入れる（product.html と同じ） */
+          setCartQty(sa, cartQtyOf(SAUCE_VID) > 0 ? 0 : 1, null);
+          paintSauceAddon();
+        }
+        return;
+      }
       var add = e.target.closest('.btn-add');
       if (add && !add.disabled) {
         var it0 = byVid(add.dataset.vid);
