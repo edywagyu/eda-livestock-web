@@ -3722,6 +3722,7 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
       return true;
     }
 
+    var _sent = false;
     MailApp.sendEmail({
       to: LEGACY_CART_ALERT_TO,
       subject: '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
@@ -3740,6 +3741,7 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
         '─────────────────────────────'
       ]).join('\n')
     });
+    _sent = true;                                  /* ここを過ぎたら送信は済んでいる */
     /* 送れたときだけ連打よけを立てる。先に立てると、送信に失敗した回まで
        「送った」ことにしてしまう。 */
     cache.put(ck, '1', 600);
@@ -3748,7 +3750,9 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
     /* 権限切れ・日次上限などで送れなかった回。黙って消すと課金も発送も止まらないまま
        誰も気づけないので、従来のスタッフ通知に落とす（この回は送れていないので二重にならない）。 */
     log('legacy_cart_alert_error', { email: email, action: actionLabel, error: e && e.message });
-    return false;
+    /* 送信そのものは済んでいて、そのあとの処理(cache.put など)で落ちた回は
+       従来通知を出さない。出すと2通になる。 */
+    return _sent;
   }
   return true;
 }
