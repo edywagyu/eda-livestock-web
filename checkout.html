@@ -1899,6 +1899,27 @@ async function postOrderWithRewardFallback(action, payload) {
   return res;
 }
 
+/* ============================================================
+   🗂 在庫表(public_catalog)の使い回し
+   ------------------------------------------------------------
+   2026-12-10 田崎さん指摘「無料特典が出てくるのが遅い」の対策。
+   この画面は public_catalog を2箇所で別々に取りに行っていた
+   （在庫チェックの checkCartStock と、特典の在庫を見る runRewardCheck）。
+   GAS は1本 2.5〜4.3秒かかるので、特典側が待たされていた。
+
+   🔴 在庫チェック(checkCartStock)の鮮度は落とさない。あちらは毎回
+      取りに行ったうえで、その結果をここに置くだけ。読むのは特典側だけ。
+   🔴 60秒より古い物は使わない。古い在庫で「付きます」と言わないため。
+   ============================================================ */
+var _catalogCache = { at: 0, list: null };
+function cacheCatalog_(list) {
+  if (list && list.length) _catalogCache = { at: Date.now(), list: list };
+}
+function catalogFresh_(maxAgeMs) {
+  var max = maxAgeMs || 60000;
+  return (_catalogCache.list && (Date.now() - _catalogCache.at) < max) ? _catalogCache.list : null;
+}
+
 async function runRewardCheck(email, uid) {
   var key = String(email || '').toLowerCase() + '|' + (uid || '');
   if (key === _rewardKey) return;
@@ -1917,11 +1938,23 @@ async function runRewardCheck(email, uid) {
     rewardStage = count + 1;                                   // 今出そうとしている注文が何回目か
     var r = REWARD_BY_STAGE[rewardStage];
     if (!r) { renderOrderList(); renderSummary(); return; }
+    /* 🔴 2026-12-10 田崎さん指摘。ここで先に1回描く。
+       以前は下の在庫取得(public_catalog)まで待ってから描いていたので、
+       GAS が order_count(約3.5秒) + public_catalog(約3秒) の直列になり、
+       特典が出るまで 6〜8秒かかっていた。回数さえ分かれば特典は描ける。
+       在庫で外れる場合は、下で取り直した後にこの行が消えて
+       rewardSubstituteHtml() の「同じくらいの品をお入れします」に変わる。 */
+    renderOrderList(); renderSummary();
     /* 在庫は products の実数を見る。0 の特典を足すと GAS の在庫検証で
-       注文まるごと OUT_OF_STOCK になり、払う気の客を無料の1品で止めてしまう。 */
+       注文まるごと OUT_OF_STOCK になり、払う気の客を無料の1品で止めてしまう。
+       在庫チェックが先に取っていれば、その結果をそのまま使う＝もう1本叩かない。 */
     try {
-      var cat = await window.EDA_API.get('public_catalog', {});
-      var list = (cat && (cat.products || cat.data)) || [];
+      var list = catalogFresh_(60000);
+      if (!list) {
+        var cat = await window.EDA_API.get('public_catalog', {});
+        list = (cat && (cat.products || cat.data)) || [];
+        cacheCatalog_(list);
+      }
       list.forEach(function (p) { if (p && p.name) rewardStock[p.name] = Number(p.stock); });
     } catch (e) {}
     renderOrderList(); renderSummary();
@@ -2567,6 +2600,7 @@ async function checkCartStock() {
  try {
   const cat = await window.EDA_API.get('public_catalog', {});
   const list = (cat && (cat.products || cat.data)) || [];
+  cacheCatalog_(list);   /* 🎁 特典の在庫判定に使い回す。こちらの鮮度は落とさない */
   if (!list.length) { gStockBlocked = _closed; renderStockAlert(); renderSummary(); return; }  // 取れなかったときは在庫判定だけ見送る（販売終了は必ず効かせる）
   const stock = {};
   list.forEach(function (pr) { if (pr && pr.name) stock[pr.name] = Number(pr.stock); });
