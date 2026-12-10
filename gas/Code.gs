@@ -2310,7 +2310,9 @@ var AUTOMATION_CATALOG_TAB_NAME = '自動化一覧';
 // 状態=稼働中/停止中(オフ)/手動/未反映/未設置/エラー/裏方。
 // 分類=公式LINE(お客様のLINEに届くもの)/EC(サイト・注文まわり)/社内シート(スタッフ用の集計・通知)。
 var AUTOMATION_REGISTRY = [
-  ['EC', 'マイページの定期便セルフ操作（スキップ・一時停止・プラン変更・商品追加・隔月・解約）', 'お客様がボタンを押した時', '稼働中', 'マイページの定期便タブから、お客様自身が「次回をスキップ／取り消し」「一時停止／再開」「プラン変更」「次回分に商品追加（通常商品のみ・全品5%オフ）」「隔月に変更／毎月に戻す」「解約」を操作できる。押すと画面の表示（次回お届け日・ステータス・プラン名・お届けサイクル）がその場で変わり、backoffice@ へ通知メールが飛び、本番EC注文DBの「subscription_actions」タブに1行記録される。お届けは毎月1日で計算し、スキップは1回ぶん翌月へ送る。解約は毎月19日以降のお申し出なら翌月のお届けをもって終了、18日までは即終了。2026-09-07追加'],
+  ['EC', 'マイページの定期便セルフ操作（スキップ・一時停止・プラン変更・商品追加・隔月・解約）', 'お客様がボタンを押した時', '稼働中', 'マイページの定期便タブから、お客様自身が「次回をスキップ／取り消し」「一時停止／再開」「プラン変更」「次回分に商品追加（通常商品のみ・全品5%オフ）」「隔月に変更／毎月に戻す」「解約」を操作できる。押すと画面の表示（次回お届け日・ステータス・プラン名・お届けサイクル）がその場で変わり、backoffice@ へ通知メールが飛び、本番EC注文DBの「subscription_actions」タブに1行記録される。※旧カート(WIX/Shopify)のご契約の方だけは、この通知の代わりに下の「旧カートのお客様の定期便操作を担当へ通知」が1通飛ぶ(2026-12-10)。お届けは毎月1日で計算し、スキップは1回ぶん翌月へ送る。解約は毎月19日以降のお申し出なら翌月のお届けをもって終了、18日までは即終了。2026-09-07追加'],
+  ['EC', '旧カート(WIX/Shopify)のお客様の定期便操作を担当へ通知', 'お客様がボタンを押した時', '稼働中', 'マイページの定期便ボタンは、カートに関係なく「定期便マスター」タブに載っている方全員に出る。ところが旧カート(WIX/Shopify)のご契約は、押されても実際の課金・発送には連動しない。そこで旧カートの方が「次回をスキップ／一時停止／隔月に変更／次回分に商品追加／解約」を押したときだけ、担当1人（Code.gs の LEGACY_CART_ALERT_TO。既定 r.tasaki@）へ「手で処理が必要です」と書いたメールを1通送る。このときは従来のスタッフ通知は出さず、新しい1通だけにする（新ECのご契約は従来どおり）。同じ方の同じ操作は10分に1通。プラン変更は対象外（新ECの新プランへ移るため）。2026-12-10追加'],
+  ['EC', '旧カート(WIX/Shopify)のお客様のLINE連携を担当へ通知', 'LINE連携した瞬間', '稼働中', '旧カート(WIX/Shopify)のご契約の方がLINE連携を済ませたとき、担当1人（上と同じ LEGACY_CART_ALERT_TO）へ1通送る。「この方のマイページ操作は実契約に連動しません」という注意書き付き。初めて連携したときだけで、連携し直しでは鳴らない。2026-12-10追加'],
   ['EC', '定期便の操作をStripeの請求にも反映', 'お客様がボタンを押した時', '稼働中', '上のセルフ操作に合わせて、実際のStripeの請求も自動で変える。一時停止＝請求停止／再開＝請求再開／スキップ＝次回請求日を1ヶ月後ろへ／取り消し＝1ヶ月戻す／プラン変更＝価格の切替／解約＝即時または期末で解約。安全スイッチは本番EC注文DBの「定期便_決済連動」タブ（B2）。off=何もしない／test=B3に書いたメールの人だけ／on=全員。2026-09-07に on で稼働開始。結果は通知メールの末尾に「Stripe: 〜」として必ず残る'],
   ['公式LINE', '買った人を自動でLINE連携', '注文された瞬間', '稼働中', 'LINE経由で買った人のLINEと注文を自動でひも付け（次から個別に連絡できる）'],
   ['公式LINE', '連携で10%OFFクーポンを配布', 'LINE連携した瞬間', '稼働中', '連携してくれた人に割引クーポンを自動で送る'],
@@ -3623,6 +3625,166 @@ function customerLookup(params) {
 /* ============================================================
    POST: skip_subscription / cancel_subscription
    ============================================================ */
+/* ============================================================
+   旧カート(WIX/Shopify)のお客様の操作を1アドレスへ通知
+   ------------------------------------------------------------
+   2026-12-10 田崎さん決定。
+   新ECのマイページは「定期便マスター」タブにメールが載っていれば
+   カートに関係なくセルフ操作のボタンを出す。ところが旧カート
+   (WIX / Shopify)のご契約は、押されても実際の課金・発送に一切
+   連動しない（このコードから Wix / Shopify を触る経路は無い）。
+   気づかないまま放置されると「操作したのに止まっていない」になるので、
+   旧カートのお客様が触ったときだけ、担当1人に1通だけ飛ばす。
+
+   ・宛先は LEGACY_CART_ALERT_TO の1箇所だけ。変えるときはそこを直す。
+   ・旧カートのときは「新しい通知1通だけ」。従来のスタッフ通知は出さない
+     （田崎さん指示。判定は "メールを送れたか" ではなく "旧カートか" で行う。
+       連打よけで送信を見送った回も従来通知を出さない＝連打で鳴り続けない）。
+   ・新ECのご契約は従来どおり。ここは一切さわらない。
+   ============================================================ */
+
+/* 🔸 通知先はこの1行だけ。変更はここを書き換える。 */
+var LEGACY_CART_ALERT_TO = 'r.tasaki@eda-livestock.com';
+
+/* 定期便マスターの「区分」を引く。
+   WIX / shopify なら { cart:'WIX'|'Shopify', name:'…' }、新EC・該当なし・解約済みは null。 */
+function legacyCartForEmail_(email) {
+  try {
+    var em = String(email || '').trim().toLowerCase();
+    if (!em) return null;
+    var sh = ss().getSheetByName('定期便マスター');
+    if (!sh) return null;
+    var d = sh.getDataRange().getValues();
+    if (d.length < 2) return null;
+    var h = d[0].map(function (x) { return String(x).trim(); });
+    var iMail = h.indexOf('メール'), iKbn = h.indexOf('区分'),
+        iName = h.indexOf('名前'), iCancel = h.indexOf('解約日');
+    var iState = h.indexOf('状態');
+    if (iMail < 0 || iKbn < 0) return null;
+
+    /* 🔴 同じメールが複数行にあることがある（旧カートで停止 → 新ECで再契約 など）。
+       先頭行で決めると、移行済みの方を旧カート扱いしてしまう（例: 高橋和也さんは
+       Shopify停止行と新EC有効行の2行）。そこで
+       「解約日が空 かつ 状態=有効」の行を優先して1行選ぶ。
+
+       ⚠ ここはメール一致だけ。subscriptionForCustomer_ はメールで外れたとき
+          「メール欄が空の行を氏名一致で拾う」フォールバックを持つが、こちらには無い
+          （氏名は注文から引くため、この関数には渡ってこない）。
+          つまり定期便マスターのメール欄が空の旧カート行は拾えず、従来通知のままになる。
+          2026-12-10 時点の実データでは WIX 9行・shopify 14行すべてメールが入っており
+          取り落ちは0件。将来メール欄が空の旧カート行を足すときは、ここも直すこと。 */
+    var cands = [];
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][iMail] || '').trim().toLowerCase() !== em) continue;
+      cands.push({
+        kbn:   String(d[i][iKbn] || '').trim().toLowerCase(),
+        name:  iName >= 0 ? String(d[i][iName] || '').trim() : '',
+        state: iState >= 0 ? String(d[i][iState] || '').trim() : '',
+        cancelled: iCancel >= 0 ? !!String(d[i][iCancel] || '').trim() : false
+      });
+    }
+    if (!cands.length) return null;
+
+    var pick = null;
+    for (var c = 0; c < cands.length; c++) {
+      if (!cands[c].cancelled && cands[c].state.indexOf('有効') >= 0) { pick = cands[c]; break; }
+    }
+    if (!pick) return null;                     /* 有効な行が無い＝解約済み・停止中 → 通知しない */
+
+    /* 区分の表記ゆれを吸収する（実データは WIX / shopify / 新EC の3種だが、
+       手入力の列なので「Wix（停止）」のような書き方が将来入りうる）。
+       どれにも当たらない値は、黙って新EC扱いにせずログに残して気づけるようにする。 */
+    if (pick.kbn.indexOf('wix') >= 0)     return { cart: 'WIX',     name: pick.name };
+    if (pick.kbn.indexOf('shopify') >= 0) return { cart: 'Shopify', name: pick.name };
+    if (pick.kbn.indexOf('新ec') < 0 && pick.kbn !== '新ec' && pick.kbn.indexOf('新') !== 0) {
+      log('legacy_cart_unknown_kbn', { email: em, kbn: pick.kbn });
+    }
+    return null;                                                          /* 新EC */
+  } catch (e) {
+    log('legacy_cart_lookup_error', { email: email, error: e && e.message });
+    return null;                                   /* 読めないときは従来通知にまかせる */
+  }
+}
+
+/* セルフ操作の通知。
+   戻り値 true = 旧カートのお客様だった（＝呼び出し側は従来のスタッフ通知を出さない）。
+   送信できたかどうかでは分けない。連打よけで見送った回も true を返す。 */
+function legacyCartAlert_(email, actionLabel, detailLines) {
+  var info = legacyCartForEmail_(email);
+  if (!info) return false;                         /* 新EC → 従来どおり */
+  try {
+    /* 連打よけ: 同じ方・同じ操作は10分に1通だけ。
+       記録(subscription_actions)と画面表示は従来どおり毎回動く。 */
+    var ck = 'lca_' + String(email).trim().toLowerCase() + '_' + actionLabel;
+    var cache = CacheService.getScriptCache();
+    if (cache.get(ck)) {
+      log('legacy_cart_alert_skipped', { email: email, action: actionLabel, reason: '10分以内の重複' });
+      return true;
+    }
+
+    var _sent = false;
+    MailApp.sendEmail({
+      to: LEGACY_CART_ALERT_TO,
+      subject: '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
+      body: [
+        'お客様名: ' + (info.name || '(定期便マスターに氏名なし)'),
+        'メール:   ' + email,
+        'カート:   ' + info.cart,
+        '操作:     ' + actionLabel,
+        '操作日時: ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm')
+      ].concat(detailLines || []).concat([
+        '',
+        '─────────────────────────────',
+        '⚠ この操作は ' + info.cart + ' の実際のご契約には連動していません。',
+        '   課金も発送も止まりません。' + info.cart + ' の管理画面と',
+        '   「定期便マスター」タブを手で直してください。',
+        '─────────────────────────────'
+      ]).join('\n')
+    });
+    _sent = true;                                  /* ここを過ぎたら送信は済んでいる */
+    /* 送れたときだけ連打よけを立てる。先に立てると、送信に失敗した回まで
+       「送った」ことにしてしまう。 */
+    cache.put(ck, '1', 600);
+    log('legacy_cart_alert_sent', { email: email, cart: info.cart, action: actionLabel });
+  } catch (e) {
+    /* 権限切れ・日次上限などで送れなかった回。黙って消すと課金も発送も止まらないまま
+       誰も気づけないので、従来のスタッフ通知に落とす（この回は送れていないので二重にならない）。 */
+    log('legacy_cart_alert_error', { email: email, action: actionLabel, error: e && e.message });
+    /* 送信そのものは済んでいて、そのあとの処理(cache.put など)で落ちた回は
+       従来通知を出さない。出すと2通になる。 */
+    return _sent;
+  }
+  return true;
+}
+
+/* LINE連携が済んだときの通知。初回連携のときだけ呼ぶこと（lineLinkAccount 側で判定）。 */
+function legacyCartLinkAlert_(email, displayName) {
+  var info = legacyCartForEmail_(email);
+  if (!info) return;
+  try {
+    MailApp.sendEmail({
+      to: LEGACY_CART_ALERT_TO,
+      subject: '【' + info.cart + '】LINE連携が完了しました／' + (info.name || email),
+      body: [
+        'お客様名:   ' + (info.name || '(定期便マスターに氏名なし)'),
+        'LINE表示名: ' + (displayName || '(なし)'),
+        'メール:     ' + email,
+        'カート:     ' + info.cart,
+        '連携日時:   ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm'),
+        '',
+        '─────────────────────────────',
+        '⚠ この方は旧カート(' + info.cart + ')のご契約です。',
+        '   マイページのセルフ操作（スキップ・一時停止・隔月・商品追加・解約）は',
+        '   実際のご契約に連動しません。操作が入ったら手で処理してください。',
+        '─────────────────────────────'
+      ].join('\n')
+    });
+    log('legacy_cart_link_alert_sent', { email: email, cart: info.cart });
+  } catch (e) {
+    log('legacy_cart_link_alert_error', { email: email, error: e && e.message });
+  }
+}
+
 function skipSubscription(body) {
   // 実 Stripe で skip するなら 次回 invoice の period_end 操作が必要だが
   // シンプル運用: スタッフへメール通知 + シート記録
@@ -3636,7 +3798,14 @@ function skipSubscription(body) {
   subCacheClear_(body.email || '');
 
   var _stripe = subStripeApply_(_pause ? 'pause' : 'skip', body.email || '');
-  MailApp.sendEmail({
+
+  /* 旧カート(WIX/Shopify)のお客様は新しい通知1通だけ。新ECは従来どおり。 */
+  var _legacy = legacyCartAlert_(body.email || '', _pause ? '一時停止' : '次回をスキップ', [
+    _pause ? '対象:     一時停止（再開のご連絡まで）'
+           : '対象:     ' + _targetYmd + ' のお届け（次回は ' + _after + '）',
+    '備考:     ' + (body.note || body.reason || '(なし)')
+  ]);
+  if (!_legacy) MailApp.sendEmail({
     to: cfg('STAFF_NOTIFICATION_EMAIL') || 'tomoki@eda-livestock.com',
     subject: _pause ? '【江田畜産】定期便 一時停止申請' : '【江田畜産】定期便スキップ申請',
     body: '顧客: ' + body.email + '\n対象: ' + (_pause ? '一時停止（再開のご連絡まで）' : _targetYmd + ' のお届けをスキップ → 次回は ' + _after) + '\n備考: ' + (body.note || body.reason || '(なし)') + '\n\nStripe: ' + _stripe
@@ -3672,7 +3841,13 @@ function cancelSubscription(body) {
   subCacheClear_(email);
 
   var _sx = subStripeApply_(mode, email);
-  MailApp.sendEmail({
+
+  /* 旧カート(WIX/Shopify)のお客様は新しい通知1通だけ。新ECは従来どおり。 */
+  var _legacyCxl = legacyCartAlert_(email, '解約', [
+    '終了時期: ' + endText,
+    '理由:     ' + (reason || '(未記入)')
+  ]);
+  if (!_legacyCxl) MailApp.sendEmail({
     to: cfg('STAFF_NOTIFICATION_EMAIL') || 'tomoki@eda-livestock.com',
     subject: '【江田畜産】定期便 解約申請',
     body: 'お客様: ' + email + '\n終了時期: ' + endText + '\n理由: ' + (reason || '(未記入)') +
@@ -4981,11 +5156,19 @@ function lineLinkAccount(body) {
     if (foundRow > 0) {
       // 既存 row の line_uid を更新
       sh.getRange(foundRow, lineIdx + 1).setValue(body.line_uid);
+      /* 🔴 友だち追加だけの行(handleLineFollow_ が作る)は linked_at が既に入っているのに
+         メールが空。そこに今まさにメールが結び付くなら「初めてお客様と結び付いた」回なので、
+         linked_at の空欄だけを初回の目印にすると通知が鳴らない。
+         メールが空だったかどうかを先に控えて、どちらかが成り立てば初回として扱う。 */
+      var _wasGhostRow = !String(data[foundRow - 1][emailIdx] || '').trim();
+      var _firstLink   = _wasGhostRow || !data[foundRow - 1][linkedAtIdx];
       // line_uid で拾った行は email が空のことがある → 空のときだけ埋める (既存の別メールは潰さない)
-      if (!String(data[foundRow - 1][emailIdx] || '').trim()) sh.getRange(foundRow, emailIdx + 1).setValue(body.email);
+      if (_wasGhostRow) sh.getRange(foundRow, emailIdx + 1).setValue(body.email);
       if (body.display_name) sh.getRange(foundRow, nameIdx + 1).setValue(body.display_name);
       // 初回連携日を残す (再連携で上書きしない)
       if (!data[foundRow - 1][linkedAtIdx]) sh.getRange(foundRow, linkedAtIdx + 1).setValue(new Date());
+      /* 旧カート(WIX/Shopify)の方が初めて連携したときだけ1通。再連携では鳴らない。 */
+      if (_firstLink) { try { legacyCartLinkAlert_(body.email, body.display_name); } catch (e1) {} }
     } else {
       // 新規 row 追加（注文がなくても会員登録する）
       const row = new Array(headers.length).fill('');
@@ -4998,6 +5181,8 @@ function lineLinkAccount(body) {
       row[nameIdx] = body.display_name || '';
       row[linkedAtIdx] = new Date();
       sh.appendRow(row);
+      /* 旧カート(WIX/Shopify)の方が初めて連携したときだけ1通。 */
+      try { legacyCartLinkAlert_(body.email, body.display_name); } catch (e1) {}
     }
 
     const customer = {
@@ -7467,7 +7652,17 @@ function changeSubscriptionCycle(body) {
   }
   subCacheClear_(email);
 
-  subActionMail_('【江田畜産】定期便 お届け頻度の変更申請', [
+  /* 旧カート(WIX/Shopify)のお客様は新しい通知1通だけ。新ECは従来どおり。
+     ⚠ 画面は「隔月に変更」と「次回は休む」を1回の POST(first_delivery) で送ってくるので、
+        ここは1回しか通らない。押された中身が分かるように操作名を並べて出す。 */
+  var _cycleLabel = (cycle.indexOf('隔月') >= 0) ? '隔月に変更' : '毎月に戻す';
+  if (cycle.indexOf('隔月') >= 0 && firstDelivery === 'skip') _cycleLabel += '＋次回をスキップ';
+  var _legacyCyc = legacyCartAlert_(email, _cycleLabel, [
+    '現在:     ' + (from || '(不明)'),
+    'ご希望:   ' + cycle,
+    skipLine
+  ]);
+  if (!_legacyCyc) subActionMail_('【江田畜産】定期便 お届け頻度の変更申請', [
     'お客様: ' + email,
     '現在: ' + (from || '(不明)'),
     'ご希望: ' + cycle,
@@ -7500,7 +7695,13 @@ function customizeSubscription(body) {
   }
   var totalLine = '合計（5%オフ後）: ' + _subYen_(total);
   subActionRecord_(email, 'customize', lines.join(' / ') + ' / ' + totalLine + (note ? ' / ' + note : ''));
-  subActionMail_('【江田畜産】定期便 商品追加リクエスト', [
+  /* 旧カート(WIX/Shopify)のお客様は新しい通知1通だけ。新ECは従来どおり。 */
+  var _legacyCus = legacyCartAlert_(email, '次回分に商品追加', [
+    '追加商品: ' + lines.join(' / '),
+    totalLine,
+    'ご要望:   ' + (note || '(なし)')
+  ]);
+  if (!_legacyCus) subActionMail_('【江田畜産】定期便 商品追加リクエスト', [
     'お客様: ' + email,
     '次回のお届けに追加のご希望:',
     lines.join('\n'),
