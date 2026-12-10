@@ -69,7 +69,12 @@
 
   /* カートに積む経路が複数ある（カード・PDP・バンドル・まとめ買い）ので、
      押されたら少し遅れて取り直す。simple-sticky-cart と同じやり方。 */
-  document.addEventListener('click', function () { syncSoon(150); }, true);
+  /* 🔴 2026-12-10 田崎さん指摘（表示が遅れる）。150ms だけ待つのをやめ、
+     すぐ1回・書き込みが遅れる経路のためにもう1回、の2段にした。 */
+  document.addEventListener('click', function () {
+    syncSoon(0);
+    setTimeout(sync, 150);
+  }, true);
   window.addEventListener('storage', function () { syncSoon(0); });
   window.addEventListener('pageshow', function () { syncSoon(0); });
 

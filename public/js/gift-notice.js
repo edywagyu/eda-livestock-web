@@ -116,10 +116,13 @@
            + '<span class="egn-dot">' + (r.on ? '🎁' : '＋') + '</span>'
            + '<span><b>' + esc(r.text) + '</b><small>' + esc(r.sub) + '</small></span></li>';
     }).join('');
-    el.innerHTML =
+    /* 🔴 中身が同じときは書き直さない。クリックのたびに refresh が走るので、
+       毎回 innerHTML を入れ替えると右上の案内が点滅して見える。 */
+    var _html =
       '<button class="egn-close" type="button" aria-label="閉じる">×</button>'
       + '<p class="egn-head">' + esc(data.name) + ' 様｜今回のご購入で</p>'
       + '<ul class="egn-list">' + lines + '</ul>';
+    if (el.innerHTML !== _html) el.innerHTML = _html;
   }
 
   function esc(s) {
@@ -277,6 +280,41 @@
     renderCampaignBars();
   }
 
+  /* ------------------------------------------------------------
+     🔴 2026-12-10 田崎さん指摘（表示が遅れる）。
+     同一タブの localStorage 変更では storage イベントが飛ばないため、
+     以前は 4秒おきの見直しだけが頼りだった。カートを開いてから
+     「あと¥◯で送料無料」の下の特典の行が出るまで最大4秒かかっていた。
+
+     カートに積む経路が複数ある（カードの追加ボタン・数量の±・PDP・まとめ買い）ので、
+     押された直後に取り直す。やり方は go-checkout.js と同じ型にそろえてある。
+     4秒の見直しは保険として残すが、間隔は詰める。
+     ------------------------------------------------------------ */
+  var _soon = null;
+  function refreshSoon(ms) {
+    clearTimeout(_soon);
+    _soon = setTimeout(refresh, ms == null ? 40 : ms);
+  }
+
+  function watchCart() {
+    /* ① 何か押されたら取り直す（capture なので止められても拾える） */
+    document.addEventListener('click', function () { refreshSoon(40); }, true);
+
+    /* ② ヘッダーのカート点数バッジ。各ページが正確に描き直している */
+    var badge = document.getElementById('cartBadge');
+    if (badge && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () { refreshSoon(0); })
+        .observe(badge, { childList: true, characterData: true, subtree: true });
+    }
+
+    /* ③ カートの引き出しが開いた瞬間。開いた時点で中身が出ていないと遅れて見える */
+    var drawer = document.getElementById('cartDrawer');
+    if (drawer && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () { refreshSoon(0); })
+        .observe(drawer, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   function start() {
     refresh();
     /* カートを触ったら金額が変わる＝「あと¥◯◯」を追従させる */
@@ -284,7 +322,9 @@
       if (!e.key || e.key === CART_KEY || e.key === SESSION_KEY) refresh();
     });
     document.addEventListener('eda:cart-changed', refresh);
-    setInterval(refresh, 4000);   /* 同一タブ内の localStorage 変更は storage が飛ばないため */
+    window.addEventListener('pageshow', function () { refreshSoon(0); });
+    watchCart();
+    setInterval(refresh, 1200);   /* 保険。上の3つが取りこぼしたときだけ効く */
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
