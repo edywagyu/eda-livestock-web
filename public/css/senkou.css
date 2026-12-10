@@ -678,64 +678,284 @@ body.has-cart{padding-bottom:92px}
 /* ============================================================
    商品詳細ページ（senkou-item.html）
    ------------------------------------------------------------
-   🔴 購入エリアは一覧のカードと**同じクラス**（.card-actions / .qty /
-      .btn-add / .btn-remove / .in-cart）を使う。見た目も、押したときの
-      数量・上限・締切の扱いも、一覧と1つも変えないため。
+   🔴 2026-12-10 田崎さん指示「単品ページで言う、ここに飛ばしたい」。
+      通常の単品ページ product.html と同じ見た目・同じ構成に写した。
+      写した元の行番号（product.html）:
+        .pdp-main 113 / .breadcrumb 120 / .pdp-grid 132 / .pdp-gallery 144
+        .pdp-info 187 / .pdp-category 190 / .pdp-title 199 / .pdp-variant-label 208
+        .pdp-price 214 / .pdp-price-note 222 / .pdp-description 247
+        .pdp-qty-section 347 / .pdp-cta-primary 399 / .pdp-cta-back 380
+        レスポンシブ 757（900px で1段組）
+   🔴 このページ群は eda-core.css を**読まない**（このファイルの冒頭のコメント参照）。
+      なので product.html のトークン（--color-forest など）は使えない。
+      値は product.html / eda-core.css の実値をここに写してある:
+        forest #0F3D2E ／ forest-deep #0A2D21 ／ cream #FAF7F0 ／ bone #EFE8D7
+        ink #1A1A1A ／ ink-muted #5C5C5C ／ gold #D4A93B ／ gold-soft #856A20
+        red #C8102E
+   🔴 商品の情報の面だけ product.html と同じ明るい地にしてある。
+      「追加する」が緑・「← 一覧に戻る」が白、という田崎さんが見た色は、
+      明るい地でないと出せない（黒地に緑のボタンは読めない）。
+      ページの上の帯（hero）と下のカート帯は先行販売のまま＝触っていない。
    ============================================================ */
-.detail-back{max-width:720px;margin:26px auto 0;font-size:12px;letter-spacing:.06em}
-.detail-back a{
-  color:var(--muted);text-decoration:none;
-  border-bottom:1px solid rgba(212,169,59,.35);padding-bottom:2px;
-}
-.detail-back a:hover{color:var(--gold-light)}
+/* 🔴 #cards は一覧ページでは2〜3列のグリッド（181行）。商品詳細ページは同じ id を
+   描画先にしているので、グリッドを解いて1枚の面に戻す。これを入れないと
+   パンくず・写真・情報が3つの列に割れて並ぶ（実測で確認）。 */
+#cards.spdp-host{display:block;padding:0;gap:0}
 
-.detail{
-  max-width:720px;margin:26px auto 0;
-  background:var(--panel);border:1px solid var(--rule);
+/* 変数はこのページの詳細パネルの中だけ。外に漏らさない */
+.spdp-crumb, .spdp-grid, .spdp-sauce{
+  --pdp-forest:#0F3D2E;
+  --pdp-forest-deep:#0A2D21;
+  --pdp-cream:#FAF7F0;
+  --pdp-bone:#EFE8D7;
+  --pdp-ink:#1A1A1A;
+  --pdp-ink-muted:#5C5C5C;
+  --pdp-gold:#D4A93B;
+  --pdp-gold-soft:#856A20;
+  --pdp-red:#C8102E;
 }
-.detail-media{position:relative;background:#000}
-.detail-media img{display:block;width:100%;height:auto}
-.detail-body{padding:26px 26px 30px}
-.detail-body h1{
-  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
-  font-size:23px;font-weight:600;line-height:1.6;letter-spacing:.04em;color:var(--cream);
-}
-.detail-spec{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
-.detail-spec span{
-  font-size:11.5px;letter-spacing:.06em;color:var(--muted);
-  border:1px solid rgba(212,169,59,.28);padding:4px 10px;
-}
-.detail-price{margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
 
-/* 説明文。見出しは本文より控えめにして、読む順番を本文に残す。 */
-.detail-desc{margin-top:26px;padding-top:22px;border-top:1px solid var(--rule)}
-.detail-desc h2{
+/* ───────── パンくず（product.html 120行） ───────── */
+.spdp-crumb{
+  max-width:1120px;margin:30px auto 18px;
   font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
-  font-size:13px;font-weight:600;letter-spacing:.2em;color:var(--gold);margin-bottom:12px;
+  font-size:11px;letter-spacing:.18em;color:var(--muted);
 }
-.detail-desc h2 + p{margin-top:0}
-.detail-desc p{margin-top:14px;font-size:13.5px;line-height:2;color:var(--cream)}
-.detail-desc .detail-cook{
-  margin-top:16px;padding:13px 16px;
-  background:rgba(212,169,59,.06);border-left:2px solid var(--gold-dim);
-  font-size:13px;line-height:1.95;color:var(--cream)
+.spdp-crumb a{color:inherit;text-decoration:none;transition:color .2s}
+.spdp-crumb a:hover{color:var(--gold-light)}
+.spdp-crumb-sep{margin:0 10px;opacity:.5}
+
+/* ───────── 2段組（product.html 132行） ───────── */
+.spdp-grid{
+  max-width:1120px;margin:0 auto;
+  background:var(--pdp-cream);border:1px solid var(--rule);
+  display:grid;
+  /* 🔴 minmax(0,…) は product.html 2026-10-23 の修正と同じ理由。1fr のままだと
+     列の最小幅が中身の min-content まで広がり、375px でページが横にはみ出す。 */
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  gap:clamp(28px,4vw,56px);
+  align-items:start;
+  padding:clamp(22px,3vw,40px);
 }
-.detail-desc .detail-cook b{display:block;font-size:11.5px;letter-spacing:.14em;color:var(--gold);margin-bottom:4px;font-weight:700}
-.detail-feat{margin-top:22px;padding-top:20px;border-top:1px solid rgba(212,169,59,.18)}
-.detail-feat ul{list-style:none}
-.detail-feat li{
+.spdp-grid.is-out{opacity:.78}
+
+/* ───────── 左：大きい商品画像（product.html 144行） ───────── */
+.spdp-gallery{position:sticky;top:24px}
+.spdp-gallery-main{
+  position:relative;width:100%;aspect-ratio:1/1;
+  background:#0A0A0A;overflow:hidden;
+}
+.spdp-gallery-main img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ───────── 右：情報（product.html 187行） ───────── */
+.spdp-info{min-width:0}
+/* 英字の小見出し（WAGYU SLICE 等）。中身は products-master.js の tagEn */
+.spdp-cat{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--pdp-forest);opacity:.7;margin-bottom:12px;
+}
+.spdp-title{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:clamp(26px,3.2vw,40px);line-height:1.25;font-weight:500;
+  color:var(--pdp-forest);letter-spacing:.005em;margin-bottom:12px;
+}
+.spdp-variant{
+  font-family:'Noto Sans JP',sans-serif;
+  font-size:14px;color:var(--pdp-ink-muted);margin-bottom:22px;
+}
+/* 通常価格（取り消し線）／「特別価格」／「定価」 */
+.spdp-was{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  font-size:13px;margin-bottom:2px;
+}
+.spdp-was .was{color:var(--pdp-ink-muted);text-decoration:line-through}
+.spdp-was .flat{color:var(--pdp-ink-muted);letter-spacing:.1em}
+.spdp-was .off-tag{
+  background:var(--pdp-red);color:#fff;font-weight:700;
+  font-size:11.5px;letter-spacing:.06em;padding:3px 9px;
+}
+.spdp-price{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:clamp(28px,3vw,34px);font-weight:500;letter-spacing:-.01em;
+  color:var(--pdp-forest);margin-bottom:4px;
+}
+.spdp-price .tax{
+  font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:400;
+  letter-spacing:.08em;color:var(--pdp-ink-muted);margin-left:8px;
+}
+/* 🔴 送料は senkou-shipping.js の実表から作る（priceNoteText）。
+   product.html の「¥1,100（北海道・沖縄は ¥2,200）」は写さない。 */
+.spdp-price-note{
+  font-size:12px;line-height:1.75;color:var(--pdp-ink-muted);margin-bottom:28px;
+}
+
+/* ───────── 数量（product.html 347行） ───────── */
+.spdp-qty-section{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px;
+}
+.spdp-qty-label{
+  font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:600;color:var(--pdp-forest);
+}
+/* 🔴 .qty / .qty-btn / .qty-num は一覧カードと同じクラス名を使っている
+   （クリックの受け皿と描き直しを一覧と1つにしてあるため）。
+   明るい地の上なので、ここだけ色を上書きする。形と大きさは product.html の
+   .pdp-qty（ボタン44px・数字欄56px）にそろえた。 */
+.spdp-grid .qty.spdp-qty{
+  display:inline-flex;align-items:center;gap:0;
+  /* 🔴 一覧カード用 .qty の margin-top:16px を打ち消す。残すと「数量」のラベルと
+     ±の箱が縦にズレる（2026-12-10 レビュー指摘）。 */
+  margin-top:0;
+  border:1px solid var(--pdp-bone);background:#fff;
+}
+.spdp-grid .qty.spdp-qty .qty-btn{
+  width:44px;height:44px;padding:0;flex:0 0 44px;
+  background:transparent;border:0;cursor:pointer;
+  font-size:18px;line-height:1;color:var(--pdp-forest);
+}
+.spdp-grid .qty.spdp-qty .qty-btn:hover:not(:disabled){background:var(--pdp-cream)}
+.spdp-grid .qty.spdp-qty .qty-btn:disabled{color:#B9B6AE;cursor:not-allowed;background:transparent}
+.spdp-grid .qty.spdp-qty .qty-num{
+  /* 🔴 flex で指定する。一覧カード用 .qty-num の flex:1（＝flex-basis:0%）が
+     残っていると、横並びの主軸では flex-basis が width より優先されるので
+     width:56px が効かない。product.html の「数字欄56px」にそろえるため
+     flex:0 0 56px で固定する（2026-12-10 レビュー指摘）。 */
+  flex:0 0 56px;width:56px;height:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-left:1px solid var(--pdp-bone);border-right:1px solid var(--pdp-bone);
+  font-family:'Noto Sans JP',sans-serif;font-size:16px;color:var(--pdp-ink);
+}
+/* ＋ が止まった理由。文言はカート(PR #498)・一覧カードと同じ。
+   🔴 一覧カード用 .qty-max の margin-top:7px と text-align:center を打ち消す。
+      .spdp-qty-section は align-items:center の横並びなので、残すとこの一文だけ
+      下にずれて中央寄せになる（2026-12-10 レビュー指摘。前回の .qty と同じ原因）。 */
+.spdp-grid .qty-max{
+  margin-top:0;text-align:left;
+  font-size:11.5px;letter-spacing:.04em;color:var(--pdp-red);
+}
+
+/* ───────── CTA（product.html 379〜415行） ───────── */
+.spdp-cta-section{display:flex;flex-direction:column;gap:12px;margin-bottom:26px}
+.spdp-cta-primary{
+  display:block;width:100%;padding:20px;
+  background:var(--pdp-forest);color:#fff;border:0;
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:15px;letter-spacing:.14em;font-weight:500;
+  cursor:pointer;transition:background .2s;
+}
+.spdp-cta-primary:hover:not(:disabled){background:var(--pdp-forest-deep)}
+.spdp-cta-primary:disabled{opacity:.5;cursor:not-allowed}
+.spdp-cta-back{
+  display:block;width:100%;padding:16px;box-sizing:border-box;
+  background:#fff;color:var(--pdp-forest);
+  border:1.5px solid rgba(15,61,46,.3);
+  font-family:'Noto Sans JP',sans-serif;
+  font-size:13px;font-weight:700;letter-spacing:.04em;
+  text-align:center;text-decoration:none;transition:background .2s;
+}
+.spdp-cta-back:hover{background:var(--pdp-cream)}
+.spdp-cta-remove{
+  display:block;width:100%;padding:12px;
+  background:transparent;border:1px solid rgba(15,61,46,.25);cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;font-size:12px;letter-spacing:.06em;
+  color:var(--pdp-ink-muted);
+  /* 🔴 一覧カード用 .btn-remove の text-decoration:underline と margin-top:8px を
+     打ち消す。下線は枠付きボタンの中に出てしまい、margin-top は
+     .spdp-cta-section の gap:12px に 8px が足されて、このボタンの上だけ
+     20px になる（2026-12-10 レビュー指摘）。 */
+  text-decoration:none;margin-top:0;
+}
+.spdp-cta-remove:hover{background:var(--pdp-cream);color:var(--pdp-ink)}
+.spdp-incart{
+  font-size:12px;line-height:1.7;color:var(--pdp-forest);text-align:center;
+}
+.spdp-incart small{display:block;font-size:11px;color:var(--pdp-ink-muted);margin-top:2px}
+
+/* ───────── 🧴 刃ソースのアドオン（product.html の #pdpSauceAddon を写した） ───────── */
+.spdp-sauce{
+  margin-top:14px;padding:14px 16px;
+  border:1.5px solid var(--pdp-gold);
+  background:linear-gradient(180deg,#FFFDF7 0%,#FBF6E9 100%);
+}
+.spdp-sauce-eyebrow{
+  font-size:10.5px;letter-spacing:.16em;color:var(--pdp-gold-soft);margin-bottom:6px;
+}
+.spdp-sauce-head{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:16px;color:var(--pdp-red);font-weight:700;line-height:1.5;margin-bottom:4px;
+}
+.spdp-sauce-desc{
+  font-size:11.5px;color:var(--pdp-ink-muted);line-height:1.6;margin-bottom:10px;
+}
+.spdp-sauce-btn{
+  display:block;width:100%;padding:11px 16px;cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;font-weight:800;font-size:13px;
+  border:1.5px solid var(--pdp-forest);background:var(--pdp-forest);color:#fff;
+}
+.spdp-sauce-btn:hover{background:var(--pdp-forest-deep)}
+/* 入っているときは白地＋緑文字に反転（product.html 2260〜2261行と同じ） */
+.spdp-sauce-btn.is-on{background:#fff;color:var(--pdp-forest)}
+.spdp-sauce-btn.is-on:hover{background:var(--pdp-cream)}
+.spdp-sauce-more{
+  display:block;width:100%;margin-top:8px;padding:9px 16px;box-sizing:border-box;
+  font-family:'Noto Sans JP',sans-serif;font-weight:700;font-size:12.5px;
+  text-align:center;text-decoration:none;
+  border:1px solid var(--pdp-gold);background:#fff;color:var(--pdp-forest);
+}
+.spdp-sauce-more:hover{background:var(--pdp-cream)}
+
+/* ───────── 説明文（product.html 247行 .pdp-description の位置） ─────────
+   🔴 中身を組むのは senkou-item-content.js（PR #495 の内臓5品の原文・栄養成分の
+      表組み・タレの賞味期限の別行）。ここは明るい地に合わせた色だけ。
+      出す項目は1つも減らしていない。 */
+.spdp-info .detail-desc{margin:0 0 24px;padding:0;border:0}
+.spdp-info .detail-desc h2{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:14px;font-weight:600;letter-spacing:.14em;
+  color:var(--pdp-forest);margin:24px 0 10px;
+}
+.spdp-info .detail-desc h2 + p{margin-top:0}
+.spdp-info .detail-desc p{margin-top:13px;font-size:14px;line-height:1.95;color:var(--pdp-ink)}
+.spdp-info .detail-desc .detail-cook{
+  margin-top:14px;padding:13px 16px;
+  background:#fff;border-left:2px solid var(--pdp-gold);
+  font-size:13px;line-height:1.9;color:var(--pdp-ink);
+}
+.spdp-info .detail-desc .detail-cook b{
+  display:block;font-size:11.5px;letter-spacing:.14em;
+  color:var(--pdp-gold-soft);margin-bottom:4px;font-weight:700;
+}
+.spdp-info .detail-feat{margin-top:22px;padding-top:20px;border-top:1px solid var(--pdp-bone)}
+/* 🔴「どう育てたか」の見出し。これが無いと body の --cream(#FAF7F0) を継いで
+   明るい地(--pdp-cream #FAF7F0)と**同じ色**になり、文字が消える。
+   刃ソース以外の13品すべてで出る見出しなので必須（2026-12-10 レビュー指摘）。
+   指定は .detail-desc h2 と同じにそろえてある。 */
+.spdp-info .detail-feat h2{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:14px;font-weight:600;letter-spacing:.14em;
+  color:var(--pdp-forest);margin:0 0 10px;
+}
+.spdp-info .detail-feat ul{list-style:none}
+.spdp-info .detail-feat li{
   position:relative;padding-left:18px;margin-top:9px;
-  font-size:12.5px;line-height:1.9;color:var(--muted);letter-spacing:.03em;
+  font-size:12.5px;line-height:1.9;color:var(--pdp-ink-muted);letter-spacing:.03em;
 }
-.detail-feat li::before{content:'—';position:absolute;left:0;color:var(--gold-dim)}
-.detail-rows{margin-top:22px;padding-top:20px;border-top:1px solid rgba(212,169,59,.18)}
-.detail-rows dl{display:grid;grid-template-columns:7em 1fr;gap:9px 14px;font-size:12.5px;line-height:1.8}
-.detail-rows dt{color:var(--gold-dim);letter-spacing:.08em}
-.detail-rows dd{color:var(--cream)}
+.spdp-info .detail-feat li::before{content:'—';position:absolute;left:0;color:var(--pdp-gold-soft)}
+.spdp-info .detail-feat li b{color:var(--pdp-forest);font-weight:700}
+.spdp-info .detail-rows{margin-top:22px;padding-top:20px;border-top:1px solid var(--pdp-bone)}
+.spdp-info .detail-rows dl{
+  display:grid;grid-template-columns:7em 1fr;gap:9px 14px;font-size:12.5px;line-height:1.8;
+}
+.spdp-info .detail-rows dt{color:var(--pdp-gold-soft);letter-spacing:.08em}
+.spdp-info .detail-rows dd{color:var(--pdp-ink)}
 /* 栄養成分の出どころ（推定値・保存日数）。数値だけ出して但し書きを落とさない。 */
-.detail-src{margin-top:10px;font-size:11px;line-height:1.7;color:var(--muted);letter-spacing:.02em}
+.spdp-info .detail-src{
+  margin-top:10px;font-size:11px;line-height:1.7;color:var(--pdp-ink-muted);letter-spacing:.02em;
+}
 
-/* 品番が無い／表に無いときのご案内。落ちない・行き先を失わせない。 */
+/* 品番が無い／表に無いときのご案内。落ちない・行き先を失わせない。
+   🔴 こちらは明るい面にしない。価格もボタンも出していない画面なので、
+      商品の面と同じ見た目にすると「買える画面」に見える。 */
 .detail-miss{
   max-width:720px;margin:40px auto;padding:30px 26px;text-align:center;
   background:var(--panel);border:1px solid var(--rule);
@@ -749,17 +969,37 @@ body.has-cart{padding-bottom:92px}
 }
 .detail-miss a:hover{background:rgba(212,169,59,.1)}
 
+/* 詳細ページの見出し帯。一覧の hero を小さくしたもの（h1 は商品名だけにする） */
+.hero.hero-slim{min-height:0;display:block}
+.hero.hero-slim .hero-inner{padding:30px 0}
+.hero.hero-slim .hero-eyebrow{margin-bottom:8px;font-size:11px}
+.hero-slim-t{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;font-weight:600;
+  font-size:clamp(20px,3.4vw,28px);line-height:1.4;letter-spacing:.07em;
+  text-shadow:0 2px 24px rgba(0,0,0,.7);
+}
+.hero-slim-t em{font-style:normal;color:#fff}
+
+/* ───────── 900px 以下は1段組（product.html 757行と同じ） ───────── */
+@media(max-width:900px){
+  .spdp-grid{grid-template-columns:minmax(0,1fr);gap:26px}
+  .spdp-gallery{position:static}
+}
 @media(max-width:620px){
-  .detail-back{margin-top:20px;padding:0 4px}
-  .detail{margin-top:18px}
-  .detail-body{padding:20px 17px 24px}
-  .detail-body h1{font-size:19px}
-  .detail-desc p{font-size:13px;line-height:1.95}
-  .detail-rows dl{grid-template-columns:5.6em 1fr;font-size:12px}
+  .spdp-crumb{margin:18px auto 12px;padding:0 4px;font-size:10.5px;letter-spacing:.12em}
+  .spdp-crumb-sep{margin:0 6px}
+  .spdp-grid{padding:18px 16px 22px}
+  .spdp-title{font-size:24px}
+  .spdp-price{font-size:26px}
+  .spdp-info .detail-desc p{font-size:13.5px;line-height:1.9}
+  .spdp-info .detail-rows dl{grid-template-columns:5.6em 1fr;font-size:12px}
+  .hero.hero-slim .hero-inner{padding:24px 20px 24px 36px}
 }
 
-/* 詳細ページの価格は一覧カードと同じ字形にそろえる（lining+tabular） */
-.detail-body h1, .detail-spec, .detail-rows dl, .detail-feat li, .detail-desc p{
+/* 詳細ページの数字は一覧カードと同じ字形にそろえる（lining+tabular） */
+.spdp-title, .spdp-variant, .spdp-was, .spdp-price, .spdp-price-note,
+.spdp-info .detail-rows dl, .spdp-info .detail-feat li, .spdp-info .detail-desc p,
+.spdp-sauce-head{
   font-variant-numeric:lining-nums tabular-nums;
   font-feature-settings:"lnum" 1, "tnum" 1;
 }

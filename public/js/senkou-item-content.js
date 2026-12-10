@@ -92,6 +92,19 @@
     }
   };
 
+  /* 🔤 英字の小見出し（product.html の .pdp-category と同じ役）。
+     🔴 既存商品がある9品は products-master.js の tagEn を読む（写さない）。
+        ここに持つのは、オンラインショップに商品が無い内臓5品だけ。
+     🔴 部位の英名だけにとどめる。うたい文句・等級・産地の売り言葉は入れない
+        （画面の訴求NGと同じ線）。 */
+  var OFFAL_EN = {
+    'SENKOU-09': 'Harami',
+    'SENKOU-10': 'Beef Tongue',
+    'SENKOU-11': 'Sagari',
+    'SENKOU-12': 'Oxtail',
+    'SENKOU-13': 'Tsurami'
+  };
+
   /* ------------------------------------------------------------
      ③ product.html にハードコードされている行の写し
      🔴 データではなく product.html の中の配列なので、ここは**写し**。
@@ -216,6 +229,8 @@
       out.source = 'offal';
       out.paragraphs = OFFAL_COMMON.concat([offal.body]);
       out.cookNote = offal.cook;
+      out.en = OFFAL_EN[item.pid] || '';
+      out.categoryLabel = '牛肉';
       var prof = beefProfile();
       out.how = prof ? prof.how : null;
       return out;
@@ -225,6 +240,12 @@
     out.source = 'master';
     out.productId = productId;
     out.paragraphs = paragraphsOf(productId);
+    /* 🔤 英字の小見出しとパンくずの区分は products-master.js の tagEn /
+       categoryLabel をそのまま読む（product.html の 1488・1490行と同じ値）。
+       写さないので、あちらを直せばこちらにも乗る。 */
+    var mp = masterOf(productId);
+    out.en = (mp && mp.tagEn) || '';
+    out.categoryLabel = (mp && mp.categoryLabel) || '';
     var pdp = pdpOf(productId);
     if (pdp) {
       if (pdp.cutCopy && pdp.cutCopy !== out.paragraphs[0]) out.cutCopy = pdp.cutCopy;
@@ -246,6 +267,7 @@
     MAP: MAP,
     OFFAL_COMMON: OFFAL_COMMON,
     OFFAL: OFFAL,
+    OFFAL_EN: OFFAL_EN,
     SAUCE_ROWS: SAUCE_ROWS,
     SAUCE_EXTRA_ROWS: SAUCE_EXTRA_ROWS,
     BEEF_ROWS: BEEF_ROWS,
