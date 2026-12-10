@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>江田和牛｜特別価格のご案内</title>
+<!-- ============================================================
+     先行販売の商品詳細ページ（非公開・URL案内のみ）
+     ------------------------------------------------------------
+     2026-12-10 新設（案A・田崎さん承認済み）。
+       senkou-item.html?id=SENKOU-03&src=teikibin
+     ・id  … 先行の品番（SENKOU-01〜14）。public/js/senkou-items.js が正本
+     ・src … どちらの案内から来たか。'teikibin'（定期便ご利用者向け）か 'line'
+             （公式LINEご登録者向け）。🔴 2枚で価格が違うので必ず付ける。
+             無いときは 'teikibin' に寄せる（一覧のカードは必ず付けて出す）。
+
+     🔴 既存の product.html には飛ばさない。あちらは products-master.js の
+        通常価格を出すので、先行の特別価格と食い違う。
+     🔴 カートの中身・数量・受注上限・締切・カートバーは、一覧ページと
+        **同じ public/js/senkou-page.js** が受け持つ。ここで作り直さない。
+     🔴 説明文はこのファイルに持たない。正本は
+          public/data/products-master.js … description
+          public/data/pdp-content.js     … 部位・解凍・焼き方・飼育
+          public/js/senkou-item-content.js … 上の2つの組み立て＋内臓5品の原文
+     ============================================================ -->
+<!-- 在庫API(GAS)の接続を先に張っておく（応答に3〜5秒かかる） -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="icon" type="image/svg+xml" href="public/images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="public/css/senkou.css?v=20261210a">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <p class="hero-eyebrow">宮崎県産・黒毛和牛</p>
+    <h1 class="mincho">江田和牛<em>特別価格のご案内</em></h1>
+    <p class="hero-sub">国産・無投薬にこだわった<br>安心でおいしいお肉を産地直送</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 一覧へ戻る導線。href は senkou-page.js が src に合わせて付け直す
+       （'line' なら senkou-line.html）。 -->
+  <p class="detail-back"><a id="detailBack" href="senkou.html">← 先行販売の一覧へ戻る</a></p>
+
+  <p class="stock-note" id="stockNote"></p>
+
+  <!-- 🔴 id="cards" は一覧ページと同じ。senkou-page.js の描画先とクリックの
+       受け皿がここ1か所なので、購入ボタンの挙動が一覧とそろう。 -->
+  <section id="cards"></section>
+
+  <section class="note">
+    <h3>ご案内</h3>
+    <ul>
+      <li>価格はすべて税込です。送料は、お届け先の都道府県によって異なります。</li>
+      <li>冷凍便でお届けいたします。</li>
+      <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
+      <li><span data-senkou-date="close">12月15日（火）</span>までのご注文で、<span data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</span>のお届けとなります。</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-mark">Eda Livestock Co., Ltd.</div>
+  <div class="foot-name mincho">江田畜産</div>
+  <div class="foot-addr">宮崎県西諸県郡高原町広原2025-2<br>eda-livestock.com</div>
+</footer>
+
+
+<!-- カート。🔴 一覧ページとまったく同じ作り（id も文言も同じ）。
+     中身を描くのも、点数と合計を出すのも senkou-page.js の同じ関数。 -->
+<div class="cartbar" id="cartbar">
+
+  <!-- 開いたとき：カートの中身 -->
+  <div class="cartpanel" id="cartPanel" hidden>
+    <div class="cartpanel-head">
+      <span class="cartpanel-t">カートの中身</span>
+      <button type="button" class="cartpanel-close" id="cartClose" aria-label="カートを閉じる">×</button>
+    </div>
+    <ul class="cartlist" id="cartList"></ul>
+    <div class="cartpanel-sum"><span>合計</span><b id="cartTotalPanel">¥0</b></div>
+    <!-- 🔴 送料はここでは出さない。都道府県が決まらないと確定しないため。 -->
+    <!-- 🎁 ご注文特典の1行は gift-notice.js がこの真下に足す（本番ECのカートと同じ位置）。
+         class="cart-shipping-note" はそのための目印で、見た目は .cartpanel-ship のまま。
+         🔴「あと¥◯で送料無料」は出さない（先行販売に無料ラインは無い）。 -->
+    <p class="cartpanel-ship cart-shipping-note">送料はご注文手続きで確定いたします。</p>
+    <a href="#" id="toCheckout">購入手続きへ進む</a>
+  </div>
+
+  <!-- 閉じているとき：点数・合計・「選んだ商品を見る」。押すと開く
+       （2026-12-10 本番ECのカート PR #487 に合わせた文言） -->
+  <button type="button" class="cartbar-toggle" id="cartToggle" aria-expanded="false" aria-controls="cartPanel">
+    <span class="cartbar-sum"><span id="cartCount">0点</span><b id="cartTotal">¥0</b></span>
+    <span class="cartbar-see"><span id="cartSeeLabel">選んだ商品を見る</span><span class="caret" aria-hidden="true">▲</span></span>
+  </button>
+
+  <p class="cartbar-note">お届け方法（ギフト／お届け日のご指定など）は、ご注文手続きでお選びいただけます。</p>
+</div>
+
+<script src="public/js/analytics.js?v=006" defer></script>
+<script src="public/js/sale-close.js?v=005"></script>
+<!-- 🧮 受注上限表（正本）／最短お届け日（正本）／14品のカタログ（正本） -->
+<script src="public/js/senkou-limits.js?v=001"></script>
+<script src="public/js/senkou-delivery.js?v=003"></script>
+<script src="public/js/senkou-items.js?v=20261210a"></script>
+<!-- 📖 説明文の正本。写さずにここから読む＝商品ページを直せばこのページにも乗る -->
+<script src="public/data/products-master.js?v=20261210a"></script>
+<script src="public/data/pdp-content.js?v=20261210a"></script>
+<script src="public/js/senkou-item-content.js?v=20261210a"></script>
+<!-- 🎁 ご注文特典のご案内。判定は決済画面とまったく同じ条件を見る（条件は触っていない）。
+     🔴「あと¥◯で送料無料」は出さない。先行販売に送料無料のラインは無い
+        （public/js/senkou-shipping.js「無料ラインは無し」）。 -->
+<script src="public/js/gift-rules.js?v=010"></script>
+<script src="public/js/reward-count.js?v=001" defer></script>
+<script src="public/js/gift-notice.js?v=20261210a" defer></script>
+<script>window.EDA_SENKOU_PAGE = { src: 'teikibin', mode: 'item' };</script>
+<script src="public/js/senkou-page.js?v=20261210a"></script>
+</body>
+</html>

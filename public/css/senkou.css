@@ -1,0 +1,711 @@
+/* ============================================================
+   先行販売ページの見た目 — senkou.html / senkou-line.html / senkou-item.html の共通
+   ------------------------------------------------------------
+   2026-12-10 切り出し。もとは senkou.html と senkou-line.html の <style> に
+   1文字も違わない同じものが2本入っていた。商品詳細ページ(senkou-item.html)が
+   3本目になるため、ここ1か所にまとめた。
+
+   🔴 切り出しは**内容を1文字も変えていない**（下の「商品詳細ページ」節より上は、
+      senkou.html の <style> の中身そのまま）。色・余白・字形の決め事は
+      コメントごと残してある。
+   🔴 画像の url() は **このファイル（public/css/）からの相対**。切り出し前は
+      HTML からの相対だったので ../images/… に直してある。ここだけが切り出しに
+      伴う書き換えで、ほかは1文字も変えていない。
+   🔴 このページ群は eda-core.css を読まない。読ませると body の地色が cream に
+      なり、[class*="price-"] の !important がカードの価格の字形まで奪う。
+      ＝このファイルが先行販売ページの唯一の見た目の置き場。
+   ============================================================ */
+:root{
+  --black:#0b0b0b;
+  --panel:#141414;
+  --panel-2:#1b1b1b;
+  --forest:#0F3D2E;
+  --gold:#D4A93B;
+  --gold-light:#FFE594;
+  --gold-dim:#8c7128;
+  --cream:#FAF7F0;
+  /* 🔴 緑地に直接のる小さい文字（.sec-lead など）のため、旧 #9d9a93 から
+     #a8a59d に上げてある。地色 #10261C での実測は 6.48:1（#9d9a93 なら 5.68:1）。
+     カードの中（#141414）に使われている分はもともと読めているので影響なし。 */
+  --muted:#a8a59d;
+  --rule:rgba(212,169,59,.28);
+  /* 🟢 このページの地色。2026-12-05 田崎さんがB案 #10261C で確定。
+     🔴 ブランド色の --forest(#0F3D2E) とは**別に持つ**。--forest は他ページでも
+        使っている名前なので、定義そのものは書き換えない（上の20行目はそのまま）。
+        このページで地色として使うところは必ず --page-green を見ること。
+     🔴 カード(--panel #141414)のほうが地より暗くなる。明るさ(L*)で測ると
+        地 L*13.1 ／ カード L*6.3 ＝ 差 6.8。黒地(#0b0b0b)のときは差3.3しか
+        なくて境目が見えなかったので、その倍の開きがある。
+     🔴 カードの中と商品写真の黒背景(#000)は触っていない。写真は必ずカードの
+        内側にあり、カードのほうが地より暗いので黒い写真が浮かない。 */
+  --page-green:#10261C;
+  --page-bg:var(--page-green);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--page-bg);color:var(--cream);
+  font-family:'Noto Sans JP',-apple-system,BlinkMacSystemFont,sans-serif;
+  line-height:1.8;-webkit-font-smoothing:antialiased;
+}
+.mincho{font-family:'Shippori Mincho','Hiragino Mincho ProN',serif}
+/* ───────── 数字の字形（2026-12-06） ─────────
+   🔴 Cormorant Garamond は既定でオールドスタイル数字（3・4・7などがベースラインより
+      下に落ち、0と高さが揃わない／1が小文字のiのように見える）を出す。そのため
+      ¥3,000 の桁が上下にばらつき、カードを並べたとき価格の位置が揃わなかった。
+   → 数字が出る要素に ライニング数字(lnum)＋等幅数字(tnum) を当てて字形だけ直す。
+      tnum は全桁が同じ幅になるので、カードを横に並べたとき価格の桁位置がそろう。
+   🔴 色・大きさ・太さは一切変えていない（字形のみ）。
+   🔴 英字の見出し（.sec-label / .foot-mark の FOR SUBSCRIBERS 等）には当てない。 */
+.deadline-d,
+.badge-weight,
+.card h3, .card-spec,
+.was, .off-tag, .now, .tax,
+.qty-num, .qty-max,
+.btn-add, .in-cart,
+.cartbar-sum, .cartbar-sum b,
+.cartrow-n, .cartrow-q, .cartrow-p,
+.cartpanel-sum, .cartpanel-sum b,
+.howto li, .howto li::before{
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"lnum" 1, "tnum" 1;   /* 古いブラウザ向けの保険 */
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* ───────── HERO ───────── */
+.hero{
+  position:relative;
+  background:
+    linear-gradient(90deg,rgba(8,8,8,.96) 0%,rgba(8,8,8,.86) 44%,rgba(8,8,8,.28) 72%,rgba(8,8,8,.5) 100%),
+    url("../images/hero/senkou-shimofuri-slice-plate.jpg") center right/cover no-repeat,
+    #0b0b0b;
+  min-height:clamp(420px,56vw,560px);
+  display:flex;align-items:center;
+  border-bottom:1px solid var(--rule);
+}
+.hero-inner{padding:56px 0}
+.hero-eyebrow{
+  font-size:12px;letter-spacing:.3em;color:var(--gold);
+  margin-bottom:18px;font-weight:500;
+}
+.hero h1{
+  font-family:'Shippori Mincho',serif;font-weight:600;
+  font-size:clamp(34px,7.4vw,62px);line-height:1.3;
+  letter-spacing:.07em;text-shadow:0 2px 24px rgba(0,0,0,.7);
+}
+.hero h1 em{display:block;font-style:normal;color:#fff}
+.hero-sub{
+  margin-top:26px;font-size:clamp(14px,2.4vw,17px);
+  line-height:2;color:var(--gold-light);letter-spacing:.06em;font-weight:500;
+}
+/* ───────── SECTION ───────── */
+.sec{padding:76px 0 10px;text-align:center}
+.sec-label{
+  font-family:'Cormorant Garamond',serif;font-size:12px;
+  letter-spacing:.44em;color:var(--gold);text-transform:uppercase;
+}
+.sec-title{
+  margin-top:14px;font-family:'Shippori Mincho',serif;
+  font-size:clamp(24px,4.6vw,34px);font-weight:600;letter-spacing:.16em;color:#fff;
+}
+.sec-lead{
+  margin:22px auto 0;max-width:620px;font-size:13.5px;line-height:2.1;color:var(--muted);
+}
+
+/* ───────── LETTER ───────── */
+.letter{
+  max-width:720px;margin:34px auto 0;padding:34px 36px;
+  background:var(--panel);border:1px solid rgba(212,169,59,.22);
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+}
+.letter p{
+  font-size:14.5px;line-height:2.35;color:#ddd9cf;letter-spacing:.05em;
+}
+.letter p+p{margin-top:18px}
+
+/* ───────── DEADLINE ───────── */
+.deadline{
+  max-width:720px;margin:20px auto 0;
+  background:linear-gradient(180deg,#1d1709,#151106);
+  border:1px solid var(--gold);
+}
+.deadline-in{
+  /* 🔴 PC・スマホとも必ず2段。折り返し任せ(flex-wrap)だと画面幅で1段になる。
+     1列目＝金枠のラベル／2列目＝日付。列幅は広いほうのラベルにそろうので、
+     「ご注文期限」と「お届け」の枠幅が同じになり、日付の頭も縦一直線になる。 */
+  display:grid;
+  grid-template-columns:max-content max-content;
+  justify-content:center;align-items:center;
+  gap:12px 16px;padding:22px 24px;
+}
+.deadline-k{
+  font-size:11.5px;letter-spacing:.2em;color:var(--gold);
+  border:1px solid rgba(212,169,59,.5);padding:3px 10px;
+  white-space:nowrap;text-align:center;align-self:center;
+}
+.deadline-d{
+  font-family:'Shippori Mincho',serif;font-size:clamp(22px,4.4vw,30px);
+  font-weight:700;color:var(--gold-light);letter-spacing:.04em;white-space:nowrap;
+}
+.deadline-d .u{font-size:.58em;margin:0 .08em;font-weight:500}
+.deadline-d .dow{font-size:.48em;margin-left:.3em;color:#cfc6a8;font-weight:500}
+@media(max-width:620px){
+  .letter{margin-top:26px;padding:24px 20px}
+  .letter p{font-size:13.5px;line-height:2.15}
+  .deadline-in{padding:18px 14px;gap:10px 12px}
+  .deadline-k{letter-spacing:.14em;padding:3px 7px}
+}
+
+/* ───────── FILTERS ───────── */
+.filters{
+  max-width:720px;margin:26px auto 0;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+}
+.fbtn{
+  font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;
+  letter-spacing:.14em;color:var(--gold-light);
+  background:transparent;border:1px solid rgba(212,169,59,.45);
+  padding:10px 22px;cursor:pointer;transition:all .2s;
+}
+.fbtn:hover{border-color:var(--gold);background:rgba(212,169,59,.1)}
+.fbtn.is-on{
+  background:linear-gradient(180deg,#d9b24a,#bb8f22);
+  border-color:var(--gold);color:#140f00;
+}
+@media(max-width:620px){
+  .filters{gap:7px;margin-top:20px}
+  .fbtn{font-size:12px;letter-spacing:.08em;padding:9px 14px;flex:1 1 auto}
+}
+
+/* ───────── CARDS ───────── */
+#cards{
+  display:grid;gap:16px;grid-template-columns:repeat(2,1fr);
+  padding:46px 0 0;align-items:stretch;
+}
+@media(min-width:900px){
+  #cards{grid-template-columns:repeat(3,1fr);gap:24px}
+  /* 3列の最後の1枚を中央に。絞り込みで display:none のカードが混ざると
+     :nth-child() は数を数え違えるので、JS が付けるクラスで寄せる。 */
+  #cards > .card.center-last{grid-column:2}
+}
+.card{
+  background:var(--panel);border:1px solid rgba(212,169,59,.2);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:border-color .25s,transform .25s;
+}
+.card:hover{border-color:var(--gold);transform:translateY(-3px)}
+.card-media{position:relative;aspect-ratio:1/1;background:#000;overflow:hidden}
+.card-media img{width:100%;height:100%;object-fit:cover;display:block}
+.badge-temp{
+  position:absolute;top:10px;right:10px;
+  background:#1f4bd8;color:#fff;font-size:10.5px;font-weight:700;
+  letter-spacing:.08em;padding:4px 9px;
+}
+.badge-stack{
+  position:absolute;top:10px;left:10px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+}
+.badge-rare{
+  background:transparent;color:var(--gold-light);border:1px solid var(--gold);
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:3px 9px;
+  backdrop-filter:blur(2px);
+}
+.badge-ultra{
+  background:var(--gold);color:#140f00;
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:3px 9px;
+}
+.badge-weight{
+  position:absolute;right:12px;bottom:8px;
+  font-family:'Cormorant Garamond',serif;font-size:30px;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.85);letter-spacing:.02em;
+}
+.card-body{padding:18px 18px 20px;flex:1;display:flex;flex-direction:column}
+.card h3{
+  font-family:'Shippori Mincho',serif;font-size:17px;font-weight:600;
+  line-height:1.55;letter-spacing:.06em;color:#fff;
+}
+.card-spec{margin-top:10px;margin-bottom:6px;font-size:11.5px;color:var(--gold);letter-spacing:.1em}
+.card-spec span+span::before{content:"／";margin:0 .45em;color:var(--gold-dim)}
+.card-desc{
+  margin-top:13px;font-size:12.5px;line-height:1.95;color:#a8a59d;flex:1;
+}
+/* 「詳しく見る」。2026-12-10 追加。
+   🔴 カード全体や写真をリンクにしない（「カートに入れる」の押し間違いになる）。
+      小さな文字のリンク1本だけを、購入エリアの手前に置く。
+   🔴 指で押す的が小さすぎないように、上下に余白を持たせて44px近くを確保する。 */
+.card-more{margin-top:10px;margin-bottom:4px;font-size:11.5px;letter-spacing:.06em}
+.card-more a{
+  display:inline-block;padding:7px 2px;color:var(--muted);text-decoration:none;
+  border-bottom:1px solid rgba(212,169,59,.35);
+}
+.card-more a:hover{color:var(--gold-light)}
+
+.card-price{margin-top:auto;padding-top:18px;border-top:1px solid rgba(212,169,59,.18)}
+/* 「通常 ¥3,600」と「◯% OFF」を1行に並べる。
+   🔴 OFF を写真の上のバッジから price-was 行へ移した（2026-12-05 田崎さん指示）。
+      大きい方（.now）の横ではなく通常価格の横に置く理由は、390px だと
+      .now が31px＋「税込」で既に横幅いっぱいで、足すと折り返してカードの
+      高さが1枚だけ伸びるため。この行に置けば行数が増えず14枚の高さが揃う。 */
+.price-was{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:22px}
+.was{
+  font-size:12px;color:var(--muted);letter-spacing:.05em;
+  text-decoration:line-through;text-decoration-thickness:1.5px;
+}
+/* 旧 .badge-off と同じ見た目（金ベタ＋濃い文字）のまま位置だけ移したもの */
+.off-tag{
+  background:var(--gold);color:#1a1a1a;font-size:11px;font-weight:700;
+  letter-spacing:.06em;padding:3px 9px;white-space:nowrap;
+  font-family:'Noto Sans JP',sans-serif;line-height:1.45;
+}
+.now{
+  display:block;margin-top:6px;
+  font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:600;
+  line-height:1;color:var(--gold-light);letter-spacing:.02em;
+}
+.now .yen{font-family:'Shippori Mincho',serif;font-size:.42em;margin-right:.2em}
+.tax{display:inline-block;margin-left:8px;font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:var(--muted);letter-spacing:.1em}
+.limited{
+  display:block;margin-top:10px;font-size:11.5px;letter-spacing:.14em;
+  color:var(--gold);font-family:'Noto Sans JP',sans-serif;
+}
+.limited::before{content:"◆";margin-right:.5em;font-size:.8em}
+.btn{
+  margin-top:16px;display:block;text-align:center;
+  background:linear-gradient(180deg,#d9b24a,#bb8f22);
+  color:#140f00;font-weight:700;font-size:13.5px;letter-spacing:.14em;
+  padding:13px 10px;text-decoration:none;border:0;cursor:pointer;width:100%;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.btn:hover{filter:brightness(1.08)}
+
+/* ───────── LETTER NOTE ───────── */
+.letter-note{
+  margin-top:20px!important;padding-top:18px;
+  border-top:1px solid rgba(212,169,59,.2);
+  font-size:13px!important;color:var(--gold-light)!important;
+}
+.letter-note2{margin-top:8px!important;padding-top:0;border-top:0}
+
+
+/* ───────── NOTE ───────── */
+.note{
+  margin:72px 0 0;padding:34px 32px;
+  background:var(--panel-2);border-top:2px solid var(--gold);
+}
+.note h3{font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.2em;color:var(--gold-light);margin-bottom:16px}
+.note ul{list-style:none;font-size:12.5px;line-height:2.1;color:#a8a59d}
+.note li{padding-left:1.1em;position:relative}
+.note li::before{content:"・";position:absolute;left:0;color:var(--gold)}
+
+/* ───────── FOOTER ───────── */
+.foot{
+  margin-top:76px;padding:52px 20px 56px;text-align:center;
+  /* 地色と地続きにして、下へ向かって暗くなる。起点は --page-green（ページの地）。 */
+  background:linear-gradient(180deg,var(--page-green),#061410);
+  border-top:1px solid var(--rule);
+}
+.foot-mark{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:.44em;color:var(--gold);text-transform:uppercase}
+.foot-name{margin-top:16px;font-family:'Shippori Mincho',serif;font-size:21px;letter-spacing:.26em;color:#fff}
+.foot-addr{margin-top:16px;font-size:12px;line-height:2;color:#bdbab1;letter-spacing:.05em}
+
+@media(min-width:621px) and (max-width:899px){
+  /* 🔴 タブレット幅では見出しの右端が肉の明るいところまで伸びる。
+     写真は加工せず、かぶせる黒を少し右まで伸ばして読めるようにする。
+     （スマホは下の 620px 以下のブロックで別に調整している） */
+  .hero{
+    background-image:
+      linear-gradient(90deg,
+        rgba(8,8,8,.96) 0%,
+        rgba(8,8,8,.90) 52%,
+        rgba(8,8,8,.44) 78%,
+        rgba(8,8,8,.58) 100%),
+      url("../images/hero/senkou-shimofuri-slice-plate.jpg");
+  }
+}
+@media(max-width:620px){
+  /* 🔴 スマホは文字がヒーロー写真の上に重なる（左に逃がす余白が無い）。
+     写真は加工せず、かぶせる黒の濃さだけを変えて読めるようにする。
+     上下＝文字が乗るところを濃く、中ほど＝皿と肉が見えるところを薄く。
+     位置は -60px から -20px に寄せ、右寄せ構図の皿が画面外へ逃げないようにした。 */
+  .hero{
+    background-position:center right -20px;
+    background-image:
+      linear-gradient(180deg,
+        rgba(8,8,8,.93) 0%,
+        rgba(8,8,8,.88) 32%,
+        rgba(8,8,8,.54) 56%,
+        rgba(8,8,8,.80) 78%,
+        rgba(8,8,8,.94) 100%),
+      url("../images/hero/senkou-shimofuri-slice-plate.jpg");
+  }
+  /* 🔴 スマホで見出しが画面の左端にべったり付く本当の原因は、
+     .hero-inner の padding が「56px 0」で .wrap の左右20pxを打ち消していること。
+     さらに .hero は display:flex なので .hero-inner は内容幅に縮む箱で、
+     見出しが入りきる幅のときだけ margin:0 auto で中央に置かれて余白があるように見え、
+     入りきらない幅（狭い端末・文字サイズ大）では箱が画面いっぱいになり
+     padding が 0 なので文字が x=0 に張り付く＝「べったり」になる。
+     → 左に実体のある余白を持たせる。入りきるときは +8px 内側（左42px→50px）、
+       入りきらないときも必ず左36pxが残る。左揃えは変えない。
+     PC・タブレットは上の .hero-inner{padding:56px 0} のままなので崩れない
+     （左右対称に足しても中央寄せの箱では見た目が1pxも動かないことを実測で確認）。 */
+  .hero-inner{padding:44px 20px 44px 36px}
+  .sec{padding:56px 0 0}
+  .card-body{padding:14px 13px 16px}
+  .card h3{font-size:14.5px}
+  .card-desc{font-size:11.5px;line-height:1.85}
+  .now{font-size:31px}
+  /* 390pxは2列なのでカード内容幅が約140px。既定サイズの OFF タグだと
+     「通常 ¥3,600」と並ばず2行に折り返すので、スマホだけ詰める。 */
+  .price-was{gap:6px}
+  .off-tag{font-size:10px;padding:2px 6px;letter-spacing:0}
+  .badge-weight{font-size:22px}
+  .limited{
+  display:block;margin-top:10px;font-size:11.5px;letter-spacing:.14em;
+  color:var(--gold);font-family:'Noto Sans JP',sans-serif;
+}
+.limited::before{content:"◆";margin-right:.5em;font-size:.8em}
+.btn{font-size:12px;letter-spacing:.08em;padding:11px 6px}
+  .note{margin-top:52px;padding:26px 20px}
+}
+
+/* ───────── 売り切れ・ボタン無効 ───────── */
+.btn[disabled]{
+  background:#2a2a2a;color:#777;cursor:not-allowed;filter:none;
+}
+.card.is-out{opacity:.72}
+/* 詳細ページも同じ。売り切れ・締切は少し落として badge-out を重ねる。 */
+.detail.is-out{opacity:.72}
+.badge-out{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,8,8,.62);color:var(--gold-light);
+  font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.2em;
+}
+
+/* ───────── ご購入方法 ───────── */
+.howto{
+  max-width:720px;margin:26px auto 0;padding:26px 28px;
+  background:var(--panel);border:1px solid rgba(212,169,59,.22);
+}
+.howto-t{
+  font-family:'Shippori Mincho',serif;font-size:14px;letter-spacing:.2em;
+  color:var(--gold-light);text-align:center;margin-bottom:20px;
+}
+.howto ol{list-style:none;counter-reset:ht;display:grid;gap:14px}
+.howto li{
+  counter-increment:ht;position:relative;padding-left:40px;
+  font-size:13px;line-height:2;color:#ddd9cf;letter-spacing:.04em;
+}
+.howto li::before{
+  content:counter(ht);position:absolute;left:0;top:2px;
+  width:26px;height:26px;border:1px solid var(--gold);border-radius:50%;
+  font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--gold-light);
+  display:flex;align-items:center;justify-content:center;
+}
+.howto em{font-style:normal;color:var(--gold-light)}
+@media(max-width:620px){
+  .howto{padding:20px 18px;margin-top:20px}
+  .howto li{font-size:12.5px;line-height:1.95;padding-left:34px}
+  .howto li::before{width:23px;height:23px;font-size:13px}
+}
+
+/* ───────── 数量の増減 ───────── */
+.qty{
+  margin-top:16px;display:flex;align-items:stretch;gap:8px;
+  border:1px solid var(--gold);background:rgba(212,169,59,.06);
+}
+.qty-btn{
+  flex:0 0 44px;background:transparent;border:0;cursor:pointer;
+  color:var(--gold-light);font-size:20px;line-height:1;font-family:'Noto Sans JP',sans-serif;
+  padding:11px 0;transition:background .15s;
+}
+.qty-btn:hover:not(:disabled){background:rgba(212,169,59,.18)}
+.qty-btn:disabled{color:#5a5750;cursor:not-allowed}
+.qty-num{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;
+  font-family:'Cormorant Garamond',serif;font-size:21px;color:#fff;
+}
+.qty-num small{font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:var(--muted);letter-spacing:.1em}
+.qty-max{
+  display:block;margin-top:7px;font-size:10.5px;color:var(--gold-dim);letter-spacing:.08em;text-align:center;
+}
+/* 「カートに◯点 入っています」。押し直すと入れ替わることを添える */
+.in-cart{
+  display:block;margin-top:9px;font-size:11px;line-height:1.7;
+  color:var(--gold-light);letter-spacing:.06em;text-align:center;
+}
+.in-cart small{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em}
+/* カートから外す（従来は − を0まで押して外せたので、その道を残す） */
+.btn-remove{
+  display:block;width:100%;margin-top:8px;padding:6px 0;
+  background:transparent;border:0;cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;font-size:11px;letter-spacing:.08em;
+  color:var(--muted);text-decoration:underline;text-underline-offset:3px;
+}
+.btn-remove:hover{color:var(--cream)}
+@media(max-width:620px){
+  .qty-btn{flex:0 0 36px;font-size:18px;padding:9px 0}
+  .qty-num{font-size:18px}
+}
+
+/* ───────── カートバー（oseibo.html と同じ建て方） ───────── */
+body{padding-bottom:0}
+body.has-cart{padding-bottom:92px}
+.cartbar{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
+  /* 🔴 ここは本番(main)のまま。2026-12-05 田崎さん確定で、いったん緑にしたものを
+     元の黒に戻してある。ページの地だけが緑（--page-green #10261C）で、
+     帯は黒のまま＝地の上に黒い帯が乗る形。
+     境目は上端の金の罫が受け持つ（地の緑との明るさの差は L*13.1 vs L*3.0）。
+     🔴 緑にしないので --page-green は見ない。 */
+  background:rgba(10,10,10,.96);border-top:1px solid var(--gold);
+  padding:12px 18px;backdrop-filter:blur(8px);
+}
+.cartbar.on{display:block}
+
+/* ───── 閉じているとき：押すと開く帯 ─────
+   🔴 色は足さない。背景は .cartbar のまま（rgba(10,10,10,.96)）で、
+      この中は全部 transparent。 */
+.cartbar-toggle{
+  display:flex;align-items:center;gap:14px;
+  width:100%;max-width:680px;margin:0 auto;
+  background:transparent;border:0;padding:0;cursor:pointer;text-align:left;
+  font-family:'Noto Sans JP',sans-serif;
+}
+/* 帯が黒に戻ったので、文字も本番(main)のまま。黒帯の上での実測は
+   点数 8.0:1（--muted #a8a59d）／合計 15.9:1（--gold-light）。 */
+.cartbar-sum{flex:1;font-size:12px;color:var(--muted);letter-spacing:.08em}
+/* 🔴 font-weight は必ず明示する。<b> の既定700に対して Cormorant の読み込みは
+   300/400/500/600 しか無く、読み込む太さを足し引きすると実体が入れ替わって
+   この数字の太さが勝手に変わる（.now用に600を足したときに実際に動いた）。 */
+.cartbar-sum b{display:block;font-size:18px;font-weight:600;color:var(--gold-light);font-family:'Cormorant Garamond',serif}
+/* 「カートを見る」＝押せば中身が出る、と分かる手がかり */
+.cartbar-see{
+  display:inline-flex;align-items:center;gap:.6em;white-space:nowrap;
+  font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--gold-light);
+  border:1px solid var(--gold);padding:11px 16px;
+}
+.cartbar-see .caret{display:inline-block;font-size:9px;transition:transform .2s}
+.cartbar.is-open .cartbar-see .caret{transform:rotate(180deg)}
+.cartbar-toggle:hover .cartbar-see{background:rgba(212,169,59,.1)}
+
+/* ───── 開いたとき：カートの中身 ───── */
+.cartpanel{
+  max-width:680px;margin:0 auto 14px;
+  border-bottom:1px solid rgba(212,169,59,.28);padding-bottom:14px;
+}
+.cartpanel[hidden]{display:none}
+.cartpanel-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:2px 0 12px;
+}
+.cartpanel-t{
+  font-family:'Shippori Mincho',serif;font-size:13px;letter-spacing:.2em;color:var(--gold-light);
+}
+.cartpanel-close{
+  background:transparent;border:0;cursor:pointer;line-height:1;
+  color:var(--cream);font-size:20px;padding:2px 6px;
+}
+.cartpanel-close:hover{color:var(--gold-light)}
+/* 中身が多いときはここだけスクロールする（画面を覆いすぎない） */
+.cartlist{
+  /* 🔴 画面の高さに追従させる。低い画面（ノートPCの760px など）でも
+     パネルが画面を覆いすぎないように、vh でも頭を押さえる。
+     はみ出した分はこのリストの中だけでスクロールする。 */
+  list-style:none;max-height:min(30vh,320px);overflow-y:auto;
+  border-top:1px solid rgba(212,169,59,.18);
+}
+.cartrow{
+  display:flex;align-items:center;gap:12px;padding:11px 2px;
+  border-bottom:1px solid rgba(212,169,59,.18);
+}
+.cartrow-img{
+  flex:0 0 44px;width:44px;height:44px;object-fit:cover;background:#000;display:block;
+}
+.cartrow-main{flex:1;min-width:0}
+.cartrow-n{
+  font-size:12.5px;line-height:1.5;color:var(--cream);letter-spacing:.04em;
+}
+.cartrow-q{margin-top:3px;font-size:11px;color:var(--muted);letter-spacing:.06em}
+.cartrow-p{
+  font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--gold-light);
+  white-space:nowrap;letter-spacing:.01em;
+}
+.cartrow-x{
+  flex:0 0 auto;background:transparent;border:0;cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;font-size:11px;letter-spacing:.06em;
+  color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:4px 2px;
+}
+.cartrow-x:hover{color:var(--cream)}
+.cartpanel-sum{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding:13px 2px 0;
+}
+.cartpanel-sum span{font-size:12px;color:var(--cream);letter-spacing:.14em}
+.cartpanel-sum b{
+  font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;
+  color:var(--gold-light);letter-spacing:.01em;   /* 太さ明示の理由は .cartbar-sum b のコメント */
+}
+.cartpanel-ship{
+  margin-top:6px;font-size:11px;color:var(--muted);letter-spacing:.04em;text-align:right;
+}
+.cartbar a{
+  background:linear-gradient(180deg,#d9b24a,#bb8f22);color:#140f00;
+  text-decoration:none;font-weight:700;font-size:13.5px;letter-spacing:.12em;
+  padding:13px 22px;white-space:nowrap;
+}
+/* 金ボタンは開いたパネルの中。横いっぱいに置く */
+.cartpanel a#toCheckout{display:block;margin-top:14px;text-align:center}
+.cartbar-note{
+  /* 本番(main)のまま。黒帯の上での実測 5.7:1。 */
+  max-width:680px;margin:8px auto 0;font-size:11px;color:#8d8a83;letter-spacing:.04em;
+}
+@media(max-width:620px){
+  .cartbar a{padding:12px 14px;font-size:12px;letter-spacing:.06em}
+  .cartbar-note{display:none}
+  .cartbar-see{font-size:11.5px;letter-spacing:.06em;padding:10px 12px}
+  /* 🔴 スマホでパネルが画面を覆いすぎないように、ここだけ低くする。
+     14品すべて入れた最大の状態でも、帯＋パネルで画面の約55%に収まる（390×844で実測）。
+     はみ出した分はこのリストの中だけでスクロールする。 */
+  .cartlist{max-height:min(30vh,200px)}
+  .cartrow{gap:10px}
+  .cartrow-img{flex:0 0 38px;width:38px;height:38px}
+  .cartrow-n{font-size:12px}
+  .cartpanel-sum b{font-size:21px}
+}
+
+/* 残数に合わせて数量を減らしたときのお知らせ */
+.stock-note{
+  display:none;max-width:720px;margin:22px auto 0;padding:13px 18px;
+  background:rgba(212,169,59,.08);border:1px solid rgba(212,169,59,.45);
+  font-size:12.5px;line-height:1.9;color:var(--gold-light);letter-spacing:.04em;text-align:center;
+}
+.stock-note.on{display:block}
+@media(max-width:620px){
+  .stock-note{margin-top:18px;padding:11px 14px;font-size:12px;text-align:left}
+}
+
+/* ============================================================
+   🎁 ご注文特典のご案内（public/js/gift-notice.js が描く）
+   ------------------------------------------------------------
+   2026-12-10 田崎さん指示。本番ECのカート(PR #487)に合わせて、先行販売の
+   カートでも「🎁 今回は◯◯の特典がつきます」を出す。
+
+   🔴 判定するコードは触っていない。gift-notice.js / gift-rules.js /
+      reward-count.js をそのまま読む＝ご注文手続きの画面とまったく同じ条件。
+      ここにあるのは見た目だけ。
+   🔴 見た目だけ別に持っているのは、このページ群が eda-core.css を読めないため
+      （上のコメント参照）。eda-core.css の #edaGiftNotice / .egn-cart-line は
+      明るい地のカート用で、ここは黒い帯の中に出る。値は流用せず地色に合わせる。
+   🔴「あと¥◯で送料無料」は**出さない**。先行販売に送料無料のラインは無い
+      （public/js/senkou-shipping.js「無料ラインは無し」／checkout.html の
+      _senkouBd も無料ラインを通さない）。出すと嘘の案内になる。
+   ============================================================ */
+/* 🔴 右上（スマホは下）の案内（#edaGiftNotice）は、このページ群では**出さない**。
+   gift-notice.js は要素を作るが、ここで隠す。理由:
+     ① カートの中に同じ特典の1行を出すので、同じ話が2つ出る
+     ② このページのカート帯は中身を開くと高さ415px になる（375×812で実測）。
+        スマホで下に出る案内が必ずその上に重なり、「カートに入れる」を覆う
+   🔴 判定するコードは触っていない。出す／出さないを画面側で決めているだけ。
+   🔴 作られた要素を隠すだけなので、shop.html / products.html の右上の案内は
+      今までどおり出る（あちらは eda-core.css を読んでいる）。 */
+#edaGiftNotice{display:none !important}
+
+/* カートの中の特典の1行。黒い帯の中に出るので、地色は .stock-note と同じ作り。 */
+.egn-cart-lines{display:block;margin-top:8px}
+.egn-cart-lines .egn-cart-line + .egn-cart-line{margin-top:6px}
+.egn-cart-line{
+  padding:9px 12px;font-size:12px;line-height:1.6;text-align:center;
+  letter-spacing:.03em;color:var(--gold-light);
+  background:rgba(212,169,59,.08);border:1px dashed rgba(212,169,59,.45);
+}
+.egn-cart-line strong{font-weight:700}
+.egn-cart-line.is-on{background:rgba(212,169,59,.13);border-style:solid}
+.egn-cart-line small{display:block;margin-top:3px;font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ============================================================
+   商品詳細ページ（senkou-item.html）
+   ------------------------------------------------------------
+   🔴 購入エリアは一覧のカードと**同じクラス**（.card-actions / .qty /
+      .btn-add / .btn-remove / .in-cart）を使う。見た目も、押したときの
+      数量・上限・締切の扱いも、一覧と1つも変えないため。
+   ============================================================ */
+.detail-back{max-width:720px;margin:26px auto 0;font-size:12px;letter-spacing:.06em}
+.detail-back a{
+  color:var(--muted);text-decoration:none;
+  border-bottom:1px solid rgba(212,169,59,.35);padding-bottom:2px;
+}
+.detail-back a:hover{color:var(--gold-light)}
+
+.detail{
+  max-width:720px;margin:26px auto 0;
+  background:var(--panel);border:1px solid var(--rule);
+}
+.detail-media{position:relative;background:#000}
+.detail-media img{display:block;width:100%;height:auto}
+.detail-body{padding:26px 26px 30px}
+.detail-body h1{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:23px;font-weight:600;line-height:1.6;letter-spacing:.04em;color:var(--cream);
+}
+.detail-spec{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.detail-spec span{
+  font-size:11.5px;letter-spacing:.06em;color:var(--muted);
+  border:1px solid rgba(212,169,59,.28);padding:4px 10px;
+}
+.detail-price{margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
+
+/* 説明文。見出しは本文より控えめにして、読む順番を本文に残す。 */
+.detail-desc{margin-top:26px;padding-top:22px;border-top:1px solid var(--rule)}
+.detail-desc h2{
+  font-family:'Shippori Mincho','Hiragino Mincho ProN',serif;
+  font-size:13px;font-weight:600;letter-spacing:.2em;color:var(--gold);margin-bottom:12px;
+}
+.detail-desc h2 + p{margin-top:0}
+.detail-desc p{margin-top:14px;font-size:13.5px;line-height:2;color:var(--cream)}
+.detail-desc .detail-cook{
+  margin-top:16px;padding:13px 16px;
+  background:rgba(212,169,59,.06);border-left:2px solid var(--gold-dim);
+  font-size:13px;line-height:1.95;color:var(--cream)
+}
+.detail-desc .detail-cook b{display:block;font-size:11.5px;letter-spacing:.14em;color:var(--gold);margin-bottom:4px;font-weight:700}
+.detail-feat{margin-top:22px;padding-top:20px;border-top:1px solid rgba(212,169,59,.18)}
+.detail-feat ul{list-style:none}
+.detail-feat li{
+  position:relative;padding-left:18px;margin-top:9px;
+  font-size:12.5px;line-height:1.9;color:var(--muted);letter-spacing:.03em;
+}
+.detail-feat li::before{content:'—';position:absolute;left:0;color:var(--gold-dim)}
+.detail-rows{margin-top:22px;padding-top:20px;border-top:1px solid rgba(212,169,59,.18)}
+.detail-rows dl{display:grid;grid-template-columns:7em 1fr;gap:9px 14px;font-size:12.5px;line-height:1.8}
+.detail-rows dt{color:var(--gold-dim);letter-spacing:.08em}
+.detail-rows dd{color:var(--cream)}
+/* 栄養成分の出どころ（推定値・保存日数）。数値だけ出して但し書きを落とさない。 */
+.detail-src{margin-top:10px;font-size:11px;line-height:1.7;color:var(--muted);letter-spacing:.02em}
+
+/* 品番が無い／表に無いときのご案内。落ちない・行き先を失わせない。 */
+.detail-miss{
+  max-width:720px;margin:40px auto;padding:30px 26px;text-align:center;
+  background:var(--panel);border:1px solid var(--rule);
+}
+.detail-miss p{font-size:13.5px;line-height:2;color:var(--cream)}
+.detail-miss a{
+  display:inline-block;margin-top:18px;padding:12px 24px;
+  border:1px solid var(--gold);color:var(--gold-light);text-decoration:none;
+  font-size:12.5px;letter-spacing:.1em;
+}
+.detail-miss a:hover{background:rgba(212,169,59,.1)}
+
+@media(max-width:620px){
+  .detail-back{margin-top:20px;padding:0 4px}
+  .detail{margin-top:18px}
+  .detail-body{padding:20px 17px 24px}
+  .detail-body h1{font-size:19px}
+  .detail-desc p{font-size:13px;line-height:1.95}
+  .detail-rows dl{grid-template-columns:5.6em 1fr;font-size:12px}
+}
+
+/* 詳細ページの価格は一覧カードと同じ字形にそろえる（lining+tabular） */
+.detail-body h1, .detail-spec, .detail-rows dl, .detail-feat li, .detail-desc p{
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"lnum" 1, "tnum" 1;
+}
