@@ -130,7 +130,7 @@ body{
 .deadline-in{
   /* 🔴 PC・スマホとも必ず2段。折り返し任せ(flex-wrap)だと画面幅で1段になる。
      1列目＝金枠のラベル／2列目＝日付。列幅は広いほうのラベルにそろうので、
-     「ご注文期限」と「発送」の枠幅が同じになり、日付の頭も縦一直線になる。 */
+     「ご注文期限」と「お届け」の枠幅が同じになり、日付の頭も縦一直線になる。 */
   display:grid;
   grid-template-columns:max-content max-content;
   justify-content:center;align-items:center;
@@ -273,48 +273,6 @@ body{
 }
 .letter-note2{margin-top:8px!important;padding-top:0;border-top:0}
 
-/* ───────── DELIVERY ───────── */
-.delivery{margin:72px auto 0;max-width:980px;text-align:center}
-.delivery-t{
-  margin-top:14px;font-family:'Shippori Mincho',serif;
-  font-size:clamp(19px,3.2vw,24px);font-weight:600;letter-spacing:.16em;color:#fff;
-}
-.dopts{
-  margin-top:28px;display:grid;gap:14px;
-  grid-template-columns:repeat(3,1fr);text-align:left;
-}
-.dopt > input[type="radio"]{position:absolute;opacity:0;width:0;height:0}
-.dopt-box{
-  display:block;height:100%;padding:22px 20px 24px;
-  background:var(--panel);border:1px solid rgba(212,169,59,.22);
-  transition:border-color .2s,background .2s;position:relative;
-}
-.dopt-box::before{
-  content:"";position:absolute;top:22px;right:20px;
-  width:15px;height:15px;border:1px solid rgba(212,169,59,.55);border-radius:50%;
-}
-.dopt:hover .dopt-box{border-color:var(--gold)}
-.dopt > input[type="radio"]:checked + .dopt-box{
-  border-color:var(--gold);background:rgba(212,169,59,.08);
-}
-.dopt > input[type="radio"]:checked + .dopt-box::before{
-  background:var(--gold);box-shadow:inset 0 0 0 3px var(--panel);
-}
-.dopt-n{
-  display:block;font-family:'Shippori Mincho',serif;font-size:16px;
-  font-weight:600;color:#fff;letter-spacing:.08em;padding-right:26px;
-}
-.dopt-d{margin-top:12px;display:block;font-size:12.5px;line-height:1.95;color:#a8a59d}
-.dopt-date{display:block;margin-top:14px}
-.dopt-date input{
-  display:block;width:100%;min-width:0;max-width:100%;background:#0c0c0c;color:var(--gold-light);
-  border:1px solid rgba(212,169,59,.45);padding:10px 12px;
-  font-family:'Noto Sans JP',sans-serif;font-size:14px;letter-spacing:.06em;
-  color-scheme:dark;
-}
-.dopt-date input:disabled{opacity:.35}
-
-@media(max-width:899px){ .dopts{grid-template-columns:1fr} }
 
 /* ───────── NOTE ───────── */
 .note{
@@ -600,13 +558,6 @@ body.has-cart{padding-bottom:92px}
   .cartpanel-sum b{font-size:21px}
 }
 
-/* お届け方法が選ばれていないときの注意 */
-.dopts.needs-pick{outline:1px solid rgba(200,16,46,.55);outline-offset:8px}
-.deliv-warn{
-  display:none;margin-top:14px;font-size:12.5px;color:#ffb4b4;letter-spacing:.06em;
-}
-.deliv-warn.on{display:block}
-
 /* 残数に合わせて数量を減らしたときのお知らせ */
 .stock-note{
   display:none;max-width:720px;margin:22px auto 0;padding:13px 18px;
@@ -646,9 +597,9 @@ body.has-cart{padding-bottom:92px}
   <section class="deadline">
     <div class="deadline-in">
       <span class="deadline-k">ご注文期限</span>
-      <strong class="deadline-d">12<span class="u">月</span>15<span class="u">日</span><span class="dow">（火）</span></strong>
-      <span class="deadline-k">発送</span>
-      <strong class="deadline-d">12<span class="u">月</span>20<span class="u">日</span><span class="dow">（日）以降 順次</span></strong>
+      <strong class="deadline-d" data-senkou-date="close">12<span class="u">月</span>15<span class="u">日</span><span class="dow">（火）</span></strong>
+      <span class="deadline-k">お届け</span>
+      <strong class="deadline-d" data-senkou-date="min" data-senkou-suffix="以降">12<span class="u">月</span>24<span class="u">日</span><span class="dow">（木）以降</span></strong>
     </div>
   </section>
 
@@ -656,9 +607,9 @@ body.has-cart{padding-bottom:92px}
     <h3 class="howto-t">ご購入方法</h3>
     <ol>
       <li>気に入った商品を<em>「カートに入れる」</em>。数量は <em>＋ −</em> で調整していただけます。</li>
-      <li>ページ下の<em>「お届け方法」</em>をお選びください（ギフトとして送る／お届け日を指定する）。</li>
-      <li>カートから<em>ご注文手続き</em>へ。<em>ご住所をご入力いただくと送料が確定</em>いたします。</li>
-      <li><em>12月15日（火）</em>までのご注文で、<em>12月20日（日）以降</em> 順次発送いたします。</li>
+      <li>カートから<em>ご注文手続き</em>へ。<em>「お届け方法」</em>をお選びください（ギフトとして贈る／ご自宅へ単独でお届け）。</li>
+      <li>続けて<em>ご住所をご入力</em>いただくと、<em>送料が確定</em>いたします。</li>
+      <li><em data-senkou-date="close">12月15日（火）</em>までのご注文で、<em data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</em>のお届け日をご指定いただけます。</li>
     </ol>
   </section>
 
@@ -674,38 +625,13 @@ body.has-cart{padding-bottom:92px}
 
   <section id="cards"></section>
 
-  <section class="delivery">
-    <span class="sec-label">Delivery</span>
-    <h3 class="delivery-t">お届け方法をお選びください</h3>
-    <div class="dopts">
-      <label class="dopt">
-        <input type="radio" name="delivery" value="gift">
-        <span class="dopt-box">
-          <span class="dopt-n">ギフトとして送る</span>
-          <span class="dopt-d">ご指定のご住所へ直接お届けします。<br>のし・紙袋をお付けできます。</span>
-        </span>
-      </label>
-      <label class="dopt">
-        <input type="radio" name="delivery" value="date">
-        <span class="dopt-box">
-          <span class="dopt-n">お届け日を指定する</span>
-          <span class="dopt-d">お届け日は12月21日（月）以降でお選びいただけます。<br>お届け先のご住所によっては12月22日（火）以降となります。ご注文手続きでご住所をご入力いただくと確定します。</span>
-          <span class="dopt-date">
-            <input type="date" id="deliveryDate" min="2026-12-21" value="2026-12-21" disabled>
-          </span>
-        </span>
-      </label>
-    </div>
-    <p class="deliv-warn" id="delivWarn">お届け方法をお選びください。</p>
-  </section>
-
   <section class="note">
     <h3>ご案内</h3>
     <ul>
       <li>価格はすべて税込です。送料は、お届け先の都道府県によって異なります。</li>
       <li>冷凍便でお届けいたします。</li>
       <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
-      <li>12月15日（火）までのご注文で、12月20日（日）以降 順次発送いたします。</li>
+      <li><span data-senkou-date="close">12月15日（火）</span>までのご注文で、<span data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</span>のお届けとなります。</li>
     </ul>
   </section>
 </main>
@@ -742,14 +668,14 @@ body.has-cart{padding-bottom:92px}
     <span class="cartbar-see"><span id="cartSeeLabel">カートを見る</span><span class="caret" aria-hidden="true">▲</span></span>
   </button>
 
-  <p class="cartbar-note">お届け方法をお選びいただいてからお進みください。</p>
+  <p class="cartbar-note">お届け方法（ギフト／お届け日のご指定など）は、ご注文手続きでお選びいただけます。</p>
 </div>
 
 <script src="public/js/analytics.js?v=006" defer></script>
 <script src="public/js/sale-close.js?v=005"></script>
 <!-- 🧮 受注上限表（正本）。下のインライン script より先に読む -->
 <script src="public/js/senkou-limits.js?v=001"></script>
-<script src="public/js/senkou-delivery.js?v=002"></script>
+<script src="public/js/senkou-delivery.js?v=003"></script>
 <script>
 (function () {
   'use strict';
@@ -757,9 +683,10 @@ body.has-cart{padding-bottom:92px}
   /* ============================================================
      公式LINEご登録者向け 特別価格（非公開・URL案内のみ）
      ------------------------------------------------------------
-     🟩 senkou.html（定期便ご利用者向け・ご注文期限12/10）の姉妹ページ。
-        違いは ①価格（定期便より高い） ②ご注文期限 12/13 ③「年末の定期便に
-        同梱」を出さない（定期便の方だけの選択肢なので）、の3点だけ。
+     🟩 senkou.html（定期便ご利用者向け）の姉妹ページ。
+        違いは ①価格（定期便より高い） ②「年末の定期便に同梱」を出さない
+        （定期便の方だけの選択肢なので）、の2点だけ。
+        ご注文期限は 2026-12-10 に両方 12/15（火）へそろった。
      🔴 内部名(name)の PREFIX は senkou.html と同じ '先行｜' のまま。
         checkout.html / GAS / senkou-limits.js / senkou-shipping.js /
         sale-close.js はすべて '先行｜' で引いているので、ここを変えると
@@ -796,22 +723,60 @@ body.has-cart{padding-bottom:92px}
      そろえてある（あちらは秒を補わないので「12/16 00:00」と書いて 12/15
      いっぱいで閉じる）。
      🔴 sale-close.js は商品名で引くので senkou.html と同じ行を見る＝締切は
-        2枚で共有。遅い方（LINE版の12/15）にそろえてあるので、定期便先行
-        （senkou.html・期限12/13）のカートに入れたままの分も 12/15 まで決済
-        できる。店頭の表示と新規のカート追加は、各ページの ORDER_CLOSE_AT が
-        別々に止める。 */
+        2枚で共有。2026-12-10 の変更で senkou.html も 12/15（火）になり、
+        2枚とも同じ期限になった。店頭の表示と新規のカート追加は、各ページの
+        ORDER_CLOSE_AT が止める。 */
   var ORDER_CLOSE_AT = new Date('2026-12-16T00:00:00+09:00');
-  /* お届け日の下限。12/20 発送なので着は 12/21（月）以降。
-     このページには住所の入力が無いので、いちばん早い 12/21（西日本22県）を下限にする
-     （2026-12-06 田崎さん承認。西日本のお客様が 12/21 を入れられなかったため）。
-     🔴 東日本の床（12/22）は checkout.html が宛先の都道府県で上げる。正本は
-        gas/Code.gs の WEST_NEXTDAY_PREFS、写しが public/js/senkou-delivery.js。
-        ここに県別の表を持たせないこと。 */
-  var DELIV_MIN = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
-    ? window.EDA_SENKOU_DELIVERY.MIN_WEST : '2026-12-21';
   /* 🎁「年末の定期便に同梱」のお届け日（固定）。正本は public/js/senkou-delivery.js。 */
   var TEIKIBIN_DATE = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
     ? window.EDA_SENKOU_DELIVERY.TEIKIBIN_DATE : '2026-12-30';
+
+
+  /* ============================================================
+     📅 画面に出す日付は、ここ1か所から描く（直書きしない）
+     ------------------------------------------------------------
+     ・ご注文期限 … ORDER_CLOSE_AT の1つ前の日（栓と必ず同じ日になる）
+     ・最短お届け … public/js/senkou-delivery.js の MIN_WEST（正本）
+     HTML に書いてある日付は、JS が読めなかったときのための控えで、
+     読めれば必ずここで上書きする。日付を変えるときは定数だけを直す。
+     ============================================================ */
+  var DELIV_MIN_YMD = (typeof window !== 'undefined' && window.EDA_SENKOU_DELIVERY)
+    ? window.EDA_SENKOU_DELIVERY.MIN_WEST : '';
+  var CLOSE_YMD = (function () {
+    var d = new Date(ORDER_CLOSE_AT.getTime() - 1);   /* 12/16 00:00 の1つ前 ＝ 12/15 */
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  })();
+  function dateLabel(ymd) {
+    if (!ymd) return '';
+    if (window.EDA_SENKOU_DELIVERY) return window.EDA_SENKOU_DELIVERY.labelOf(ymd);
+    var p = String(ymd).split('-');
+    if (p.length < 3) return '';
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + ['日','月','火','水','木','金','土'][d.getDay()] + '）';
+  }
+  /* 期限帯の大きな数字（12<span class="u">月</span>15<span class="u">日</span><span class="dow">（火）</span>） */
+  function bigDateHtml(ymd, suffix) {
+    var p = String(ymd || '').split('-');
+    if (p.length < 3) return '';
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return (d.getMonth() + 1) + '<span class="u">月</span>' + d.getDate() + '<span class="u">日</span>'
+      + '<span class="dow">（' + ['日','月','火','水','木','金','土'][d.getDay()] + '）' + (suffix || '') + '</span>';
+  }
+  function paintDates() {
+    var els = document.querySelectorAll('[data-senkou-date]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var which = el.getAttribute('data-senkou-date');
+      var ymd = (which === 'close') ? CLOSE_YMD
+              : (which === 'teikibin') ? TEIKIBIN_DATE
+              : DELIV_MIN_YMD;
+      if (!ymd) continue;                                  /* 読めなければ HTML の控えのまま */
+      var sfx = el.getAttribute('data-senkou-suffix') || '';
+      if (el.classList.contains('deadline-d')) el.innerHTML = bigDateHtml(ymd, sfx);
+      else el.textContent = dateLabel(ymd) + sfx;
+    }
+  }
 
   var ITEMS = [
     {pid:'SENKOU-01', vid:'SENKOU-SIRLOIN', cat:'steak', img:'sirloin.jpg',
@@ -891,13 +856,6 @@ body.has-cart{padding-bottom:92px}
 
   var CART_KEY = 'eda-cart';
   var DELIV_KEY = 'eda-senkou-delivery';
-  var DELIV_LABELS = {
-    gift: 'ギフトとして送る',
-    /* teikibin はこのページでは選べない（ラジオを置いていない）。
-       localStorage の持ち越しを描くときに文字が要るので表だけ残す。 */
-    teikibin: '年末の定期便に同梱',
-    date: 'お届け日を指定する'
-  };
 
   function yen(n) { return Number(n || 0).toLocaleString('ja-JP'); }
   function readCart() {
@@ -1047,7 +1005,10 @@ body.has-cart{padding-bottom:92px}
         variant: it.variant,
         variantBase: it.variant,        /* お届け方法を後から付け直すための素の値 */
         price: it.now, qty: q, img: IMG + it.img, stripePriceId: '',
-        senkou: true
+        senkou: true,
+        /* 🟩 出所の印。ご注文手続きの3択で「年末の定期便に同梱」を出すかの判定に使う
+           （'line' は公式LINE版＝定期便の方だけの選択肢なので出さない）。 */
+        senkouSrc: SENKOU_SRC
       });
     }
     writeCart(cart);
@@ -1071,7 +1032,7 @@ body.has-cart{padding-bottom:92px}
   }
 
   /* 🔴 カートから先行品が1点も無くなったら、お届け方法の控えも消す。
-     stampCart が書いた 'eda-senkou-delivery' と 'eda-deliv-date'（12/30 など）が残ると、
+     ご注文手続きで選ばれた 'eda-senkou-delivery' と 'eda-deliv-date'（12/30 など）が残ると、
      checkout.html は先行品の有無に関係なくその日付を入れるので、
      あとで買う通常の注文のお届け希望日まで 12/30 で埋まってしまう。 */
   function syncSenkouKeys() {
@@ -1156,77 +1117,54 @@ body.has-cart{padding-bottom:92px}
     if (it) { PENDING[it.vid] = 1; paintCardActions(it.vid); }
   }
 
-  /* ---------- お届け方法（3択）----------
-     🔴 この選択を注文データに残すために2か所へ書く:
-        ① カートの各行の variant 末尾（orders の items_json に入る）
-        ② localStorage 'eda-senkou-delivery' → checkout.html が
-           destinations[0].senkou に積む（orders の destinations_json に入る）
-     どちらも GAS 側の改修を要しない経路。 */
-  function pickedMethod() {
-    var r = document.querySelector('input[name="delivery"]:checked');
-    return r ? r.value : '';
-  }
-  function pickedDate() {
-    var el = document.getElementById('deliveryDate');
-    return el ? el.value : '';
-  }
-  /* 日付欄の下限は DELIV_MIN（＝senkou-delivery.js の MIN_WEST）から入れる。
-     HTML 側の min/value 直書きは JS が読めなかったときのフォールバック。 */
-  (function () {
-    var el = document.getElementById('deliveryDate');
-    if (!el) return;
-    el.min = DELIV_MIN;
-    if (!el.value || el.value < DELIV_MIN) el.value = DELIV_MIN;
-  })();
-  /* 🔴 日付は入れない。明細の variant はご注文確認メールにそのまま出るので、
-     決済ページでお届け日を変えられたときに古い日付が残ってしまう。
-     日付は checkout.html の「お届け希望日」が正で、そちらが注文に入る。
-     ここで残すのは「お届け方法」だけ。 */
-  function methodLabel(m) {
-    return DELIV_LABELS[m] || '';
-  }
+  var SENKOU_SRC = 'line';
 
-  function stampCart(m, d) {
-    var suffix = '／お届け: ' + methodLabel(m);
-    var cart = readCart().map(function (c) {
-      if (!c || !c.senkou) return c;
-      var base = c.variantBase || c.variant || '';
-      c.variantBase = base;
-      c.variant = base + suffix;
-      return c;
-    });
-    writeCart(cart);
+  /* 🟩 この変更より前に作られたカートの行には senkouSrc が入っていない。
+     ご注文手続きの3択は、印が無いと「年末の定期便に同梱」を出さない（安全側）ので、
+     このページを開いた時点で、自分のカタログの品番と値段に一致する行へ印を打ち直す。
+     🔴 値段まで見るのは、品番が2枚で同じで値段だけが違うため（取り違え防止）。 */
+  function stampSenkouSrc() {
     try {
-      /* 🔴 書き換える前に、前回このページが書いた控えを取っておく。
-         下で 'eda-deliv-date' を消してよいかの判断に使う。 */
-      var prevSk = null;
-      try { prevSk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null'); } catch (e2) {}
-      /* localStorage 側（決済ページのバナー表示用）には日付も持たせる。
-         こちらは画面に出すだけで、注文データの日付は checkout.html のお届け希望日が正。 */
-      localStorage.setItem(DELIV_KEY, JSON.stringify({
-        method: m, label: methodLabel(m), date: (m === 'date' ? d : ''), minDate: DELIV_MIN
-      }));
-      /* 🎁「年末の定期便に同梱」は 12月30日（水）お届けで固定（2026-12-03 田崎さん確定）。
-         日付は選ばせないので、ここで決め打ちして決済ページへ渡す。 */
-      if (m === 'teikibin') localStorage.setItem('eda-deliv-date', TEIKIBIN_DATE);
-      else if (m === 'date' && d) localStorage.setItem('eda-deliv-date', d);
-      else {
-        /* 「ギフトとして送る」＝このページではお届け日を指定しない。
-           🔴 'eda-deliv-date' はこのページ専用のキーではない（shop.html / products.html の
-              カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様が
-              ショップで選んだお届け希望日が無言で消える。syncSenkouKeys と同じく
-              **前回このページが書いた値と一致するときだけ**消す。 */
-        var mine = prevSk ? ((prevSk.method === 'teikibin') ? TEIKIBIN_DATE : (prevSk.date || '')) : '';
-        var cur = localStorage.getItem('eda-deliv-date');
-        if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
-      }
+      var cart = readCart();
+      var changed = false;
+      cart.forEach(function (c) {
+        if (!c || !c.senkou || c.senkouSrc) return;
+        var it = byVid(c.variantId);
+        if (!it || Number(c.price) !== Number(it.now)) return;
+        c.senkouSrc = SENKOU_SRC;
+        changed = true;
+      });
+      if (changed) localStorage.setItem(CART_KEY, JSON.stringify(cart));
     } catch (e) {}
   }
 
-  function warn(on) {
-    document.getElementById('delivWarn').classList.toggle('on', on);
-    document.querySelector('.dopts').classList.toggle('needs-pick', on);
-    if (on) document.querySelector('.delivery').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  /* ---------- お届け方法 ----------
+     🔴 2026-12-10、3択は **ご注文手続きページ（checkout.html）** に移した。
+        このページでは選ばせない＝「ご注文手続きへ」はそのまま進む。
+        選ばれた内容を注文データに残す2つの経路（明細の variant 末尾と
+        localStorage 'eda-senkou-delivery'）は checkout.html 側が書く。
+     🔴 だから、このページに残っていた控えは起動時に捨てる。移設前に選ばれた値が
+        端末に残っていると、お客様がご注文手続きで選び直していないのに
+        12/30 などが入ってしまう。 */
+  function clearSenkouDeliveryChoice() {
+    try {
+      var prevSk = null;
+      try { prevSk = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null'); } catch (e2) {}
+      if (!prevSk) { localStorage.removeItem(DELIV_KEY); return; }
+      /* 🔴 ご注文手続きで選ばれた新しい形（v:2 以上）には触らない。
+         消すと、品を足そうとこのページへ戻っただけでお届け方法が無言で未選択に戻り、
+         控え(eda-checkout-form)に残った 12月30日 だけがお届け希望日に出たままになる。
+         捨てるのは移設前の古い控え（v が無いもの）だけ。 */
+      if (Number(prevSk.v) >= 2) return;
+      /* 🔴 'eda-deliv-date' はこのページ専用のキーではない（shop.html / products.html の
+         カート内「お届け希望日」も同じキーに書く）。無条件に消すと、お客様が
+         ショップで選んだお届け希望日が無言で消える。
+         **先行販売の控えが書いた値と一致するときだけ**消す。 */
+      var mine = (prevSk.method === 'teikibin') ? TEIKIBIN_DATE : (prevSk.date || '');
+      var cur = localStorage.getItem('eda-deliv-date');
+      if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+      localStorage.removeItem(DELIV_KEY);
+    } catch (e) {}
   }
 
   /* ---------- 絞り込み ---------- */
@@ -1308,6 +1246,11 @@ body.has-cart{padding-bottom:92px}
     /* 🔴 先行品がカートに1点も無い状態で開いたときも、前回の控えを片付けておく
        （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。 */
     syncSenkouKeys();
+    /* 🔴 お届け方法はご注文手続きページで選んでいただく（2026-12-10 移設）。
+       移設前にこのページで選ばれた控えが端末に残っていたら、ここで捨てる。 */
+    clearSenkouDeliveryChoice();
+    stampSenkouSrc();
+    paintDates();
     render();
     paintCartBar();
     syncRemaining();
@@ -1340,14 +1283,6 @@ body.has-cart{padding-bottom:92px}
       }
     });
 
-    document.querySelectorAll('input[name="delivery"]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        var m = pickedMethod();
-        document.getElementById('deliveryDate').disabled = (m !== 'date');
-        if (m) warn(false);
-      });
-    });
-
     /* カートバーを押すと中身が開く／もう一度押すと閉じる */
     document.getElementById('cartToggle').addEventListener('click', function () {
       openCart(document.getElementById('cartPanel').hidden);
@@ -1360,20 +1295,11 @@ body.has-cart{padding-bottom:92px}
 
     document.getElementById('toCheckout').addEventListener('click', function (e) {
       e.preventDefault();
-      if (closed()) { alert('ご注文の受付は12月15日（火）で終了いたしました。'); return; }
-      var m = pickedMethod();
-      if (!m) {
-        document.getElementById('delivWarn').textContent = 'お届け方法をお選びください。';
-        warn(true); return;
-      }
-      var d = pickedDate();
-      if (m === 'date' && (!d || d < DELIV_MIN)) {
-        warn(true);
-        document.getElementById('delivWarn').textContent = 'お届け日は12月21日（月）以降をお選びください。';
-        return;
-      }
-      stampCart(m, d);
-      location.href = (m === 'gift') ? 'checkout.html?mode=gift' : 'checkout.html';
+      if (closed()) { alert('ご注文の受付は' + dateLabel(CLOSE_YMD) + 'で終了いたしました。'); return; }
+      /* 🔴 お届け方法はご注文手続きページで選んでいただく（2026-12-10 移設）。
+         ここでは何も栓をしない＝そのまま進む。ギフトかどうかで画面の組み立てが
+         変わる ?mode=gift も、あちらで選ばれた時点で付け直される。 */
+      location.href = 'checkout.html';
     });
 
     try {

@@ -1305,6 +1305,47 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
 /* 装飾的な無限アニメはビューポート外で停止 */
 .animate-paused-when-offscreen { animation-play-state: paused; }
 .animate-paused-when-offscreen.in-view { animation-play-state: running; }
+
+/* ============================================================
+   🎍 先行販売のお届け方法（3択）— 2026-12-10 この画面へ移設
+   ------------------------------------------------------------
+   もとは senkou.html / senkou-line.html のページ下にあった。
+   お届け先のご入力より手前に置く＝贈り先の欄を出す前に決めていただく。
+   🔴 先行品がカートに入っているときだけ出す（renderSenkouDeliveryPicker）。
+   ============================================================ */
+.sk-opts { display: grid; grid-template-columns: 1fr; gap: 10px; }   /* 文が長いので常に縦1列 */
+.sk-opt { position: relative; display: block; cursor: pointer; }
+.sk-opt > input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.sk-opt-box {
+  display: block; padding: 14px 16px 14px 42px; position: relative;
+  border: 1.5px solid rgba(0,0,0,0.12); border-radius: 10px; background: #fff;
+  transition: border-color .15s, background .15s;
+}
+.sk-opt-box::before {
+  content: ''; position: absolute; left: 15px; top: 17px; width: 15px; height: 15px;
+  border: 1.5px solid rgba(0,0,0,0.3); border-radius: 50%; background: #fff;
+}
+.sk-opt:hover .sk-opt-box { border-color: var(--color-gold); }
+.sk-opt > input[type="radio"]:checked + .sk-opt-box {
+  border-color: var(--color-forest); background: rgba(15,61,46,0.04);
+}
+.sk-opt > input[type="radio"]:checked + .sk-opt-box::before {
+  border-color: var(--color-forest); box-shadow: inset 0 0 0 3.5px var(--color-forest);
+}
+.sk-opt > input[type="radio"]:focus-visible + .sk-opt-box { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+.sk-opt-n { display: block; font-size: 14px; font-weight: 700; color: var(--color-forest); }
+.sk-opt-d { display: block; margin-top: 6px; font-size: 12px; line-height: 1.8; color: var(--color-ink-muted); }
+.sk-opt-date { display: block; margin-top: 10px; }
+.sk-opt-date input {
+  font: inherit; font-size: 14px; padding: 9px 10px; border: 1.5px solid rgba(0,0,0,0.18);
+  border-radius: 8px; background: #fff; color: var(--color-ink);
+}
+.sk-opt-date input:disabled { opacity: .4; }
+.sk-opts.needs-pick { outline: 1px solid rgba(200,16,46,.55); outline-offset: 8px; border-radius: 12px; }
+.sk-warn {
+  display: none; margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: #C8102E; line-height: 1.7;
+}
+.sk-warn.on { display: block; }
 </style>
 <link rel="stylesheet" href="public/css/eda-core.css?v=20261210a">
 <link rel="stylesheet" href="public/css/jp-typography.css?v=20260824a">
@@ -1390,6 +1431,17 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
  <!-- 売り切れ商品の警告。renderModeBanner が #orderModeBannerArea を毎回上書きするので別枠。 -->
  <div id="stockAlertArea"></div>
  <div class="order-list" id="orderList"></div>
+ </div>
+
+ <!-- 🎍 先行販売のお届け方法（3択）。先行品がカートに入っているときだけ出す。
+      🔴 お届け先（②）より手前に置く。贈り先の欄を出す前に決めていただくため。
+      🔴 番号は振らない。②③④の番号と applyGiftLayout() の番号付け替えを動かさないため。 -->
+ <div class="checkout-block" id="senkouDeliveryBlock" style="display:none">
+ <div class="checkout-block-head">
+ <span class="checkout-block-title">お届け方法をお選びください</span>
+ </div>
+ <div class="sk-opts" id="senkouDeliveryOpts"></div>
+ <p class="sk-warn" id="senkouDeliveryWarn"></p>
  </div>
 
  <!-- ② 配送先（destination ごとにグループ表示） -->
@@ -1553,7 +1605,7 @@ h1, h2, h3, h4 { font-weight: 400; margin: 0; }
         （2026-12-03 レビュー指摘。以前は </body> 直前に置いていて効いていなかった） -->
 <script src="public/js/senkou-shipping.js?v=002"></script>
 <script src="public/js/senkou-limits.js?v=001"></script>
-<script src="public/js/senkou-delivery.js?v=002"></script>
+<script src="public/js/senkou-delivery.js?v=003"></script>
 <script>
 /* ============================================================
  * 4購入導線統合 Checkout — Mode 自動判定
@@ -1662,7 +1714,7 @@ async function runSenkouSubscriberCheck() {
     if (!SENKOU_SUB_GATE_STRICT) return;
     /* ご利用が確認できなかった → 日付指定に切り替えてご案内する */
     const sk = (destinations[0] && destinations[0].senkou) || {};
-    sk.method = 'date'; sk.label = 'お届け日を指定する'; sk.date = '';
+    sk.method = 'date'; sk.label = SENKOU_DELIVERY_LABELS.date; sk.date = '';
     destinations[0].senkou = sk;
     try { localStorage.setItem('eda-senkou-delivery', JSON.stringify(sk)); } catch (e) {}
     /* 🔴 明細の variant 末尾（senkou.html の stampCart が付けた「／お届け: 年末の定期便に同梱」）も
@@ -1685,8 +1737,11 @@ async function runSenkouSubscriberCheck() {
       area.insertAdjacentHTML('afterbegin',
         '<div class="senkou-sub-note" style="margin:0 0 14px;padding:14px 16px;background:#FFF8E8;'
         + 'border:1px solid rgba(212,169,59,.5);border-radius:10px;font-size:13px;line-height:1.7;color:#6B4E12">'
-        + '「年末の定期便に同梱」は、定期便をご利用中の方のお箱に入れてお届けする方法です。<br>'
-        + 'ご利用が確認できなかったため、<strong>お届け日を指定してのお届け</strong>に切り替えました。'
+        /* 🔴 SENKOU_SUB_GATE_STRICT を true にする日は、この2語も3択の見出し
+           （SENKOU_DELIVERY_LABELS）から引く形に直すこと。いまは通らない分岐なので
+           旧い語のまま残している（2026-12-10）。 */
+        + '「' + SENKOU_DELIVERY_LABELS.teikibin + '」は、定期便をご利用中の方のお箱に入れてお届けする方法です。<br>'
+        + 'ご利用が確認できなかったため、<strong>' + SENKOU_DELIVERY_LABELS.date + '</strong>に切り替えました。'
         + 'お心当たりのある方はお手数ですが<a href="https://line.me/R/ti/p/@706sgiuq" target="_blank" rel="noopener" style="color:#06C755;text-decoration:underline">公式LINE</a>までご連絡ください。'
         + '</div>');
     }
@@ -2079,6 +2134,18 @@ function saveCheckoutForm() {
    if (d.delivery) o.delivery = d.delivery;
    return o;
   });
+  /* 🎍 先行販売のお届け方法（3択）を切り替えると、ギフト導線に入り直すため宛先の数が
+     一時的に減る。そのまま上書きすると、せっかくご入力いただいた贈り先のご住所が
+     控えから消える（切り替えて戻ると空になる）。いま画面に無い分の控えは残す。
+     🔴 先行品がカートに入っているときだけ。通常の注文の控えの挙動は変えない。 */
+  try {
+   if (senkouInCart()) {
+    const _prev = JSON.parse(localStorage.getItem(FORM_KEY) || 'null');
+    if (_prev && _prev.rows && _prev.rows.length > rows.length) {
+     for (let _i = rows.length; _i < _prev.rows.length; _i++) rows.push(_prev.rows[_i]);
+    }
+   }
+  } catch (e) {}
   const any = rows.some(function (o) { return FORM_FIELDS.some(function (k) { return o[k]; }); });
   if (!any) { localStorage.removeItem(FORM_KEY); return; }
   localStorage.setItem(FORM_KEY, JSON.stringify({ ts: Date.now(), rows: rows }));
@@ -2317,23 +2384,25 @@ var gPreorder = { items: [], date: null, iso: '', label: '' };
    ------------------------------------------------------------
    ・商品名は '先行｜' で始まる。products シートには登録していないので、
      在庫判定(validateStockBeforeCheckout)も freeShip も効かない。
-   ・お届けは 2026-12-21（月）以降のみ（12/20 発送のため）。下限をこの日まで持ち上げる
+   ・お届けは 2026-12-24（木）以降のみ（全国一律・2026-12-10 田崎さん確定）。下限をこの日まで持ち上げる
      （_deliveryBounds の min）。senkou.html 側の date input も同じ下限。
    ・senkou.html で選ばれたお届け方法（ギフト／定期便に同梱／日付指定）は
      localStorage 'eda-senkou-delivery' で渡ってくる。それを
      destinations[0].senkou に積む＝ orders の destinations_json に残る。
      各明細の variant 末尾にも同じ文言が入っている（items_json 側）。
-   🔴 ご注文期限 2026-12-13 の栓は public/js/sale-close.js 側。
+   🔴 ご注文期限 2026-12-15（火）いっぱいの栓は public/js/sale-close.js 側。
+   🔴 発送日は画面に出さない（2026-12-10 田崎さん確定）。お客様には着日だけをご案内する。
    ============================================================ */
 var SENKOU_PREFIX = '先行｜';
 /* 📅 お届け日の下限は「宛先の都道府県」で決まる（2026-12-03 田崎さん確定・案1）。
-   発送は 12/20 以降。西日本22県は翌日着＝12/21（月）、それ以外は翌々日着＝12/22（火）。
-   都道府県が未入力のときは遅い方（12/22）に倒す＝ヤマトが守れない日付を送り状に入れない。
-   県の分け方の正本は gas/Code.gs の WEST_NEXTDAY_PREFS。写しが public/js/senkou-delivery.js。
-   🔴 定数1つで全国を縛らないこと（以前は一律 2026-12-21 で、東日本は守れなかった）。 */
+   🔴 2026-12-10 田崎さん確定で**全国一律 12/24（木）**になった。県別の出し分けは
+      MIN_WEST と MIN_EAST が同じ日になっているため効かない（仕組みは残してある）。
+      分け直すときは public/js/senkou-delivery.js の MIN_EAST を戻すだけでよく、
+      このファイルは直さなくて済む。県の分け方の正本は gas/Code.gs の WEST_NEXTDAY_PREFS。
+   🔴 日付をこのファイルに直書きしないこと（以前は一律 2026-12-21 の直書きで、東日本は守れなかった）。 */
 function senkouMinDateFor(pref) {
   var D = window.EDA_SENKOU_DELIVERY;
-  return D ? D.minDateFor(pref) : '2026-12-22';   /* 読めないときも遅い方に倒す */
+  return D ? D.minDateFor(pref) : '2026-12-24';   /* 読めないときは全国一律の最短お届け日 */
 }
 /* 🎁 先行販売の明細に付いている「／お届け: ◯◯」を書き直す。
    ここを直さないと、ご注文確認メールの明細に事実でないお届け方法が印字される
@@ -2345,21 +2414,38 @@ function restampSenkouVariants(fallbackLabel) {
   /* 🔴 明細ごとに、その品が実際に行く先で決める。
      1つの注文でも「自宅の品は同梱・ギフト宛の品は別送」が同時に起きるので、
      全行を同じ文言にすると片方が事実と違う（メールにそのまま出る）。 */
-  var label = fallbackLabel || 'お届け日を指定する';
+  var label = fallbackLabel || SENKOU_DELIVERY_LABELS.date;
   var d = (typeof findItemDestination === 'function') ? findItemDestination(i) : null;
   if (d) {
    /* 🔴 行き先が分かっているなら fallback は使わない。
       ご自宅（非ギフト・同梱でもない）に「ギフトとして送る」が残ると、
       ご注文確認メールに事実でないことが出る（ギフトの割り当てを忘れた方で起きる）。 */
    var idx = (destinations || []).indexOf(d);
-   if (destIsSenkouTeikibin(d, idx)) label = '年末の定期便に同梱';
-   else if (d.type === 'gift') label = 'ギフトとして送る';
-   else label = 'お届け日を指定する';
+   /* 🔴 呼び名は SENKOU_DELIVERY_LABELS の1か所から引く。画面の見出しと
+      ご注文確認メールの明細で言葉が割れないように、変えるときはあちらだけを直す。
+      ⚠️ ここを変えると items_json に入る文言が変わる＝すでに通った注文と
+         言葉が揃わなくなるので、田崎さんの承認なしに変えないこと。 */
+   if (destIsSenkouTeikibin(d, idx)) label = SENKOU_DELIVERY_LABELS.teikibin;
+   else if (d.type === 'gift') label = SENKOU_DELIVERY_LABELS.gift;
+   else label = SENKOU_DELIVERY_LABELS.date;
   }
   var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
   var next = base + '／お届け: ' + label;
   c.variantBase = base;
   if (c.variant !== next) { c.variant = next; changed = true; }
+ });
+ if (changed) { try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {} }
+ return changed;
+}
+
+/* 明細の「／お届け: ◯◯」を外す。お届け方法がまだ選ばれていないときに使う。 */
+function senkouStripVariantStamps() {
+ var changed = false;
+ (cartItems || []).forEach(function (c) {
+  if (!c || !c.senkou) return;
+  var base = c.variantBase || String(c.variant || '').split('／お届け: ')[0];
+  c.variantBase = base;
+  if (c.variant !== base) { c.variant = base; changed = true; }
  });
  if (changed) { try { localStorage.setItem(CART_KEY, JSON.stringify(cartItems)); } catch (e) {} }
  return changed;
@@ -2429,7 +2515,326 @@ function destIsSenkouTeikibin(d, dIdx) {
 }
 function senkouMinLabelFor(pref) {
   var D = window.EDA_SENKOU_DELIVERY;
-  return D ? D.labelOf(D.minDateFor(pref)) : '12月22日（火）';
+  return D ? D.labelOf(D.minDateFor(pref)) : '12月24日（木）';
+}
+
+/* ============================================================
+   🎍 お届け方法（3択）— 2026-12-10 senkou.html / senkou-line.html から移設
+   ------------------------------------------------------------
+   もとは先行販売ページの下にあり、選ばないと「ご注文手続きへ」に進めなかった。
+   いまはこの画面（お届け先のご入力より手前）で選んでいただく。
+   ・先行品がカートに入っているときだけ出す
+   ・選ばないと注文を確定できない（placeOrder で止める）
+   ・選ばれた内容の持ち方は従来どおり localStorage 'eda-senkou-delivery'。
+     既存の読み出し（destinations[0].senkou / senkouMethod / destIsSenkouTeikibin /
+     restampSenkouVariants / resolveDestDelivery の _senkouFloor）はそのまま効く。
+   🔴 お届け日の下限は直書きしない。正本は gas/Code.gs の WEST_NEXTDAY_PREFS、
+      写しが public/js/senkou-delivery.js。文言の日付もそこから作る。
+   ============================================================ */
+
+/* 👇 お客様に見える文言はここだけ。田崎さんの最終確認後はこの1か所を差し替える。
+   {MIN_WEST} {MIN_EAST} {TEIKIBIN} は senkou-delivery.js の日付に置き換わる。 */
+var SENKOU_DELIVERY_COPY = {
+ heading: 'お届け方法をお選びください',
+ gift: {
+  n: 'ギフトとして贈る',
+  d: 'ご指定のご住所へ直接お届けします。のし・紙袋をお付けできます。'
+ },
+ teikibin: {
+  n: '年末の定期便に同梱する',
+  d: '{TEIKIBIN}お届けの定期便と同じお箱でお届けします。定期便をご利用中の方のみ。ご自宅へのお届けにかぎります（贈り先への直送はできません）。'
+ },
+ date: {
+  n: 'ご自宅へ単独でお届け',
+  d: 'お届け日は{MIN_WEST}以降でご指定いただけます。'
+ },
+ dateLabel: 'お届け日',
+ warnNoPick: 'お届け方法をお選びください。',
+ warnDate: 'お届け日は{MIN_WEST}以降をお選びください。',
+ /* 宛先の都道府県でお届け日が後ろにずれたときに、その場で出す1行 */
+ /* 📅 いまは最短お届けが全国一律なので、この文は出番が無い。
+    県別に分け直したときのために残してある。 */
+ bumped: 'お届け先のご住所では{MIN_WEST}のお届けができないため、お届け日を{DATE}に変更させていただきました。'
+};
+/* 注文データ・ご注文確認メールに残る呼び名（明細の「／お届け: ◯◯」）。
+   🔴 2026-12-10 から **3択の見出しと同じ語**にそろえた。
+      明細（ご注文内容）・その上の帯・3択の見出しは同じ画面に同時に出るので、
+      言い方が違うとお客様が別物だと受け取る。
+      ＝呼び名の正本は SENKOU_DELIVERY_COPY の n。ここは引いているだけ。
+   ⚠️ これより前に通った注文の明細には、旧い3語
+      （ギフトとして送る／年末の定期便に同梱／お届け日を指定する）が残っている。 */
+function senkouLabelOf(m) {
+ var c = SENKOU_DELIVERY_COPY[m];
+ return c ? senkouCopy(c.n) : '';
+}
+var SENKOU_DELIVERY_LABELS = {
+ get gift() { return senkouLabelOf('gift'); },
+ get teikibin() { return senkouLabelOf('teikibin'); },
+ get date() { return senkouLabelOf('date'); }
+};
+var SENKOU_DELIV_KEY = 'eda-senkou-delivery';
+/* 控えの形。2 = この画面で選ぶ方式。1（＝先行販売ページで選んでいた頃の控え）は
+   お客様の端末に残っていても使わずに捨てる＝古い 12/30 等が無言で入るのを防ぐ。 */
+var SENKOU_DELIV_SCHEMA = 2;
+
+function senkouCopy(t) {
+ var D = window.EDA_SENKOU_DELIVERY;
+ return String(t || '')
+  .replace(/\{MIN_WEST\}/g, D ? D.labelOf(D.MIN_WEST) : '12月24日（木）')
+  .replace(/\{MIN_EAST\}/g, D ? D.labelOf(D.MIN_EAST) : '12月24日（木）')
+  .replace(/\{TEIKIBIN\}/g, senkouTeikibinLabel());
+}
+/* 日付欄の下限。🔴 senkou-delivery.js の MIN_WEST から読む（直書きしない）。
+   県別の床（東日本=MIN_EAST）は、ご住所が入った時点で deliveryFieldHtml と
+   resolveDestDelivery の _senkouFloor が必ず当てる。 */
+function senkouPickerMinYmd() {
+ var D = window.EDA_SENKOU_DELIVERY;
+ /* ⚠️ 読めなかったときだけ早い方(西日本の床)に倒す。senkouMinDateFor / senkouMinLabelFor
+    の「遅い方に倒す」とは逆向きだが、これは画面の日付欄の下限だけで、注文に入る日付は
+    resolveDestDelivery の _senkouFloor が県別の床で必ず当てる。西日本のお客様が
+    早い方の日付を選べなくなる方が実害が大きいので、ここは意図的にこの向き。
+    （いまは MIN_WEST と MIN_EAST が同じ日なので差は出ない） */
+ return (D && D.MIN_WEST) || '2026-12-24';
+}
+function senkouPickerDate() {
+ var el = document.getElementById('senkouDeliveryDate');
+ return el ? el.value : '';
+}
+/* 🟩 LINE版（senkou-line.html）は「年末の定期便に同梱」を出さない（定期便ご利用の方
+   だけの選択肢）。カートの行に入っている senkouSrc で見分ける。
+   🔴 印の無い行（この変更より前に作られたカート）は出さない方に倒す。
+      定期便をご利用でない方に、存在しない「定期便のお箱」を選ばせないため。
+      定期便ご利用の方は、ご案内のURL（senkou.html）を開き直せば印が付く
+      （あちらの init が自分のカタログと値段で照合して打ち直す）。 */
+function senkouTeikibinAllowed() {
+ return (cartItems || []).some(function (it) {
+  if (!it || String(it.title || '').indexOf(SENKOU_PREFIX) !== 0) return false;
+  return String(it.senkouSrc || '') === 'teikibin';
+ });
+}
+/* 🔴 先行販売ページで選ばれていた古い控えは捨てる。
+   移設後は先行販売ページが書かないので、残っていれば必ず移設前の値＝
+   お客様が「この画面で」選んでいない内容。無言で使うと 12/30 などが混入する。 */
+function senkouDropLegacyDeliveryChoice() {
+ try {
+  var raw = localStorage.getItem(SENKOU_DELIV_KEY);
+  if (!raw) return false;
+  var sk = null;
+  try { sk = JSON.parse(raw); } catch (e) { sk = null; }
+  if (sk && Number(sk.v) >= SENKOU_DELIV_SCHEMA) return false;
+  /* 🔴 'eda-deliv-date' は先行販売専用のキーではない（shop.html / products.html の
+     カート内「お届け希望日」も同じキーに書く）。古い控えが書いた値と
+     一致するときだけ消す＝ショップで選ばれた希望日を無言で消さない。 */
+  var mine = sk ? ((sk.method === 'teikibin') ? senkouTeikibinDate() : (sk.date || '')) : '';
+  var cur = localStorage.getItem('eda-deliv-date');
+  if (cur && mine && cur === mine) localStorage.removeItem('eda-deliv-date');
+  localStorage.removeItem(SENKOU_DELIV_KEY);
+  if (destinations[0]) delete destinations[0].senkou;
+  return true;
+ } catch (e) { return false; }
+}
+/* 宛先の都道府県でお届け日を後ろにずらしたときの控え（dIdx → 'YYYY-MM-DD'）。
+   描いた1回だけ出して消す＝「無言で書き換わらない」ためのもの。 */
+var _senkouDateBumpedTo = {};
+function senkouBumpNoticeHtml(ymd) {
+ if (!ymd) return '';
+ var D = window.EDA_SENKOU_DELIVERY;
+ var lab = D ? D.labelOf(ymd) : ymd;
+ return '<br><strong style="color:#C8102E">'
+  + senkouCopy(SENKOU_DELIVERY_COPY.bumped).replace(/\{DATE\}/g, lab)
+  + '</strong>';
+}
+/* 宛先（ご自宅）のお届け日が都道府県の床で後ろにずれたとき、3択の中の日付欄と
+   控え(eda-senkou-delivery)もその日にそろえる。画面の2か所で違う日付を出さないため。
+   🔴 床そのものは動かさない。ここは「出ている数字を合わせる」だけ。 */
+function senkouSyncPickerDate() {
+ try {
+  var home = destinations[0];
+  var ymd = (home && home.delivery && home.delivery.date) || '';
+  if (!ymd) return;
+  var sk = (home && home.senkou) || null;
+  if (!sk || sk.method !== 'date') return;
+  var el = document.getElementById('senkouDeliveryDate');
+  if (el && el.value !== ymd) el.value = ymd;
+  if (sk.date !== ymd) {
+   sk.date = ymd;
+   localStorage.setItem(SENKOU_DELIV_KEY, JSON.stringify(sk));
+  }
+ } catch (e) {}
+}
+function senkouDeliveryWarn(msg) {
+ var w = document.getElementById('senkouDeliveryWarn');
+ var o = document.getElementById('senkouDeliveryOpts');
+ if (w) { w.textContent = senkouCopy(msg); w.classList.add('on'); }
+ if (o) o.classList.add('needs-pick');
+ var b = document.getElementById('senkouDeliveryBlock');
+ if (b) { try { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+}
+function senkouDeliveryWarnClear() {
+ var w = document.getElementById('senkouDeliveryWarn');
+ var o = document.getElementById('senkouDeliveryOpts');
+ if (w) w.classList.remove('on');
+ if (o) o.classList.remove('needs-pick');
+}
+
+/* 「年末の定期便に同梱」が選べなくなったときに、控えとお届け日を戻す。
+   🔴 画面も描き直す。描き直さないと、お届け先の欄に 12/30 の帯が出たまま残る。 */
+var _senkouClearing = false;
+function senkouForgetTeikibinChoice() {
+ if (_senkouClearing) return;
+ _senkouClearing = true;
+ try {
+  try { localStorage.removeItem(SENKOU_DELIV_KEY); } catch (e) {}
+  if (destinations[0]) delete destinations[0].senkou;
+  /* 🔴 先行品が入っている宛先だけ。12/30 午前中は通常商品でも普通に選ばれる日付なので、
+     全宛先を無条件に走ると、お客様がご自分で選んだ希望日が無言で消える。 */
+  (destinations || []).forEach(function (dd) {
+   if (!dd || !dd.delivery || !destHasSenkou(dd)) return;
+   if (dd.delivery.date === senkouTeikibinDate()) dd.delivery.date = '';
+   if (dd.delivery.time === senkouTeikibinTime()) dd.delivery.time = DELIV_DEFAULT_TIME;
+  });
+  senkouStripVariantStamps();
+  try { saveCheckoutForm(); } catch (e) {}
+  try { renderOrderList(); renderDestinations(); renderSummary(); } catch (e) {}
+ } finally { _senkouClearing = false; }
+}
+
+function renderSenkouDeliveryPicker() {
+ var block = document.getElementById('senkouDeliveryBlock');
+ var box = document.getElementById('senkouDeliveryOpts');
+ if (!block || !box) return;
+ /* 🔴 先行品が入っていないときは出さない＝通常商品・定期便・お歳暮の導線は変えない。 */
+ if (!senkouInCart()) { block.style.display = 'none'; box.innerHTML = ''; return; }
+ block.style.display = '';
+ var t = block.querySelector('.checkout-block-title');
+ if (t) t.textContent = senkouCopy(SENKOU_DELIVERY_COPY.heading);
+
+ var cur = senkouMethod();
+ /* 🔴 選択肢が消えたのに控えだけ残る穴を塞ぐ。定期便ご利用者向けの品を外して
+    公式LINE版の品だけになると「年末の定期便に同梱」は出せなくなるので、控えもその場で捨てる。
+    残すと、3択がどれも選ばれていない見た目のまま 12/30 同梱で確定できてしまう。 */
+ if (cur === 'teikibin' && !senkouTeikibinAllowed()) {
+  senkouForgetTeikibinChoice();
+  cur = '';
+ }
+ /* まだ選ばれていないなら、明細に残っている「／お届け: ◯◯」を外しておく */
+ if (!cur) senkouStripVariantStamps();
+ var min = senkouPickerMinYmd();
+ var max = '';
+ try { max = _deliveryBounds().max || ''; } catch (e) {}
+ var sk = (destinations[0] && destinations[0].senkou) || {};
+ var val = (cur === 'date')
+  ? (sk.date || ((destinations[0] && destinations[0].delivery && destinations[0].delivery.date) || min))
+  : min;
+ if (val < min) val = min;
+
+ var html = '';
+ ['gift', 'teikibin', 'date'].forEach(function (m) {
+  if (m === 'teikibin' && !senkouTeikibinAllowed()) return;
+  var c = SENKOU_DELIVERY_COPY[m] || {};
+  html += '<label class="sk-opt">'
+   + '<input type="radio" name="senkouDelivery" value="' + m + '"' + (cur === m ? ' checked' : '')
+   +   ' onchange="onSenkouDeliveryPick(\'' + m + '\')">'
+   + '<span class="sk-opt-box">'
+   +   '<span class="sk-opt-n">' + senkouCopy(c.n) + '</span>'
+   +   '<span class="sk-opt-d">' + senkouCopy(c.d) + '</span>'
+   + (m === 'date'
+      ? '<span class="sk-opt-date"><input type="date" id="senkouDeliveryDate"'
+        + ' value="' + val + '" min="' + min + '"' + (max ? ' max="' + max + '"' : '')
+        + (cur === 'date' ? '' : ' disabled')
+        + ' aria-label="' + senkouCopy(SENKOU_DELIVERY_COPY.dateLabel) + '"'
+        + ' onchange="onSenkouDeliveryDate(this.value)"></span>'
+      : '')
+   + '</span></label>';
+ });
+ box.innerHTML = html;
+}
+
+function onSenkouDeliveryPick(m) {
+ senkouDeliveryWarnClear();
+ var min = senkouPickerMinYmd();
+ var d = '';
+ if (m === 'date') {
+  d = senkouPickerDate() || min;
+  if (d < min) d = min;
+ }
+ senkouApplyDeliveryChoice(m, d);
+}
+function onSenkouDeliveryDate(v) {
+ var min = senkouPickerMinYmd();
+ if (!v || v < min) { senkouDeliveryWarn(SENKOU_DELIVERY_COPY.warnDate); return; }
+ senkouDeliveryWarnClear();
+ senkouApplyDeliveryChoice('date', v);
+}
+
+/* ギフトかどうかで画面の組み立て（②ご依頼主／③お届け先）が変わる。
+   組み立てを2通り持たないよう、既存の ?mode=gift の導線をそのまま使って入り直す。
+   入力済みの氏名・住所は eda-checkout-form に控えてあるので消えない。 */
+function senkouReloadForGift(wantGift) {
+ try { saveCheckoutForm(); } catch (e) {}
+ try {
+  var u = new URL(location.href);
+  if (wantGift) u.searchParams.set('mode', 'gift');
+  else u.searchParams.delete('mode');
+  location.replace(u.pathname + (u.search || '') + (u.hash || ''));
+ } catch (e) {
+  location.replace(wantGift ? 'checkout.html?mode=gift' : 'checkout.html');
+ }
+}
+
+function senkouApplyDeliveryChoice(m, d) {
+ var sk = {
+  v: SENKOU_DELIV_SCHEMA, src: 'checkout', method: m,
+  label: SENKOU_DELIVERY_LABELS[m] || '',
+  date: (m === 'date' ? (d || '') : ''),
+  minDate: senkouPickerMinYmd()
+ };
+ try { localStorage.setItem(SENKOU_DELIV_KEY, JSON.stringify(sk)); } catch (e) {}
+ if (destinations[0]) destinations[0].senkou = sk;
+
+ /* 🔴 同梱をやめるなら、12/30 と「午前中」をここで落としておく。
+    ギフトに切り替えて入り直す経路でも、控え(eda-checkout-form)に残らないように。 */
+ if (m !== 'teikibin') {
+  (destinations || []).forEach(function (dd) {
+   if (!dd || !dd.delivery || !destHasSenkou(dd)) return;
+   if (dd.delivery.date === senkouTeikibinDate()) dd.delivery.date = '';
+   if (dd.delivery.time === senkouTeikibinTime()) dd.delivery.time = DELIV_DEFAULT_TIME;
+  });
+ }
+
+ var wantGift = (m === 'gift');
+ if (wantGift !== !!isGiftFlow) { senkouReloadForGift(wantGift); return; }
+
+ /* 同じ組み立ての中（同梱 ⇄ ご自宅へ単独）は、その場で直す。 */
+ (destinations || []).forEach(function (dd, i) {
+  if (!dd || !destHasSenkou(dd)) return;
+  dd.delivery = dd.delivery || { mode: '', date: '', time: DELIV_DEFAULT_TIME };
+  var isHome = (i === 0 && dd.type !== 'gift');
+  if (m === 'teikibin' && isHome) {
+   dd.delivery.date = senkouTeikibinDate();      /* 同梱は 12/30 固定 */
+   dd.delivery.time = senkouTeikibinTime();
+  } else if (m === 'date' && isHome) {
+   dd.delivery.date = d || '';
+   /* 🔴 同梱をやめたら時間帯も戻す。定期便の便に合わせた「午前中」が残ると、
+      注文データ・送り状・社内通知だけが定期便の便のままになる。 */
+   if (dd.delivery.time === senkouTeikibinTime()) dd.delivery.time = DELIV_DEFAULT_TIME;
+  } else if (dd.delivery.date === senkouTeikibinDate()) {
+   /* 🔴 同梱をやめたら 12/30 を残さない。未指定＝最短に戻す
+      （こちらで勝手に別の日付を作らない）。 */
+   dd.delivery.date = '';
+   dd.delivery.time = DELIV_DEFAULT_TIME;
+  }
+ });
+ /* 明細の「／お届け: ◯◯」を今の選択にそろえる（ご注文確認メールにそのまま出る） */
+ try { restampSenkouVariants(sk.label); } catch (e) {}
+ try { saveCheckoutForm(); } catch (e) {}
+ renderOrderList();
+ renderDestinations();
+ renderSummary();
+ renderSenkouDeliveryPicker();
+ senkouSyncPickerDate();
+ /* 🎁 同梱は定期便をご利用の方だけの選択肢。メールが入っていれば確かめる。 */
+ try { if (m === 'teikibin') runSenkouSubscriberCheck(); } catch (e) {}
 }
 /* 🚚 先行販売の送料（2026-12-03 田崎さん確定）
    ・お届け先の都道府県で決まる。表は public/js/senkou-shipping.js が正本（47都道府県）
@@ -2717,13 +3122,18 @@ function init() {
     （決済ページで最後の1点を外した／注文を終えた後に戻ってきた場合）。
     ショップで選ばれた希望日はそのまま使う＝従来どおりの引き継ぎは変えない。 */
  senkouForgetDeliveryIfEmpty();
+ /* 🎍 お届け方法は 2026-12-10 からこの画面で選んでいただく。先行販売ページで選ばれていた
+    古い控えが端末に残っていたら、ここで捨てる（残すと 12/30 などが無言で入る）。
+    🔴 下の「カート(ドロワー)で選んだ希望日時を自宅に引き継ぐ」より前に呼ぶ＝
+       古い控えが書いた 'eda-deliv-date' を読む前に片付ける。 */
+ senkouDropLegacyDeliveryChoice();
  /* 🧴 先行の刃ソースとアドオンの刃ソースが両方入っていたら、アドオン側を外す。
     無言で消さず、下の案内(renderStockAlert の前)に一行出す。 */
  gSauceDeduped = dedupeSauceWithSenkou();
  const _b = _deliveryBounds();
  /* 🎍 先行品が入っているときだけ、受け取りの床を西日本22県の床まで下げる。
     ここはまだご住所をご入力いただく前で都道府県が分からないため、_deliveryBounds() は
-    遅い方（東日本の床）を使う。その床で弾くと、senkou.html で 12/21 をお選びになった
+    遅い方（MIN_EAST）を使う。その床で弾くと、早い方の日付をお選びになった
     西日本のお客様の希望日が捨てられ、日付欄が「未指定」で表示される（2026-12-06 実測）。
     県別の床（東日本）は、ご住所が入った後に deliveryFieldHtml と
     resolveDestDelivery の _senkouFloor が必ず当てるので、ここで遅い方に倒す必要はない。
@@ -2744,12 +3154,22 @@ function init() {
  if (senkouInCart()) {
   const _skv = JSON.parse(localStorage.getItem('eda-senkou-delivery') || 'null');
   if (_skv && _skv.method) destinations[0].senkou = _skv;
+  /* 🎍「ご自宅へ単独でお届け」で選ばれたお届け日を引き継ぐ（ギフトとの行き来で
+     画面に入り直したときに、選んだ日付が落ちないように）。
+     🔴 範囲の外なら入れない＝守れない日付を作らない。 */
+  if (_skv && _skv.method === 'date' && _skv.date
+      && !destinations[0].delivery.date
+      && _skv.date >= _cdMin && _skv.date <= _b.max) {
+   destinations[0].delivery.date = _skv.date;
+  }
  }
  const ct = localStorage.getItem('eda-deliv-time');
  if (ct && TIMECODE_TO_TEXT[ct]) destinations[0].delivery.time = TIMECODE_TO_TEXT[ct];
  } catch (e) {}
 
  applyGiftLayout();
+ /* 🎍 お届け方法の3択（先行品が入っているときだけ出る） */
+ renderSenkouDeliveryPicker();
  renderOrderList();
  renderDestinations();
  renderSummary();
@@ -2819,12 +3239,16 @@ function renderModeBanner() {
  /* 🎍 先行販売（senkou.html）で選ばれたお届け方法を、お客様にも見える形で1行出す。
     ここに書くのは area.innerHTML を毎回上書きするため（append では消える）。 */
  const _sk = destinations[0] && destinations[0].senkou;
- if (_sk && _sk.label) {
+ if (_sk && _sk.method) {
+  /* 🔴 ここに出す呼び名は、すぐ下の3択の見出しと同じ言葉にする（2026-12-10）。
+     _sk.label は注文データ（明細の「／お届け: ◯◯」）側の呼び名なので、
+     画面に出すと1画面に2つの言い方が並ぶ。 */
+  var _skName = (SENKOU_DELIVERY_COPY[_sk.method] && senkouCopy(SENKOU_DELIVERY_COPY[_sk.method].n)) || _sk.label || '';
   area.insertAdjacentHTML('beforeend',
-   '<div class="prefill-note">🎍 先行販売のお届け方法：<strong>' + _sk.label + '</strong>'
+   '<div class="prefill-note">🎍 先行販売のお届け方法：<strong>' + _skName + '</strong>'
    + (_sk.method === 'teikibin'
       ? '（' + senkouTeikibinLabel() + ' お届けの定期便と同じお箱）'
-      : '（12月20日以降 順次発送）')
+      : '（' + senkouMinLabelFor('') + '以降のお届け）')
    + '</div>');
  }
 }
@@ -3005,6 +3429,8 @@ function changeCartQty(index, delta) {
  renderOrderList();
  renderDestinations();
  renderSummary();
+ /* 🎍 最後の先行品を外したら3択も消える／入れ直したら出る */
+ renderSenkouDeliveryPicker();
 }
 
 /* 定期便をカートから削除（2026-06-20: 単品なのに定期便が消せない誤課金事故の修正） */
@@ -3341,6 +3767,9 @@ function renderDestinations() {
  });
  wrap.innerHTML = html;
  tagDestFields();
+ /* 🎍 宛先の都道府県でお届け日がずれたら、3択の中の日付欄と控えもその日に合わせる
+    （先行品が入っているときだけ。1画面に違う日付を2つ出さないため）。 */
+ if (senkouInCart()) senkouSyncPickerDate();
 }
 
 function prefOptions(selected) {
@@ -3411,7 +3840,7 @@ function updateDestField(idx, key, value) {
  // 都道府県の変更は送料 (北海道+¥500) に影響するのでサマリー再計算
  if (key === 'pref') {
    renderSummary();
-   /* 🎍 先行販売はお届け日の下限（西日本22県=12/21・それ以外=12/22）も県で変わるので、
+   /* 🎍 先行販売はお届け日の下限が県で変わりうるので（いまは全国一律 12/24）、
       お届け先カードごと描き直して日付欄の min と注意書きを合わせる。
       都道府県はプルダウンなので、描き直しても入力中の文字が消えることはない。 */
    if (senkouInCart()) renderDestinations();
@@ -3493,10 +3922,10 @@ function applyZipResult(r, dIdx) {
  const _ab = fieldBox(dIdx, 'address'); if (_ab && d.address) _ab.classList.remove('field-error');
 
  renderSummary();   // 北海道・沖縄で送料が変わるため
- /* 🎍 先行販売は、お届け日の下限（西日本22県=12/21・それ以外=12/22）も県で変わる。
-    郵便番号から都道府県が入ったときも合わせないと、
-    ・西の方に 12/21 を選ばせてあげられない
-    ・東に打ち直した人の画面が 12/21 のままで、送る日付（_senkouFloor）だけ 12/22 になる
+ /* 🎍 先行販売は、お届け日の下限が県で変わりうる（いまは全国一律 12/24 なので動かない）。
+    郵便番号から都道府県が入ったときも合わせないと、県別に分け直したときに
+    ・早い県の方に早い日付を選ばせてあげられない
+    ・遅い県に打ち直した人の画面だけ早い日付のままで、送る日付（_senkouFloor）とズレる
     🔴 ここは入力中なので renderDestinations() は呼ばない（カーソルが飛ぶ）。
        日付欄の min・hint・注意書きだけを書き換える。 */
  if (senkouInCart()) refreshSenkouDeliveryUi(dIdx);
@@ -3930,13 +4359,12 @@ function _deliveryBounds(dest) {
   minD.setTime(gPreorder.date.getTime());
  }
  /* 🎍 先行販売（senkou.html）の品が入っている宛先は、その宛先の都道府県の
-    最短お届け日より前は選べない（西日本22県=12/21・それ以外=12/22）。
-    発送が 12/20 以降で、西は翌日着・東は翌々日着のため。
+    最短お届け日より前は選べない（2026-12-10 田崎さん確定で全国一律 12/24（木））。
     カレンダーの下限を上げるだけなので、hint の「最短 ◯月◯日〜」も自動でこの日付になる。
     🔴 これは画面側の制限。GAS 側は shipEtaDayNum_ で同じ県別の床を持つ。 */
  /* 🎍 先行販売の品が入っている宛先は、その宛先の都道府県の最短お届け日まで床を上げる。
     dest を渡さない呼び出し（注文全体の既定）では、先行品がカートにあれば
-    いちばん遅い床（都道府県不明＝12/22）を使う＝守れない日付を出さない。 */
+    いちばん遅い床（都道府県不明＝MIN_EAST）を使う＝守れない日付を出さない。 */
  const _skApplies = dest ? destHasSenkou(dest) : senkouInCart();
  if (_skApplies) {
   var _skYmd = senkouMinDateFor(dest ? dest.pref : '');
@@ -3968,12 +4396,14 @@ function refreshSenkouDeliveryUi(dIdx) {
  if (destIsSenkouTeikibin(d, dIdx)) return;      /* 同梱は 12/30 固定＝日付欄が無い */
  const b = _deliveryBounds(d);
  const dateEl = document.querySelector('.dest-field-date[data-dest="' + dIdx + '"]');
+ let _bumped = '';
  if (dateEl) {
   dateEl.min = b.min;
   if (dateEl.value && dateEl.value < b.min) {
    dateEl.value = b.min;
    if (!d.delivery) d.delivery = { mode: '', date: '', time: DELIV_DEFAULT_TIME };
    d.delivery.date = b.min;        /* 画面に出ている日付と、送る日付を必ずそろえる */
+   _bumped = b.min;                /* 🔴 無言でずらさない。下の注意書きに1行出す */
   }
  }
  const hint = document.querySelector('.dest-date-hint[data-dest="' + dIdx + '"]');
@@ -3981,13 +4411,15 @@ function refreshSenkouDeliveryUi(dIdx) {
  /* 注意書き（senkouNote）の「このお届け先への最短のお届けは ◯月◯日（◯）」を差し替える */
  const note = document.querySelector('.senkou-note[data-dest="' + dIdx + '"]');
  if (note) {
+  /* 🔴 注意書きの日付を書き換える。いまは最短お届けが全国一律なので実際には動かないが、
+     県別に分け直したときにそのまま効くよう残してある。 */
   note.innerHTML = note.innerHTML
-   .replace(/このお届け先への最短のお届けは <strong style="color:#4A360C">[^<]*<\/strong>/,
-            'このお届け先への最短のお届けは <strong style="color:#4A360C">' + senkouMinLabelFor(d.pref) + '</strong>')
-   /* 🔴 但し書きは「<br>お届け先のご住所によっては…都道府県をご入力いただくと確定します。」
-      で1かたまり。ご住所が入ったらこのかたまりを丸ごと消す（残すと確定後も
-      「ご入力いただくと確定します」が出たままになる）。 */
-   .replace(/<br>[^<]*都道府県をご入力いただくと確定します。/, '');
+   .replace(/最短で <strong style="color:#4A360C">[^<]*<\/strong>/,
+            '最短で <strong style="color:#4A360C">' + senkouMinLabelFor(d.pref) + '</strong>');
+  /* 日付を後ろにずらしたときは、その場で1行出す（出し直しの重複は防ぐ） */
+  if (_bumped && note.innerHTML.indexOf('お届け日を') < 0) {
+   note.insertAdjacentHTML('beforeend', senkouBumpNoticeHtml(_bumped));
+  }
  }
 }
 
@@ -4005,7 +4437,10 @@ function senkouGiftConflict() {
  /* 明細の「／お届け: ◯◯」を、いまの割り当てに合わせて毎回そろえる。
     品をギフト宛へ動かした／自宅へ戻した、のどちらでも実態に追従する。 */
  var sk = (destinations[0] && destinations[0].senkou) || {};
- restampSenkouVariants(sk.label || 'お届け日を指定する');
+ /* 🔴 まだお届け方法が選ばれていないうちは付けない（2026-12-10）。
+    選んでいない方法が明細に出て、そのままご注文確認メールにも載るため。 */
+ if (!senkouMethod()) senkouStripVariantStamps();
+ else restampSenkouVariants(sk.label || SENKOU_DELIVERY_LABELS.date);
  /* 注記を出すのは「同梱を選んでいるのにギフト宛がある」ときだけ */
  return giftHas && senkouMethod() === 'teikibin';
 }
@@ -4025,7 +4460,7 @@ function deliveryFieldHtml(dest, dIdx) {
        リードタイム・日曜スキップ・予約商品の床はそのまま効かせ、分からない都道府県の
        ぶんだけ早い側に寄せる。読めなければ b のまま＝安全側に倒す。
     🔴 先行品が無い宛先では b のまま＝通常の注文・定期便・ギフトの挙動を変えない。
-    🔴 県別の床（東日本=12/22）は、ご住所が入った時点で b 経由で上がる。
+    🔴 県別の床は、ご住所が入った時点で b 経由で上がる（いまは全国一律なので動かない）。
        入らないまま進んだ場合も resolveDestDelivery の _senkouFloor が遅い方を当てる。 */
  let _dateMin = b.min, _minLabel = b.minLabel, _noteLabel = senkouMinLabelFor(dest.pref);
  const _D = window.EDA_SENKOU_DELIVERY;
@@ -4060,8 +4495,8 @@ function deliveryFieldHtml(dest, dIdx) {
   /* 🔴 丸める先は、都道府県が入っていれば県別の床(b.min)、未入力のうちは _dateMin
      （＝西日本22県の床。日付欄の min と同じ値）。
      b.min まで丸めてしまうと、都道府県が分からない時点では「遅い方」なので、
-     senkou.html で 12/21 をお選びになった西日本のお客様の日付が最初の描画で 12/22 に
-     書き換わり、あとからご住所を入れても戻らない（refreshSenkouDeliveryUi は下限を
+     早い方の日付をお選びになったお客様の日付が最初の描画で遅い方に書き換わり、
+     あとからご住所を入れても戻らない（refreshSenkouDeliveryUi は下限を
      上げる方向にしか動かさない）。2026-12-06 実測。
      逆に丸めを丸ごとやめると、控え(eda-checkout-form)から都道府県なしで日付だけ戻った方の
      画面に下限より前の日付（例 12/18）が残り、日付欄の値と min が食い違う。
@@ -4069,7 +4504,12 @@ function deliveryFieldHtml(dest, dIdx) {
      都道府県が入った時点でこの関数をもう一度通って b.min まで丸まる。入らないまま
      進んだ場合も resolveDestDelivery の _senkouFloor が遅い方を当てるので、
      ヤマトが守れない日付が注文に入ることはない。 */
-  dv.date = String(dest.pref || '').trim() ? b.min : _dateMin;
+  /* 🔴 後ろにずらすときは無言でやらない。画面に1行出す（下の senkouNote 内）。
+     「床より早い日付を選んだまま注文できた／画面と送り状の日付が違った」の
+     どちらも起こさないため。 */
+  var _skNew = String(dest.pref || '').trim() ? b.min : _dateMin;
+  if (_skNew > dv.date) _senkouDateBumpedTo[dIdx] = _skNew;
+  dv.date = _skNew;
  }
  const timeSel = _timeSelectHtml(dIdx, dv.time);
  const pair = (label, hint) => `
@@ -4082,19 +4522,17 @@ function deliveryFieldHtml(dest, dIdx) {
   </div>`;
  /* 📅 予約商品が入っているときの注意書き。日付を指定せず「最短」で頼まれた方に、
     いつになるのかを必ず伝える（2026-09-07 田崎さん指示）。 */
- /* 🎍 先行販売は日付を指定しなくても 12/20 以降の発送になる。
-    日付未指定のまま進んだ方に、いつになるのかを必ず伝える（予約注文の preNote と同じ形）。 */
- /* 🎍 最短のお届けは宛先の都道府県で変わる（西日本22県=12/21・それ以外=12/22）。
-    都道府県が未入力のうちは、遅い方を出しておく。 */
+ /* 🎍 日付未指定のまま進んだ方に、いつのお届けになるのかを必ず伝える
+    （予約注文の preNote と同じ形）。
+    🔴 発送日は書かない（2026-12-10 田崎さん確定）。着日だけをご案内する。 */
  const senkouNote = destHasSenkou(dest)
   ? `<div class="senkou-note" data-dest="${dIdx}" style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `先行販売の商品が含まれています。<br>`
-    + `日付を指定されない場合でも、発送は <strong style="color:#4A360C">12月20日（日）以降</strong> ／`
-    + `このお届け先への最短のお届けは <strong style="color:#4A360C">${_noteLabel}</strong> となります。`
-    + (String(dest.pref || '').trim() ? ''
-       : `<br>お届け先のご住所によっては${senkouMinLabelFor('')}以降となります。都道府県をご入力いただくと確定します。`)
+    + `日付を指定されない場合は、最短で <strong style="color:#4A360C">${_noteLabel}</strong> のお届けとなります。`
+    + senkouBumpNoticeHtml(_senkouDateBumpedTo[dIdx])
     + `</div>`
   : '';
+ delete _senkouDateBumpedTo[dIdx];
  const preNote = (gPreorder && gPreorder.date)
   ? `<div style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `お届けまでお時間をいただく商品（${gPreorder.items.map(b => b.title).join('・')}）が含まれています。<br>`
@@ -4107,7 +4545,7 @@ function deliveryFieldHtml(dest, dIdx) {
   return `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)">`
    + `<div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>`
    + `<div style="background:rgba(212,169,59,0.10);border:1px solid rgba(212,169,59,0.3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--color-forest);font-weight:600">`
-   +   `🎁 年末の定期便に同梱 — <strong>${senkouTeikibinLabel()}</strong> お届けの定期便と同じお箱でお届けします（日付の指定はできません）。`
+   +   `🎁 ${SENKOU_DELIVERY_LABELS.teikibin} — <strong>${senkouTeikibinLabel()}</strong> お届けの定期便と同じお箱でお届けします（日付の指定はできません）。`
    + `</div></div>`;
  }
  const wrap = (inner) => `<div class="dest-delivery" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(15,61,46,0.15)"><div style="font-size:12px;font-weight:700;color:var(--color-forest);margin-bottom:8px">🚚 お届け日時</div>${inner}${preNote}${senkouNote}</div>`;
@@ -4129,7 +4567,7 @@ function deliveryFieldHtml(dest, dIdx) {
   const selfHasItems = (dest.itemIds || []).length > 0;
   /* 🎁 先行販売の品がある宛先では「毎月1日」を出さない／使わない。
      年内の定期便のお届けは 12月30日（水）で、_deliveryBounds().first（翌月1日＝2027-01-01）は
-     先行品の床（12/21・12/22）より後なので上書きもされず、そのまま注文に書き込まれていた
+     先行品の床（12/24）より後なので上書きもされず、そのまま注文に書き込まれていた
      （2026-12-03 レビュー指摘）。同梱の宛先は上の destIsSenkouTeikibin で先に返しているので、
      ここへ来るのは「定期便をお持ちで、先行品を日付指定で受け取る方」。
      日付指定の欄をそのまま出す。 */
@@ -4160,7 +4598,7 @@ function deliveryFieldHtml(dest, dIdx) {
 
 /* destination ごとの最終 お届け日/時間 を解決（定期便と一緒=1日固定）
    🎍 先行販売の宛先で希望日が空のときは、その宛先の都道府県の最短お届け日
-      （西日本22県=12/21・それ以外=12/22）を入れて送る。
+      （いまは全国一律 12/24）を入れて送る。
       空のまま送ると GAS の shipEtaDayNum_ が「注文の2〜3日後に発送」と計算して、
       ご注文確認メール・LINE・マイページに誤った発送予定日が出る（2026-12-03 レビュー指摘）。
       画面の入力欄は空のまま（＝お客様には「未指定」）で、送る値だけ床を入れる。 */
@@ -4252,6 +4690,26 @@ async function placeOrder() {
   });
   alert('「' + _closedShown.join('」「') + '」は販売を終了しました。\nカートから外してお進みください。');
   return;
+ }
+ /* 🎍 先行販売のお届け方法（3択）が選ばれていないと確定させない。
+    もとは senkou.html の「ご注文手続きへ」で止めていた栓を、こちらへ移したもの
+    （2026-12-10）。先行品が入っていない注文には効かない＝通常の導線は変えない。 */
+ if (senkouInCart()) {
+  var _skm = senkouMethod();
+  if (!_skm) {
+   senkouDeliveryWarn(SENKOU_DELIVERY_COPY.warnNoPick);
+   trackBlocked('senkou_delivery_unselected', {});
+   return;
+  }
+  if (_skm === 'date') {
+   var _skMin = senkouPickerMinYmd();
+   var _skd = senkouPickerDate();
+   if (!_skd || _skd < _skMin) {
+    senkouDeliveryWarn(SENKOU_DELIVERY_COPY.warnDate);
+    trackBlocked('senkou_delivery_date_invalid', {});
+    return;
+   }
+  }
  }
  /* バリデーション
     🔴 空欄は「警告文を1つ出す」だけでなく、その欄自体を赤くする（2026-08-26 田崎さん指示）。
