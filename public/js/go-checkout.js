@@ -73,6 +73,27 @@
   window.addEventListener('storage', function () { syncSoon(0); });
   window.addEventListener('pageshow', function () { syncSoon(0); });
 
+  /* ------------------------------------------------------------
+     data-gc-open-cart="1" が付いているボタンは、レジに直行せずカートを開く。
+     2026-12-10 田崎さん指示（選んだ商品を見る → 中身・送料・特典を見せてから
+     「購入手続きへ進む」）。
+     🔴 カートドロワーが無いページ（商品ページ等）では何もしない＝
+        href="checkout.html" がそのまま効く。移動先を失わせない。
+     ------------------------------------------------------------ */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('.eda-gocheckout[data-gc-open-cart]') : null;
+    if (!a) return;
+    var toggle = document.getElementById('cartToggle');
+    var drawer = document.getElementById('cartDrawer');
+    if (!toggle || !drawer) return;              /* ドロワーが無いページは素通り */
+    if (drawer.classList.contains('open')) {     /* もう開いているなら移動だけ止める */
+      e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    toggle.click();
+  });
+
   /* 一覧ページはヘッダーのバッジが正確に更新されるので、その変化も拾う */
   function watchBadge() {
     var badge = document.getElementById('cartBadge');
