@@ -2311,8 +2311,8 @@ var AUTOMATION_CATALOG_TAB_NAME = '自動化一覧';
 // 分類=公式LINE(お客様のLINEに届くもの)/EC(サイト・注文まわり)/社内シート(スタッフ用の集計・通知)。
 var AUTOMATION_REGISTRY = [
   ['EC', 'マイページの定期便セルフ操作（スキップ・一時停止・プラン変更・商品追加・隔月・解約）', 'お客様がボタンを押した時', '稼働中', 'マイページの定期便タブから、お客様自身が「次回をスキップ／取り消し」「一時停止／再開」「プラン変更」「次回分に商品追加（通常商品のみ・全品5%オフ）」「隔月に変更／毎月に戻す」「解約」を操作できる。押すと画面の表示（次回お届け日・ステータス・プラン名・お届けサイクル）がその場で変わり、backoffice@ へ通知メールが飛び、本番EC注文DBの「subscription_actions」タブに1行記録される。※旧カート(WIX/Shopify)のご契約の方だけは、この通知の代わりに下の「旧カートのお客様の定期便操作を担当へ通知」が1通飛ぶ(2026-12-10)。お届けは毎月1日で計算し、スキップは1回ぶん翌月へ送る。解約は毎月19日以降のお申し出なら翌月のお届けをもって終了、18日までは即終了。2026-09-07追加'],
-  ['EC', '旧カート(WIX/Shopify)のお客様の定期便操作を担当へ通知', 'お客様がボタンを押した時', '稼働中', 'マイページの定期便ボタンは、カートに関係なく「定期便マスター」タブに載っている方全員に出る。ところが旧カート(WIX/Shopify)のご契約は、押されても実際の課金・発送には連動しない。そこで旧カートの方が「次回をスキップ／一時停止／隔月に変更／次回分に商品追加／解約」を押したときだけ、担当1人（Code.gs の LEGACY_CART_ALERT_TO。既定 r.tasaki@）へ「手で処理が必要です」と書いたメールを1通送る。このときは従来のスタッフ通知は出さず、新しい1通だけにする（新ECのご契約は従来どおり）。同じ方の同じ操作は10分に1通。プラン変更は対象外（新ECの新プランへ移るため）。2026-12-10追加'],
-  ['EC', '旧カート(WIX/Shopify)のお客様のLINE連携を担当へ通知', 'LINE連携した瞬間', '稼働中', '旧カート(WIX/Shopify)のご契約の方がLINE連携を済ませたとき、担当1人（上と同じ LEGACY_CART_ALERT_TO）へ1通送る。「この方のマイページ操作は実契約に連動しません」という注意書き付き。初めて連携したときだけで、連携し直しでは鳴らない。2026-12-10追加'],
+  ['EC', '旧カート(WIX/Shopify)のお客様の定期便操作を担当へ通知', 'お客様がボタンを押した時', '稼働中', 'マイページの定期便ボタンは、カートに関係なく「定期便マスター」タブに載っている方全員に出る。ところが旧カート(WIX/Shopify)のご契約は、押されても実際の課金・発送には連動しない。そこで旧カートの方が「次回をスキップ／一時停止／隔月に変更／次回分に商品追加／解約」を押したときだけ、担当1人（Code.gs の LEGACY_CART_ALERT_TO。既定 r.tasaki@）へ「手で処理が必要です」と書いたメールを1通送る。このときは従来のスタッフ通知は出さず、新しい1通だけにする（新ECのご契約は従来どおり）。同じ方の同じ操作は10分に1通。プラン変更は対象外（新ECの新プランへ移るため）。送信の控えは本番EC注文DBの「旧カート通知ログ」タブに1行残る（2026-12-11）。2026-12-10追加'],
+  ['EC', '旧カート(WIX/Shopify)のお客様のLINE連携を担当へ通知', 'LINE連携した瞬間', '稼働中', '旧カート(WIX/Shopify)のご契約の方がLINE連携を済ませたとき、担当1人（上と同じ LEGACY_CART_ALERT_TO）へ1通送る。「この方のマイページ操作は実契約に連動しません」という注意書き付き。初めて連携したときだけで、連携し直しでは鳴らない。送信の控えは本番EC注文DBの「旧カート通知ログ」タブに1行残る（2026-12-11）。2026-12-10追加'],
   ['EC', '定期便の操作をStripeの請求にも反映', 'お客様がボタンを押した時', '稼働中', '上のセルフ操作に合わせて、実際のStripeの請求も自動で変える。一時停止＝請求停止／再開＝請求再開／スキップ＝次回請求日を1ヶ月後ろへ／取り消し＝1ヶ月戻す／プラン変更＝価格の切替／解約＝即時または期末で解約。安全スイッチは本番EC注文DBの「定期便_決済連動」タブ（B2）。off=何もしない／test=B3に書いたメールの人だけ／on=全員。2026-09-07に on で稼働開始。結果は通知メールの末尾に「Stripe: 〜」として必ず残る'],
   ['公式LINE', '買った人を自動でLINE連携', '注文された瞬間', '稼働中', 'LINE経由で買った人のLINEと注文を自動でひも付け（次から個別に連絡できる）'],
   ['公式LINE', '連携で10%OFFクーポンを配布', 'LINE連携した瞬間', '稼働中', '連携してくれた人に割引クーポンを自動で送る'],
@@ -3646,6 +3646,30 @@ function customerLookup(params) {
 /* 🔸 通知先はこの1行だけ。変更はここを書き換える。 */
 var LEGACY_CART_ALERT_TO = 'r.tasaki@eda-livestock.com';
 
+/* 送信の控え。2026-12-11 に「GAS は送信を完了したのに受信箱のどこにも無い」が起きた。
+   原因は追えなかった（GCP未連携でCloudログが無い）ので、メールに頼らず表にも残す。
+   ここが埋まっていれば、メールが届かなくても誰がいつ何を押したかは分かる。 */
+var LEGACY_CART_LOG_TAB = '旧カート通知ログ';
+var LEGACY_CART_LOG_HEADERS = ['日時', 'お客様名', 'メール', 'カート', '操作', '対象', '送信結果'];
+
+/* 1行足す。失敗しても通知やお客様の操作は止めない。 */
+function legacyCartLogRow_(info, email, actionLabel, detail, result) {
+  try {
+    var sh = sheet(LEGACY_CART_LOG_TAB, LEGACY_CART_LOG_HEADERS);
+    sh.appendRow([
+      Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'),
+      (info && info.name) || '',
+      String(email || ''),
+      (info && info.cart) || '',
+      String(actionLabel || ''),
+      String(detail || ''),
+      String(result || '')
+    ]);
+  } catch (e) {
+    try { log('legacy_cart_log_error', { email: email, error: e && e.message }); } catch (e2) {}
+  }
+}
+
 /* 定期便マスターの「区分」を引く。
    WIX / shopify なら { cart:'WIX'|'Shopify', name:'…' }、新EC・該当なし・解約済みは null。 */
 function legacyCartForEmail_(email) {
@@ -3712,6 +3736,9 @@ function legacyCartForEmail_(email) {
 function legacyCartAlert_(email, actionLabel, detailLines) {
   var info = legacyCartForEmail_(email);
   if (!info) return false;                         /* 新EC → 従来どおり */
+  /* 🔴 try の外で持つ。中で宣言すると、キャッシュ取得など送信より前で落ちた回に
+     undefined のまま catch に入り、送ってもいないのに「送信失敗」と記録してしまう。 */
+  var _sent = false;
   try {
     /* 連打よけ: 同じ方・同じ操作は10分に1通だけ。
        記録(subscription_actions)と画面表示は従来どおり毎回動く。 */
@@ -3722,7 +3749,12 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
       return true;
     }
 
-    var _sent = false;
+    /* 送信は MailApp のまま（2026-12-11 田崎さん判断）。
+       GmailApp にすれば Gmail の「送信済み」に残って追跡しやすくなるが、
+       GmailApp が要求するスコープは https://mail.google.com/ の1本だけで、
+       これはメールボックス全体の読み書きを含む。誰でも叩けるウェブアプリに
+       付ける権限としては大きすぎる。追跡は下の「旧カート通知ログ」タブで足りる。 */
+    var _detail = (detailLines || []).join(' ／ ');
     MailApp.sendEmail({
       to: LEGACY_CART_ALERT_TO,
       subject: '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
@@ -3746,10 +3778,13 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
        「送った」ことにしてしまう。 */
     cache.put(ck, '1', 600);
     log('legacy_cart_alert_sent', { email: email, cart: info.cart, action: actionLabel });
+    legacyCartLogRow_(info, email, actionLabel, _detail, '送信');
   } catch (e) {
     /* 権限切れ・日次上限などで送れなかった回。黙って消すと課金も発送も止まらないまま
        誰も気づけないので、従来のスタッフ通知に落とす（この回は送れていないので二重にならない）。 */
     log('legacy_cart_alert_error', { email: email, action: actionLabel, error: e && e.message });
+    legacyCartLogRow_(info, email, actionLabel, (detailLines || []).join(' ／ '),
+                      _sent ? '送信済み(後続で失敗): ' + (e && e.message) : '失敗: ' + (e && e.message));
     /* 送信そのものは済んでいて、そのあとの処理(cache.put など)で落ちた回は
        従来通知を出さない。出すと2通になる。 */
     return _sent;
@@ -3762,6 +3797,7 @@ function legacyCartLinkAlert_(email, displayName) {
   var info = legacyCartForEmail_(email);
   if (!info) return;
   try {
+    /* こちらも MailApp のまま（理由は legacyCartAlert_ と同じ）。 */
     MailApp.sendEmail({
       to: LEGACY_CART_ALERT_TO,
       subject: '【' + info.cart + '】LINE連携が完了しました／' + (info.name || email),
@@ -3780,8 +3816,11 @@ function legacyCartLinkAlert_(email, displayName) {
       ].join('\n')
     });
     log('legacy_cart_link_alert_sent', { email: email, cart: info.cart });
+    legacyCartLogRow_(info, email, 'LINE連携', 'LINE表示名: ' + (displayName || '(なし)'), '送信');
   } catch (e) {
     log('legacy_cart_link_alert_error', { email: email, error: e && e.message });
+    legacyCartLogRow_(info, email, 'LINE連携', 'LINE表示名: ' + (displayName || '(なし)'),
+                      '失敗: ' + (e && e.message));
   }
 }
 
