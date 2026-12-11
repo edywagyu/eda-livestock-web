@@ -2491,7 +2491,7 @@ function switchSub(parent, sub) {
     if (sub === 'inv') loadInventory();
   }
   if (parent === 'orders' && sub === 'shipahead') renderShipAhead();
-  if (parent === 'orders' && sub === 'senkou') loadSenkouRemaining();
+  if (parent === 'orders' && sub === 'senkou') senkouRemainingOnOpen();
   if (parent === 'invoice' && sub === 'invlist') loadInvoiceLinks();
 }
 
@@ -3512,16 +3512,27 @@ function senkouTally(rows) {
    取れなかったときは数字を作らず、取れなかったと画面に出す。 */
 var senkouRemainingCache = null;   /* { ok:true, remaining:{...} } または { ok:false, error:'...' } */
 var senkouRemainingLoading = false;
+var senkouRemainingAt = null;      /* いつ取った数字か（画面に出す） */
+var SENKOU_REMAINING_MAX_AGE_MS = 3 * 60 * 1000;   /* これより古ければタブを開いたとき取り直す */
+
+/* タブを開いたときの入口。3分より古ければ黙って取り直す（手配の判断に使う数字なので、
+   開きっぱなしの画面に朝の数字が残り続けないようにする）。 */
+function senkouRemainingOnOpen() {
+  var stale = !senkouRemainingAt || (Date.now() - senkouRemainingAt) > SENKOU_REMAINING_MAX_AGE_MS;
+  loadSenkouRemaining(stale);
+}
 
 async function loadSenkouRemaining(force) {
   if (senkouRemainingLoading) return senkouRemainingCache;
   if (senkouRemainingCache && !force) return senkouRemainingCache;
   if (isDemoMode()) {
     senkouRemainingCache = { ok: false, error: 'デモ表示中は残数を取得しません' };
+    senkouRemainingAt = Date.now();
     renderSenkouSummary(ordersCache.filter(isSenkouOrder));
     return senkouRemainingCache;
   }
   senkouRemainingLoading = true;
+  renderSenkouSummary(ordersCache.filter(isSenkouOrder));   /* 「読み込み中…」に変える＝押したことが分かる */
   try {
     const res = await fetch(GAS_URL + '?action=senkou_remaining&_cb=' + Date.now(), { cache: 'no-store' });
     const data = await res.json();
@@ -3531,11 +3542,16 @@ async function loadSenkouRemaining(force) {
   } catch (e) {
     senkouRemainingCache = { ok: false, error: e.message || '通信に失敗しました' };
   }
+  senkouRemainingAt = Date.now();
   senkouRemainingLoading = false;
   renderSenkouSummary(ordersCache.filter(isSenkouOrder));
   return senkouRemainingCache;
 }
 
+function senkouClock(ms) {
+  var d = new Date(ms);
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
 /* 受注枠の表を HTML にする。残りが少ない順に並べる。 */
 function senkouQuotaHtml() {
   var L = window.EDA_SENKOU_LIMITS;
@@ -3569,17 +3585,19 @@ function senkouQuotaHtml() {
     return a.label < b.label ? -1 : (a.label > b.label ? 1 : 0);
   });
   return rows.map(function (r) {
-    var right, color = 'var(--ink,#222)';
+    var right;
     if (r.left === null) {
       right = '<span style="font-size:11px;font-weight:700;color:#B4463F">残数を取得できませんでした</span>';
+    } else if (r.left === 0) {
+      /* 🔴 残りが0のときに「受注◯」を出さない。サーバーの残数は0で止まる作りなので、
+         もし枠を超えて受かっていても画面には0としか返らず、受注数を言い切ると嘘になる。 */
+      right = '<span style="font-size:11px;color:var(--muted);font-weight:700">' + r.limit + '枠 → </span>' +
+        '<span style="font-size:13px;font-weight:800;color:#B4463F">完売</span>';
     } else {
       var taken = r.limit - r.left;
       if (taken < 0) taken = 0;
-      if (r.left === 0) { color = '#B4463F'; }
-      else if (r.left <= 2) { color = '#B4463F'; }
       right = '<span style="font-size:11px;color:var(--muted);font-weight:700">' + r.limit + '枠 → 受注' + taken + ' → </span>' +
-        '<span style="font-size:13px;font-weight:800;color:' + color + '">' +
-          (r.left === 0 ? '完売' : ('残り' + r.left)) + '</span>';
+        '<span style="font-size:13px;font-weight:800;color:' + (r.left <= 2 ? '#B4463F' : 'var(--ink,#222)') + '">残り' + r.left + '</span>';
     }
     return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #E6EDF1">' +
       '<span style="font-size:12px;line-height:1.5">' + escapeHtml(r.label) + '</span>' +
@@ -3613,9 +3631,13 @@ function renderSenkouSummary(rows) {
     '<div style="background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:14px">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px">' +
         '<div style="font-size:12px;font-weight:800;color:var(--forest)">📦 受注枠の消化</div>' +
-        '<div onclick="loadSenkouRemaining(true)" style="font-size:11px;font-weight:700;color:#1F5B75;cursor:pointer">残数を再読み込み</div>' +
+        (senkouRemainingLoading
+          ? '<div style="font-size:11px;font-weight:700;color:var(--muted)">読み込み中…</div>'
+          : '<div style="font-size:11px;font-weight:700;color:#1F5B75;cursor:pointer" onclick="loadSenkouRemaining(true)">' +
+              (senkouRemainingAt ? '<span style="color:var(--muted);font-weight:700;margin-right:8px">' + senkouClock(senkouRemainingAt) + ' 時点</span>' : '') +
+              '残数を再読み込み</div>') +
       '</div>' +
-      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:4px">上限は senkou-limits.js、残りは GAS の値。「受注」には<strong>お客様がいま手続き中の分も含まれます</strong>。</div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:4px">「枠」は先行販売ページに設定してある受付の上限、「残り」はサーバーが数えた今の空きです。<strong>「受注」にはお客様がいまご購入手続き中の分も含まれます</strong>。</div>' +
       senkouQuotaHtml() +
     '</div>';
   el.innerHTML = quotaBlock + tallyBlock;
