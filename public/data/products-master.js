@@ -221,7 +221,11 @@
       productId: 'P009', variantId: 'ROAST-BEEF', sku: 'EDA-ROAST-300',
       stripePriceId: 'price_1Tcbx9GSkhU1UEcik9aUn4RT',
       name: 'ローストビーフ', variant: '1袋 300g',
-      price: 7400, weight: 300, stock: 6, temp: '冷凍',
+      /* 2026-12-11 田崎さん指示「ローストビーフ全部売り切れにしといて」。
+         在庫0＋予約も受けない＝カードは「在庫切れ」でボタンが止まる。
+         noPreorder を書かないと preorder.js が「今日+9日」で予約を受けてしまう。
+         再開するときは stock を戻し、noPreorder を外す（本番 products シートも同時に）。 */
+      price: 7400, weight: 300, stock: 0, noPreorder: 'TRUE', temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Roast Beef',
       description: '赤身を低温でロースト。解凍して、薄く切る。会の前菜に。',
       images: ['public/images/products/drive/thin-roast.jpg']
@@ -1702,7 +1706,10 @@
       productId: 'P050', variantId: 'YAIBA-ROAST-SET', sku: 'EDA-YAIBA-ROAST',
       stripePriceId: '',
       name: 'YAIBA × 江田和牛 プレミアム生ロースト200g', variant: 'プレミアム生ロースト 200g',
-      price: 7400, weight: 200, stock: 10, temp: '冷凍',
+      /* 2026-12-11 田崎さん指示「ローストビーフ全部売り切れにしといて」。
+         本番 products シートの stock も 0 にしてある（こちらは通信できない時のフォールバック）。
+         noPreorder を書かないと在庫0でも「◯月◯日〜お届け／予約可」で売れ続ける。 */
+      price: 7400, weight: 200, stock: 0, noPreorder: 'TRUE', temp: '冷凍',
       /* 🛒 ローストビーフの本数（2026-11-22 田崎さん指示）。
          ベースは「刃のソース ＋ 生ロースト200g」で ¥7,400。
          2つセットは 生ロースト200g×2（計400g）＋ 刃のソース1本 で ¥11,000

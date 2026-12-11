@@ -57,7 +57,10 @@ window.EDA_GIFT_ITEMS = [
       productId: 'P056', variantId: 'OSEIBO-YAIBA-ROAST',
       name: '刃ソース × プレミアム生ローストビーフギフト',
       variant: 'プレミアム生ロースト200g ＋ 刃ソース80ml（計200g）',
-      price: 8500, listPrice: 0, stock: 20, limitedTotal: 0,
+      /* 2026-12-11 田崎さん指示「ローストビーフ全部売り切れにしといて」。
+         stock 0 で「完売しました」になり、カートにも入らない（oseibo.html / gift-item.html 共通）。
+         fixedStock は P017 と同じ売り止め用の印。 */
+      price: 8500, listPrice: 0, stock: 0, fixedStock: true, limitedTotal: 0,
       img: 'public/images/products/drive/oseibo-yaiba-roast-box.jpg', tag: '刃 コラボ'
     },
     /* ===== 既存のギフトボックス3点（2026-12-07 田崎さん指示でこのページにも載せる）=====
