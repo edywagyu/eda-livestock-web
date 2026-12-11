@@ -1194,6 +1194,8 @@ ul { list-style: none; padding: 0; margin: 0; }
 
 <!-- ★ 商品マスター（shop.html と共有・単一データソース）— ?v= を更新するとキャッシュ突破 -->
 <script src="public/data/products-master.js?v=2026-12-03-494-rawham-40g"></script>
+<!-- ★ 先行販売の受注上限の正本（この画面に数字を直書きしないため／public/js/senkou-limits.js） -->
+<script src="public/js/senkou-limits.js?v=001"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400..700&display=swap">
@@ -1736,6 +1738,7 @@ ul { list-style: none; padding: 0; margin: 0; }
         <div class="pill" data-sub="shipahead" onclick="switchSub('orders','shipahead')">🚚 今後の配送 <span id="shipAheadCount" class="count-pill">-</span></div>
         <div class="pill" data-sub="teiki" onclick="switchSub('orders','teiki')">📅 定期便</div>
         <div class="pill" data-sub="oseibo" onclick="switchSub('orders','oseibo')">🎍 お歳暮 <span id="oseiboCount" class="count-pill">-</span></div>
+        <div class="pill" data-sub="senkou" onclick="switchSub('orders','senkou')">🎁 先行販売 <span id="senkouCount" class="count-pill">-</span></div>
       </div>
 
       <!-- 単品 -->
@@ -1771,6 +1774,17 @@ ul { list-style: none; padding: 0; margin: 0; }
         </div>
         <div id="oseiboSummary"></div>
         <div id="orderListOseibo"></div>
+      </div>
+
+      <!-- 🎁 先行販売（senkou.html の14品。受注生産＝単品在庫は減らない） -->
+      <div class="subsection" id="sub-senkou">
+        <div style="padding:12px 14px;background:#EEF4F7;border:1px solid #C9DCE6;border-radius:10px;font-size:12px;line-height:1.7;color:#27485A;margin-bottom:14px">
+          先行販売ページ（<a href="senkou.html" target="_blank" style="color:#1F5B75;font-weight:700">定期便の方向け</a> ／ <a href="senkou-line.html" target="_blank" style="color:#1F5B75;font-weight:700">公式LINEの方向け</a>）の品が入ったご注文だけを集めています。<br>
+          🔴 受注生産のため<strong>単品の在庫は自動で減りません</strong>。加工・発注はこの一覧の数を見て手配してください。<br>
+          ここに出たご注文は、従来どおり「単品」タブにも並んでいます（ここは絞り込みのビューです）。
+        </div>
+        <div id="senkouSummary"></div>
+        <div id="orderListSenkou"></div>
       </div>
 
       <!-- 🚚 今後の配送（発送期限＝到着希望日から逆算） -->
@@ -2477,6 +2491,7 @@ function switchSub(parent, sub) {
     if (sub === 'inv') loadInventory();
   }
   if (parent === 'orders' && sub === 'shipahead') renderShipAhead();
+  if (parent === 'orders' && sub === 'senkou') senkouRemainingOnOpen();
   if (parent === 'invoice' && sub === 'invlist') loadInvoiceLinks();
 }
 
@@ -3195,7 +3210,7 @@ async function saveStock(variantId, btn) {
 /* ================ ORDERS ================ */
 /* 注文一覧は「単品」「定期便」の2タブに分かれる。読み込み中/失敗の表示は両方へ出す。 */
 function setOrderListsHtml(html) {
-  ['orderListSingle', 'orderListTeiki', 'orderListOseibo'].forEach(function (id) {
+  ['orderListSingle', 'orderListTeiki', 'orderListOseibo', 'orderListSenkou'].forEach(function (id) {
     var el = document.getElementById(id); if (el) el.innerHTML = html;
   });
 }
@@ -3455,6 +3470,179 @@ function renderOseiboSummary(rows) {
     '</div>';
 }
 
+/* ================ 🎁 先行販売（2026-12） ================
+   先行販売の14品もお歳暮と同じで、products シートに登録していない受注生産品。
+   つまり注文の mode では判別できず、手がかりは商品名の頭の「先行｜」だけ
+   （public/js/senkou-items.js が name をそう作っている）。判定はここ1箇所。
+
+   🔴 受注上限の数字はこの画面に書かない。正本は public/js/senkou-limits.js（window.EDA_SENKOU_LIMITS）。
+      残数は GAS の ?action=senkou_remaining が返す値をそのまま使う。 */
+function senkouPrefix() {
+  var L = window.EDA_SENKOU_LIMITS;
+  return (L && L.PREFIX) || '先行｜';
+}
+function isSenkouItem(it) {
+  var n = String((it && (it.name || it.title)) || '').replace(/^\s+/, '');
+  return n.indexOf(senkouPrefix()) === 0;
+}
+function isSenkouOrder(o) {
+  return !!(o && Array.isArray(o.itemsList) && o.itemsList.some(isSenkouItem));
+}
+/* 画面に出す名前。先頭の「先行｜」を外して label に戻す。 */
+function senkouLabelOf(nameOrTitle) {
+  var s = String(nameOrTitle || '').replace(/^\s+/, '');
+  var pre = senkouPrefix();
+  return (s.indexOf(pre) === 0) ? s.slice(pre.length) : s;
+}
+/* 先行の品だけを「label → 個数」で足し上げる（加工・発注の手配用）。 */
+function senkouTally(rows) {
+  var map = {};
+  (rows || []).forEach(function (o) {
+    (o.itemsList || []).filter(isSenkouItem).forEach(function (it) {
+      var n = senkouLabelOf(it.name || it.title || '商品');
+      map[n] = (map[n] || 0) + (Number(it.qty) || 1);
+    });
+  });
+  return Object.keys(map).sort().map(function (n) { return { name: n, qty: map[n] }; });
+}
+
+/* ---- 受注枠の消化（上限 / 受注済 / 残り）----
+   GAS の remaining は「上限 −（注文＋直近の手続き中）」なので、お客様がカートを
+   進めている分も引かれている。そのためここの「受注済」は手続き中を含む。
+   取れなかったときは数字を作らず、取れなかったと画面に出す。 */
+var senkouRemainingCache = null;   /* { ok:true, remaining:{...} } または { ok:false, error:'...' } */
+var senkouRemainingLoading = false;
+var senkouRemainingAt = null;      /* いつ取った数字か（画面に出す） */
+var SENKOU_REMAINING_MAX_AGE_MS = 3 * 60 * 1000;   /* これより古ければタブを開いたとき取り直す */
+
+/* タブを開いたときの入口。3分より古ければ黙って取り直す（手配の判断に使う数字なので、
+   開きっぱなしの画面に朝の数字が残り続けないようにする）。 */
+function senkouRemainingOnOpen() {
+  var stale = !senkouRemainingAt || (Date.now() - senkouRemainingAt) > SENKOU_REMAINING_MAX_AGE_MS;
+  loadSenkouRemaining(stale);
+}
+
+async function loadSenkouRemaining(force) {
+  if (senkouRemainingLoading) return senkouRemainingCache;
+  if (senkouRemainingCache && !force) return senkouRemainingCache;
+  if (isDemoMode()) {
+    senkouRemainingCache = { ok: false, error: 'デモ表示中は残数を取得しません' };
+    senkouRemainingAt = Date.now();
+    renderSenkouSummary(ordersCache.filter(isSenkouOrder));
+    return senkouRemainingCache;
+  }
+  senkouRemainingLoading = true;
+  renderSenkouSummary(ordersCache.filter(isSenkouOrder));   /* 「読み込み中…」に変える＝押したことが分かる */
+  try {
+    const res = await fetch(GAS_URL + '?action=senkou_remaining&_cb=' + Date.now(), { cache: 'no-store' });
+    const data = await res.json();
+    senkouRemainingCache = (data && data.ok && data.remaining && typeof data.remaining === 'object')
+      ? { ok: true, remaining: data.remaining }
+      : { ok: false, error: (data && data.error) || '返りが想定と違いました' };
+  } catch (e) {
+    senkouRemainingCache = { ok: false, error: e.message || '通信に失敗しました' };
+  }
+  senkouRemainingAt = Date.now();
+  senkouRemainingLoading = false;
+  renderSenkouSummary(ordersCache.filter(isSenkouOrder));
+  return senkouRemainingCache;
+}
+
+function senkouClock(ms) {
+  var d = new Date(ms);
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+/* 受注枠の表を HTML にする。残りが少ない順に並べる。 */
+function senkouQuotaHtml() {
+  var L = window.EDA_SENKOU_LIMITS;
+  var warn = function (msg) {
+    return '<div style="font-size:12px;font-weight:700;color:#B4463F;padding:8px 0">' + escapeHtml(msg) + '</div>';
+  };
+  if (!L || !Array.isArray(L.ITEMS) || !L.ITEMS.length) {
+    return warn('受注上限の表（senkou-limits.js）を読み込めませんでした');
+  }
+  if (!senkouRemainingCache) {
+    return '<div style="font-size:12px;color:var(--muted);padding:8px 0">残数を読み込んでいます…</div>';
+  }
+  if (!senkouRemainingCache.ok) {
+    return warn('残数を取得できませんでした（' + (senkouRemainingCache.error || '原因不明') + '）');
+  }
+  var rem = senkouRemainingCache.remaining;
+  var pre = senkouPrefix();
+  var rows = L.ITEMS.map(function (it) {
+    var key = pre + it.label;
+    var has = Object.prototype.hasOwnProperty.call(rem, key);
+    return {
+      label: it.label,
+      limit: Number(it.limit) || 0,
+      left: has ? (Number(rem[key]) || 0) : null
+    };
+  });
+  rows.sort(function (a, b) {
+    var x = (a.left === null) ? 9999 : a.left;
+    var y = (b.left === null) ? 9999 : b.left;
+    if (x !== y) return x - y;
+    return a.label < b.label ? -1 : (a.label > b.label ? 1 : 0);
+  });
+  return rows.map(function (r) {
+    var right;
+    if (r.left === null) {
+      right = '<span style="font-size:11px;font-weight:700;color:#B4463F">残数を取得できませんでした</span>';
+    } else if (r.left === 0) {
+      /* 🔴 残りが0のときに「受注◯」を出さない。サーバーの残数は0で止まる作りなので、
+         もし枠を超えて受かっていても画面には0としか返らず、受注数を言い切ると嘘になる。 */
+      right = '<span style="font-size:11px;color:var(--muted);font-weight:700">' + r.limit + '枠 → </span>' +
+        '<span style="font-size:13px;font-weight:800;color:#B4463F">完売</span>';
+    } else {
+      var taken = r.limit - r.left;
+      if (taken < 0) taken = 0;
+      right = '<span style="font-size:11px;color:var(--muted);font-weight:700">' + r.limit + '枠 → 受注' + taken + ' → </span>' +
+        '<span style="font-size:13px;font-weight:800;color:' + (r.left <= 2 ? '#B4463F' : 'var(--ink,#222)') + '">残り' + r.left + '</span>';
+    }
+    return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #E6EDF1">' +
+      '<span style="font-size:12px;line-height:1.5">' + escapeHtml(r.label) + '</span>' +
+      '<span style="white-space:nowrap">' + right + '</span></div>';
+  }).join('');
+}
+
+/* 未発送（＝これから作る分）の合計も出す。お歳暮と同じ作りにそろえてある。 */
+function renderSenkouSummary(rows) {
+  var el = document.getElementById('senkouSummary'); if (!el) return;
+  var pill = document.getElementById('senkouCount');
+  if (pill) pill.textContent = rows.length;
+  var pend = rows.filter(function (o) { return !(o.shipStatus === '発送済' || o.shipStatus === '配達完了'); });
+  var pendTally = senkouTally(pend);
+  var lines = senkouTally(rows).map(function (r) {
+    var p = pendTally.find(function (x) { return x.name === r.name; });
+    return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #E6EDF1">' +
+      '<span style="font-size:12px;line-height:1.5">' + escapeHtml(r.name) + '</span>' +
+      '<span style="font-size:13px;font-weight:800;white-space:nowrap">' + r.qty + '個' +
+      '<span style="font-size:11px;font-weight:700;color:#B4463F;margin-left:6px">未発送 ' + (p ? p.qty : 0) + '</span></span></div>';
+  }).join('');
+  var sales = rows.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
+  var tallyBlock = rows.length
+    ? '<div style="background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:14px">' +
+        '<div style="font-size:12px;font-weight:800;color:var(--forest);margin-bottom:6px">🎁 先行販売の受注まとめ' +
+          '<span style="font-weight:700;color:var(--muted);margin-left:8px">' + rows.length + '件 ・ ¥' + sales.toLocaleString() + '</span></div>' +
+        lines +
+      '</div>'
+    : '';
+  var quotaBlock =
+    '<div style="background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px">' +
+        '<div style="font-size:12px;font-weight:800;color:var(--forest)">📦 受注枠の消化</div>' +
+        (senkouRemainingLoading
+          ? '<div style="font-size:11px;font-weight:700;color:var(--muted)">読み込み中…</div>'
+          : '<div style="font-size:11px;font-weight:700;color:#1F5B75;cursor:pointer" onclick="loadSenkouRemaining(true)">' +
+              (senkouRemainingAt ? '<span style="color:var(--muted);font-weight:700;margin-right:8px">' + senkouClock(senkouRemainingAt) + ' 時点</span>' : '') +
+              '残数を再読み込み</div>') +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:4px">「枠」は先行販売ページに設定してある受付の上限、「残り」はサーバーが数えた今の空きです。<strong>「受注」にはお客様がいまご購入手続き中の分も含まれます</strong>。</div>' +
+      senkouQuotaHtml() +
+    '</div>';
+  el.innerHTML = quotaBlock + tallyBlock;
+}
+
 /* ================ 🎁 ご注文回数と「次回特典の用紙」 ================
    ここは3つのことだけをやる。
    ①この注文がそのお客様の何回目か（単品のみ・定期便は数えない）
@@ -3533,7 +3721,8 @@ function renderOrders() {
   [
     { id: 'orderListSingle', rows: ordersCache.filter(function (o) { return !isSubOrder(o); }), empty: '単品の注文がありません' },
     { id: 'orderListTeiki',  rows: ordersCache.filter(function (o) { return  isSubOrder(o); }), empty: '定期便の注文がありません' },
-    { id: 'orderListOseibo', rows: ordersCache.filter(isOseiboOrder), empty: 'お歳暮の注文はまだありません' }
+    { id: 'orderListOseibo', rows: ordersCache.filter(isOseiboOrder), empty: 'お歳暮の注文はまだありません' },
+    { id: 'orderListSenkou', rows: ordersCache.filter(isSenkouOrder), empty: '先行販売の注文はまだありません' }
   ].forEach(function (g) {
     const el = document.getElementById(g.id); if (!el) return;
     el.innerHTML = g.rows.length
@@ -3541,6 +3730,7 @@ function renderOrders() {
       : '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">' + g.empty + '</div></div>';
   });
   renderOseiboSummary(ordersCache.filter(isOseiboOrder));
+  renderSenkouSummary(ordersCache.filter(isSenkouOrder));
   renderShipAhead();   /* 🚚 今後の配送タブも同じ注文データで描き直す */
 }
 
@@ -3555,7 +3745,7 @@ function orderRowHtml(o) {
       <div class="order-row" onclick="selectOrder('${o.id}')">
         <div class="order-icon ${cls}">${icon}</div>
         <div class="order-body">
-          <div class="order-id">${escapeHtml(o.id || '')}${o.isGift ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--gold-soft,#C79A3B);border-radius:4px;padding:1px 6px;margin-left:4px">🎁 ギフト</span>' : ''}${isOseiboOrder(o) ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#8A2E2E;border-radius:4px;padding:1px 6px;margin-left:4px">🎍 お歳暮</span>' : ''}${o.awaitingPayment ? ' <span style="display:inline-block;font-size:10px;font-weight:700;color:#8A6D1A;background:#FFF1CC;border:1px solid #F0C36D;border-radius:4px;padding:1px 6px;margin-left:4px">未入金</span>' : ''}${_perkTodo(o) ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#E24B4A;border-radius:4px;padding:1px 6px;margin-left:4px">🐔 鶏ムネ特典</span>' : ''}${o.birthdayMatch ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#B4508A;border-radius:4px;padding:1px 6px;margin-left:4px">🎂 誕生日</span>' : ''}${o.isSubscriber ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#2563EB;border-radius:4px;padding:1px 6px;margin-left:4px">🔁 定期便の方</span>' : ''}</div>
+          <div class="order-id">${escapeHtml(o.id || '')}${o.isGift ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--gold-soft,#C79A3B);border-radius:4px;padding:1px 6px;margin-left:4px">🎁 ギフト</span>' : ''}${isOseiboOrder(o) ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#8A2E2E;border-radius:4px;padding:1px 6px;margin-left:4px">🎍 お歳暮</span>' : ''}${isSenkouOrder(o) ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#1F5B75;border-radius:4px;padding:1px 6px;margin-left:4px">🎁 先行販売</span>' : ''}${o.awaitingPayment ? ' <span style="display:inline-block;font-size:10px;font-weight:700;color:#8A6D1A;background:#FFF1CC;border:1px solid #F0C36D;border-radius:4px;padding:1px 6px;margin-left:4px">未入金</span>' : ''}${_perkTodo(o) ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#E24B4A;border-radius:4px;padding:1px 6px;margin-left:4px">🐔 鶏ムネ特典</span>' : ''}${o.birthdayMatch ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#B4508A;border-radius:4px;padding:1px 6px;margin-left:4px">🎂 誕生日</span>' : ''}${o.isSubscriber ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#2563EB;border-radius:4px;padding:1px 6px;margin-left:4px">🔁 定期便の方</span>' : ''}</div>
           <div class="order-name">${escapeHtml(o.customerName || '')} · ¥${Number(o.total || 0).toLocaleString()}${o.purchaseCount ? ' <span style="display:inline-block;font-size:10px;font-weight:800;color:#1E5C3A;background:#E8F5EC;border-radius:4px;padding:1px 6px;margin-left:4px">' + o.purchaseCount + '回目</span>' : ''}</div>
           <div class="order-meta">${escapeHtml(cleanItemsText(o.items).slice(0, 32))}${cleanItemsText(o.items).length > 32 ? '...' : ''}</div>
         </div>
