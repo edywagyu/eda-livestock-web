@@ -790,6 +790,18 @@
       if (idx >= 0) cart.splice(idx, 1);
     } else if (idx >= 0) {
       cart[idx].qty = q;
+      /* 🔴 2026-12-11 修正：**いま開いているページの値を正とする**。
+         vid は2枚のご案内で同じなので、ここが qty だけを書き換えていた間、
+         先に入れたほうの金額と印がそのまま残っていた。
+           ・画面のカードは ¥3,200、カートとご注文手続きは ¥3,000
+           ・公式LINEの方のカートに 'teikibin' の印が残り、ご注文手続きに
+             「年末の定期便に同梱」が出る（同梱できない注文が通る）
+         表示と請求を必ず一致させるため、価格と印は毎回入れ直す。 */
+      cart[idx].price = it.now;
+      cart[idx].senkouSrc = SENKOU_SRC;
+      /* 🔴 variant / variantBase は触らない。ご注文手続きが variant の末尾に
+         「／お届け: …」を書き足しており、素の値で上書きするとお届け方法の印字が消える。
+         title（先行｜… 内部名）も2枚で同じなので触らない。 */
       /* 受注上限は毎回入れ直す（残数が減ったときのため）。
          🔴 分からないときは書き換えない（0 を入れると決済ページの ＋ が
             何も押せなくなり、理由も出ない）。 */
@@ -1039,23 +1051,76 @@
     if (String(vid) === SAUCE_VID) paintSauceAddon();
   }
 
-  /* 🟩 この変更より前に作られたカートの行には senkouSrc が入っていない。
-     ご注文手続きの3択は、印が無いと「年末の定期便に同梱」を出さない（安全側）ので、
-     このページを開いた時点で、自分のカタログの品番と値段に一致する行へ印を打ち直す。
-     🔴 値段まで見るのは、品番が2枚で同じで値段だけが違うため（取り違え防止）。 */
-  function stampSenkouSrc() {
+  /* 🟩 カートに入っている先行品の行を「いま開いているページ」の値にそろえる。
+     ------------------------------------------------------------
+     2026-12-11 修正。それまでは「印(senkouSrc)が無い古い行にだけ印を打つ」
+     だけだったので、2枚のご案内を続けて開いた方のカートに、
+       ・先に入れたほうの金額（画面のカードと違う金額で請求される）
+       ・先に入れたほうの印（公式LINEの方に「年末の定期便に同梱」が出る）
+     が残り続けていた。vid が2枚で同じため、行が1本しか立たないのが原因。
+
+     方針（田崎さん指示 2026-12-11）：**この画面に出ている金額と案内先を正とする**。
+     ・price     … このページのカードに出ている金額に入れ直す
+     ・senkouSrc … このページの案内先に入れ直す（= 救済。品を押し直さなくても直る）
+     🔴 触るのは「このページのカタログに在る先行品の行」だけ。
+        ショップ(shop.html / products.html)で入れた通常の品には指一本触れない。
+     🔴 title（先行｜… 内部名）・variant は触らない。前者は決済・在庫・締切・受注枠の
+        突合キー、後者はご注文手続きがお届け方法を書き足す先。
+     戻り値 … 金額が変わった品の一覧（黙って値段を変えないよう画面でお伝えする）。 */
+  function resyncSenkouRows() {
+    var bumped = [];
     try {
       var cart = readCart();
       var changed = false;
       cart.forEach(function (c) {
-        if (!c || !c.senkou || c.senkouSrc) return;
+        if (!c) return;
         var it = byVid(c.variantId);
-        if (!it || Number(c.price) !== Number(it.now)) return;
-        c.senkouSrc = SENKOU_SRC;
-        changed = true;
+        if (!it) return;                       /* このカタログに無い品 ＝ 通常商品。触らない */
+        if (!c.senkou && String(c.title || '').indexOf(PREFIX) !== 0) return;
+        if (Number(c.price) !== Number(it.now)) {
+          bumped.push({ label: it.label, from: Number(c.price) || 0, to: it.now });
+          c.price = it.now;
+          changed = true;
+        }
+        if (String(c.senkouSrc || '') !== SENKOU_SRC) { c.senkouSrc = SENKOU_SRC; changed = true; }
       });
       if (changed) localStorage.setItem(CART_KEY, JSON.stringify(cart));
     } catch (e) {}
+    return bumped;
+  }
+
+  /* 💬 金額をそろえたことのお知らせ。黙って請求額が変わる形にはしない。
+     🔴 #stockNote は残数のご案内で上書きされるので、専用の枠を作って出す
+        （3枚のHTMLに手を入れずに済むよう、ここで作って差し込む）。
+     🔴 **変更前の金額は出さない**（2026-12-11 レビュー指摘）。出すと、
+        公式LINEの方の画面に定期便価格が「元の値段」として載ってしまう。
+        このページには「本案内の価格は、この案内をお受け取りの方限りでございます」
+        と書いてあり、もう一方のご案内の金額を見せるのは筋が通らない。
+        値上がりに見えてお問い合わせを呼ぶ原因にもなる。
+     🔴 金額には必ず「税込」を付ける（この枠だけ単体で読まれるため）。 */
+  function showPriceSyncNote(bumped) {
+    if (!bumped || !bumped.length) return;
+    var box = document.getElementById('priceSyncNote');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'priceSyncNote';
+      box.setAttribute('role', 'status');
+      box.style.cssText = 'margin:0 0 14px;padding:14px 16px;background:#FFF8E8;'
+        + 'border:1px solid rgba(206,160,9,.55);border-radius:10px;'
+        + 'font-size:13px;line-height:1.8;color:#6B4E12';
+      var anchor = document.getElementById('stockNote');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor);
+      else {
+        var main = document.querySelector('main');
+        if (!main) return;
+        main.insertBefore(box, main.firstChild);
+      }
+    }
+    box.innerHTML = 'カートにお入れいただいていたお品のお値段を、この画面のご案内の金額に更新いたしました。<br>'
+      + bumped.map(function (b) {
+          return '・' + esc(b.label) + '　<strong>¥' + yen(b.to) + '</strong>（税込）';
+        }).join('<br>')
+      + '<br>ご注文手続きの画面も、この金額でお進みいただけます。';
   }
 
   /* ---------- お届け方法 ----------
@@ -1289,13 +1354,15 @@
     /* 🔴 お届け方法はご注文手続きページで選んでいただく（2026-12-10 移設）。
        移設前にこのページで選ばれた控えが端末に残っていたら、ここで捨てる。 */
     clearSenkouDeliveryChoice();
-    /* 🔴 ?src= が無いときはカートの行に印を打たない。どちらの案内の方か分からない
-       まま 'teikibin' の印を押すと、ご注文手続きの3択に「年末の定期便に同梱」が
-       出てしまう（公式LINEの方には出さない選択肢）。 */
-    if (SRC_GIVEN) stampSenkouSrc();
+    /* 🔴 ?src= が無いときはカートの行に触らない。どちらの案内の方か分からないまま
+       'teikibin' の印を押すと、ご注文手続きの3択に「年末の定期便に同梱」が
+       出てしまう（公式LINEの方には出さない選択肢）。金額も同じ理由で触らない。 */
+    var priceBumped = SRC_GIVEN ? resyncSenkouRows() : [];
     paintDates();
     render();
     paintCartBar();
+    /* 🔴 render() の後に出す（一覧を描くと main の中身が入れ替わるため）。 */
+    showPriceSyncNote(priceBumped);
     /* 残数を聞くのは価格と購入ボタンを出す画面だけ。
        🔴 聞けるまで購入ボタンは「確認中」で押せない（senkou-items.js が
           it.stock を null で始めている）。上限のまま買える状態にはしない。 */
