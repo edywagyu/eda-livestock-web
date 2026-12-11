@@ -136,7 +136,10 @@
 
   /* 🧮 残数（上限 − 受注済み）は GAS に聞く。同じ上限表をサーバー側も見ていて、
      決済の直前にも検査している（画面だけでは同時注文を止められないため）。
-     取れなかったときは上限そのままで描く＝買えるが、最後は GAS が弾く。 */
+     🔴 取れなかったときは**買わせない**（2026-12-11 田崎さん指示）。
+        以前は「上限そのままで描く＝買えるが最後は GAS が弾く」にしていたため、
+        完売した品が買えるカードのまま出ていた。いまは「確認中」で押せなくする。
+        仕組みは下の fetchRemaining() / buyState() にある。 */
   var REMAINING_URL = 'https://script.google.com/macros/s/AKfycbx7u3D5mMFGW4FMTLy5eeH6BjOtnSuzIzEmjtHu5hy7O8YcPpeou3DJyyesuffDHTFFyQ/exec?action=senkou_remaining';
 
   var CART_KEY = 'eda-cart';
@@ -191,6 +194,46 @@
   }
   function closed() { return Date.now() >= ORDER_CLOSE_AT.getTime(); }
 
+  /* ============================================================
+     🧮 残数が「分かっているか」を必ず先に見る
+     ------------------------------------------------------------
+     2026-12-11 田崎さん指示「とにかく、売り切れたら買えないようにしよう」。
+     it.stock は senkou-items.js が **null（まだ GAS に聞けていない）** で始める。
+     以前は上限(limit)で始めていたので、残数の問い合わせが失敗すると
+     完売した品が「買えるカード」のまま出ていた。
+
+     🔴 null を 0 と同じに扱わない。
+        0    … 完売。「完売しました」と出す
+        null … 分からない。買えないが「完売しました」とは言わない（まだ
+               完売でないかもしれないため）。ボタンは「確認中」で押せない
+     🔴 新しく it.stock を数として使う所を書くときは、必ず stockKnown() か
+        buyState() を通す。`it.stock <= 0` だけで書くと null が完売に化ける。
+     ============================================================ */
+  function stockKnown(it) { return !!it && typeof it.stock === 'number'; }
+  /* 1品で押せる上限。分からないときは 0（＝増やせない） */
+  function stockMax(it) { return stockKnown(it) ? it.stock : 0; }
+  /* 購入エリアの状態。'closed' 締切 ／ 'unknown' 残数が分からない ／
+     'out' 完売 ／ 'ok' 買える */
+  function buyState(it) {
+    if (closed()) return 'closed';
+    if (!stockKnown(it)) return 'unknown';
+    if (it.stock <= 0) return 'out';
+    return 'ok';
+  }
+  function canBuy(it) { return buyState(it) === 'ok'; }
+
+  /* この画面で実際にお出ししている品。
+     一覧は14品ぜんぶ。商品詳細はその1品と、下に出している刃ソースだけ。 */
+  function relevantItems() {
+    if (MODE !== 'item') return ITEMS;
+    var out = [];
+    var it = detailItem();
+    if (it) out.push(it);
+    var sa = byVid(SAUCE_VID);
+    if (sa && (!it || sa.vid !== it.vid)) out.push(sa);
+    return out;
+  }
+
   /* ---------- 描画 ---------- */
   /* 商品詳細ページの URL。?src= を必ず付ける（案内先で価格が違うため。
      付け忘れると公式LINEの方に定期便向けの安い価格が出る）。 */
@@ -208,7 +251,10 @@
         商品名は img の alt と同じなので、読み上げられる名前も1つになる。 */
   function cardHtml(it) {
     var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
-    var out = (it.stock <= 0) || closed();
+    /* 🔴 残数が分からない間（'unknown'）は完売の見た目にしない。
+       薄く落とすのも「完売しました」の帯も出さない＝購入ボタンだけ押せなくする。 */
+    var st = buyState(it);
+    var out = (st === 'out' || st === 'closed');
     return '<article class="card' + (out ? ' is-out' : '') + '" data-cat="' + it.cat + '" data-vid="' + it.vid + '">'
       + '<a class="card-link" href="' + detailHref(it) + '">'
       + '<div class="card-media">'
@@ -249,7 +295,7 @@
   function pendingQtyOf(it) {
     var v = PENDING[it.vid];
     if (typeof v !== 'number') v = cartQtyOf(it.vid) || 1;   /* 既定は1。カートにあればその数 */
-    if (v > it.stock) v = it.stock;
+    if (stockKnown(it) && v > it.stock) v = it.stock;
     if (v < 1) v = 1;
     PENDING[it.vid] = v;
     return v;
@@ -259,10 +305,16 @@
      最初から ＋ − と数量を出し、数量を決めてから「カートに入れる」を押す形。
      すでにカートに入っている品は、その数を初期値にして「◯点にする」＝置き換え。 */
   function actionsHtml(it) {
-    var out = (it.stock <= 0) || closed();
-    if (out) {
+    var st = buyState(it);
+    /* 🔴 残数が分からない間は押せない状態で出す。「完売」とは言わない
+       （まだ完売でないかもしれない）。下の #stockNote が理由をお伝えする。 */
+    if (st === 'unknown') {
       return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '" disabled>'
-           + (closed() ? '締切' : '完売') + '</button>';
+           + '確認中</button>';
+    }
+    if (st !== 'ok') {
+      return '<button class="btn btn-add" type="button" data-vid="' + it.vid + '" disabled>'
+           + (st === 'closed' ? '締切' : '完売') + '</button>';
     }
     var inCart = cartQtyOf(it.vid);
     var q = pendingQtyOf(it);
@@ -471,7 +523,11 @@
     if (!it || it.vid === SAUCE_VID) return '';
     var sa = byVid(SAUCE_VID);
     if (!sa) return '';
-    if (closed() || sa.stock <= 0) return '';          /* 締切後・完売なら出さない */
+    var sst = buyState(sa);
+    if (sst === 'closed' || sst === 'out') return '';  /* 締切後・完売なら出さない */
+    /* 🔴 残数が分からないときは**箱は出す**（中のボタンは押せない「確認中」）。
+       ここで '' を返すと paintSauceAddon() が箱ごと外してしまい、
+       「確認し直す」で残数が取れても刃ソースの案内が戻ってこない。 */
     var withSauce = (it.pid === 'SENKOU-02');          /* すでに同梱されている品 */
     var inCart = cartQtyOf(SAUCE_VID);
     var head = withSauce
@@ -491,8 +547,9 @@
       + '<div class="spdp-sauce-eyebrow">YAIBA — 一緒に</div>'
       + '<div class="spdp-sauce-head">' + esc(head) + '</div>'
       + '<div class="spdp-sauce-desc">' + esc(desc) + '</div>'
-      + '<button type="button" class="spdp-sauce-btn' + (inCart ? ' is-on' : '') + '">'
-      +   (inCart ? '追加済み／外す' : '追加する')
+      + '<button type="button" class="spdp-sauce-btn' + (inCart ? ' is-on' : '') + '"'
+      +   (sst === 'unknown' ? ' disabled' : '') + '>'
+      +   (sst === 'unknown' ? '確認中' : (inCart ? '追加済み／外す' : '追加する'))
       + '</button>'
       /* 刃ソースの詳しい説明は先行の詳細ページへ。?src= を必ず引き継ぐ */
       + '<a class="spdp-sauce-more" href="senkou-item.html?id=SENKOU-14&amp;src='
@@ -516,11 +573,20 @@
      と同じ並び。クラス名（.qty / .qty-btn / .btn-add / .btn-remove）は一覧と同じに
      しておく＝委譲ハンドラも paintCardActions() もそのまま効く。 */
   function detailBuyHtml(it) {
-    var out = (it.stock <= 0) || closed();
-    if (out) {
+    var st = buyState(it);
+    /* 🔴 残数が分からない間は押せない状態で出す。「完売しました」とは言わない。 */
+    if (st === 'unknown') {
       return '<div class="spdp-cta-section">'
         + '<button class="spdp-cta-primary btn-add" type="button" data-vid="' + it.vid + '" disabled>'
-        +   (closed() ? 'ご注文を締め切りました' : '完売しました')
+        +   '確認中'
+        + '</button>'
+        + '<a class="spdp-cta-back" href="' + backHref() + '">← ' + esc(backLabel()) + '</a>'
+        + '</div>';
+    }
+    if (st !== 'ok') {
+      return '<div class="spdp-cta-section">'
+        + '<button class="spdp-cta-primary btn-add" type="button" data-vid="' + it.vid + '" disabled>'
+        +   (st === 'closed' ? 'ご注文を締め切りました' : '完売しました')
         + '</button>'
         + '<a class="spdp-cta-back" href="' + backHref() + '">← ' + esc(backLabel()) + '</a>'
         + '</div>';
@@ -572,7 +638,9 @@
 
   function detailHtml(it) {
     var off = it.was ? Math.round((1 - it.now / it.was) * 100) : 0;
-    var out = (it.stock <= 0) || closed();
+    /* 🔴 残数が分からない間（'unknown'）は完売の見た目にしない。 */
+    var st = buyState(it);
+    var out = (st === 'out' || st === 'closed');
     var CC = window.EDA_SENKOU_ITEM_CONTENT;
     var c = CC ? CC.contentFor(it) : null;
     var en = (c && c.en) || '';
@@ -653,9 +721,21 @@
     return ITEMS.filter(function (it) { return it.vid === vid; })[0];
   }
 
-  /* ＋ − はカートを触らない。これから入れる数だけを動かす。 */
+  /* ＋ − はカートを触らない。これから入れる数だけを動かす。
+     🔴 2026-12-11：**増やすときだけ**残数を聞き直す（減らす・外すは聞かない）。
+        聞けなかったら増やさない＝買わせない側に倒す。 */
   function changePending(it, delta) {
-    if (closed() || it.stock <= 0) return;
+    if (!canBuy(it)) return;
+    if (delta <= 0) { bumpPending(it, delta); return; }
+    ensureFresh(it, function (ok) {
+      /* 取れなかったときは画面がその品を「確認中」に描き直している。
+         ここで数だけ増やすと、押せないボタンの上の数字が動いて食い違う。 */
+      if (!ok) return;
+      if (!canBuy(it)) { paintCardActions(it.vid); return; }
+      bumpPending(it, delta);
+    });
+  }
+  function bumpPending(it, delta) {
     var q = pendingQtyOf(it) + delta;
     if (q > it.stock) q = it.stock;
     if (q < 1) q = 1;
@@ -668,9 +748,37 @@
      🔴 カート行の形は checkout.html が読む形のまま変えない
         （title / displayTitle / maxQty / variant / variantBase / senkou）。 */
   function setCartQty(it, q, btn) {
-    if (closed() || it.stock <= 0) return;
+    if (!canBuy(it)) return;
     q = Number(q) || 0;
-    if (q > it.stock) q = it.stock;
+    /* 外す（0点）は残数を聞かない。減らす方向で止める理由が無い。 */
+    if (q <= 0) { writeCartQty(it, 0, btn); return; }
+    /* 🔴 2026-12-11：カートに入れる直前にもう一度残数を聞く。
+       ・残0 … 入れずに「完売しました」とお伝えする
+       ・残がご希望数より少ない … その数まで下げて「数量を調整いたしました」
+       ・聞けなかった … 入れない（買わせない側に倒す） */
+    ensureFresh(it, function (ok) {
+      if (!ok) return;                      /* その品は「確認中」に描き直されている */
+      var st = buyState(it);
+      if (st !== 'ok') {
+        paintCardActions(it.vid);
+        if (it.vid === SAUCE_VID) paintSauceAddon();
+        /* 🔴 数は出さない。語尾は1項目ごとに付ける。 */
+        if (st === 'out') showStockNote(it.label + 'は完売しました。');
+        return;
+      }
+      var want = q;
+      if (want > it.stock) {
+        want = it.stock;
+        showStockNote('ご用意できる数に達したため、' + it.label + 'は数量を調整いたしました。');
+      }
+      writeCartQty(it, want, btn);
+    });
+  }
+
+  /* カートの1品を指定の数にする（残数の確認は呼ぶ側で済ませてある）。 */
+  function writeCartQty(it, q, btn) {
+    q = Number(q) || 0;
+    if (stockKnown(it) && q > it.stock) q = it.stock;
     if (q < 0) q = 0;
 
     var cart = readCart();
@@ -682,13 +790,16 @@
       if (idx >= 0) cart.splice(idx, 1);
     } else if (idx >= 0) {
       cart[idx].qty = q;
-      cart[idx].maxQty = it.stock;      /* 受注上限は毎回入れ直す（残数が減ったときのため） */
+      /* 受注上限は毎回入れ直す（残数が減ったときのため）。
+         🔴 分からないときは書き換えない（0 を入れると決済ページの ＋ が
+            何も押せなくなり、理由も出ない）。 */
+      if (stockKnown(it)) cart[idx].maxQty = it.stock;
     } else {
       cart.push({
         variantId: it.vid, productId: it.pid,
         title: it.name,                 /* ← 先行｜… 内部名。突合キー（決済・在庫・締切の照合用） */
         displayTitle: it.label,         /* ← お客様に見せる名前。checkout.html がこちらを表示する */
-        maxQty: it.stock,               /* ← 受注上限。checkout.html の ＋ ボタンもここで止まる */
+        maxQty: stockMax(it),           /* ← 受注上限。checkout.html の ＋ ボタンもここで止まる */
         variant: it.variant,
         variantBase: it.variant,        /* お届け方法を後から付け直すための素の値 */
         price: it.now, qty: q, img: IMG + it.img, stripePriceId: '',
@@ -774,7 +885,9 @@
           そちらだけは必ず上限を持たせてある。 */
   function cartLineMax(c) {
     var it = byVid(c && c.variantId);
-    if (it) return it.stock;
+    /* 🔴 先行品で残数が分からないときは 0（＝増やせない）。
+       「分からない」を上限なしに読み替えない。 */
+    if (it) return stockMax(it);
     var m = Number(c && c.maxQty);
     return (isFinite(m) && m > 0) ? m : Infinity;
   }
@@ -789,6 +902,11 @@
       var price = Number(c.price) || 0;
       var max = cartLineMax(c);
       var atMax = (q >= max);
+      /* 🔴 先行品で残数が分からないときは ＋ を押せなくする。ただし
+         「ご用意できる数に達しました」とは書かない（達したのではなく、
+         確認できていないため）。理由は #stockNote の一行でお伝えする。 */
+      var it0 = byVid(c && c.variantId);
+      var unknown = !!(c.senkou && !stockKnown(it0));
       /* 🔴 先行品は締切後に数を増やせない（増やしても注文できない）。
          通常の品は先行の締切と関係ないので止めない。 */
       var frozen = !!(c.senkou && closed());
@@ -811,7 +929,7 @@
         +       ' aria-label="1つ減らす"' + ((q <= 1 || frozen) ? ' disabled' : '') + '>−</button>'
         +     '<span class="cartrow-num">' + q + '<small>点</small></span>'
         +     '<button type="button" class="cartrow-step cartrow-plus" data-cq="' + esc(c.variantId) + '"'
-        +       ' aria-label="1つ増やす"' + ((atMax || frozen) ? ' disabled' : '') + '>＋</button>'
+        +       ' aria-label="1つ増やす"' + ((atMax || frozen || unknown) ? ' disabled' : '') + '>＋</button>'
         +     '<button type="button" class="cartrow-x" data-rm="' + esc(c.variantId) + '">外す</button>'
         +   '</div>'
         /* 🔴 ＋ が止まった理由は**見える文字**で出す。title は無効化したボタンでは
@@ -820,7 +938,7 @@
            （件3でお客様が迷ったのと同じ形を作ってしまう。2026-12-10 レビュー指摘）。
            🔴 文言はカードの .qty-max（actionsHtml）と同じにそろえる。
               数量そのものは出さない（「残り◯個」は出さない方針）。 */
-        +   (atMax && !frozen ? '<p class="cartrow-max">ご用意できる数に達しました</p>' : '')
+        +   (atMax && !frozen && !unknown ? '<p class="cartrow-max">ご用意できる数に達しました</p>' : '')
         + '</div>'
         + '<div class="cartrow-p">¥' + yen(price * q) + '</div>'
         + '</li>';
@@ -834,6 +952,25 @@
      🔴 1未満にはしない。0 にするのは「外す」。
      🔴 ＋ は cartLineMax() で止める＝カードの ＋ と同じ受注上限。 */
   function changeCartLine(vid, delta) {
+    /* 🔴 2026-12-11：先行品を**増やすときだけ**残数を聞き直す。
+       聞けなければ増やさない。通常の品（shop.html などで入れた品）は
+       senkou_remaining が見ていないので、ここでは止めない。 */
+    if (delta > 0) {
+      var itc = byVid(vid);
+      if (itc) {
+        if (!canBuy(itc)) return;
+        ensureFresh(itc, function (ok) {
+          if (!ok) return;
+          if (!canBuy(itc)) { paintCartBar(); return; }
+          applyCartLine(vid, delta);
+        });
+        return;
+      }
+    }
+    applyCartLine(vid, delta);
+  }
+
+  function applyCartLine(vid, delta) {
     var cart = readCart();
     var idx = -1;
     for (var i = 0; i < cart.length; i++) {
@@ -849,7 +986,10 @@
     var max = cartLineMax(row);
     var q = (Number(row.qty) || 0) + delta;
     if (q < 1) return;                               /* 0 にしたいときは「外す」 */
-    if (q > max) q = max;
+    /* 🔴 減らすときは上限で丸めない。残数が分からない先行品は上限が 0 なので、
+       丸めると「−」が何も起きないボタンになり、「外す」以外に減らせなくなる。
+       数が多すぎる行は applyRemaining() が残数まで下げるので、ここで丸めなくてよい。 */
+    if (delta > 0 && q > max) q = max;
     /* 🔴 上限で丸めた**後**にもう一度 1未満を弾く。max が 0（完売）のとき、
        ここが無いと qty:0 のまま書き込んでしまい、0点の行が 'eda-cart' に残って
        決済ページに 0点の商品が渡る。syncRemaining() は 0点の先行品行を捨てて
@@ -857,7 +997,10 @@
     if (q < 1) return;
     if (q === (Number(row.qty) || 0)) return;
     row.qty = q;
-    if (isFinite(max)) row.maxQty = max;             /* 受注上限は入れ直す（残数が減ったとき用） */
+    /* 受注上限は入れ直す（残数が減ったとき用）。
+       🔴 分からないとき（max が 0）は書き換えない。0 を残すと決済ページの
+          ＋ が理由も出ないまま押せなくなる。 */
+    if (isFinite(max) && max > 0) row.maxQty = max;
     writeCart(cart);                                 /* → paintCartBar → パネルと帯を描き直す */
     /* カードの ＋ − の初期値と「カートに◯点 入っています」もそろえる */
     var it = byVid(vid);
@@ -964,58 +1107,178 @@
     }
   }
 
-  /* 残数を GAS に聞いて、売り切れた品を「完売しました」に切り替える。
-     カードは消さずに残す（何を出していたかが分かるように）。 */
-  function syncRemaining() {
-    fetch(REMAINING_URL).then(function (r) { return r.json(); }).then(function (res) {
-      if (!res || !res.ok || !res.remaining) return;
-      var changed = false;
-      ITEMS.forEach(function (it) {
-        var left = res.remaining[it.name];
-        if (typeof left === 'number' && left !== it.stock) { it.stock = left; changed = true; }
-      });
-      if (changed) {
-        /* 🔴 カードの ＋ − の数も残数まで下げる（上限を超えた数で押せないように）。 */
-        ITEMS.forEach(function (it) {
-          if (typeof PENDING[it.vid] === 'number' && PENDING[it.vid] > it.stock) {
-            PENDING[it.vid] = Math.max(1, it.stock);
-          }
-        });
-        /* 🔴 先にカートを残数まで直してから描く。
-           順番が逆だと、カードの数量だけ古い数のまま残り（例「5点」）、
-           カートバーと決済ページは減った数（例「2点」）になる＝
-           注文に入らない数量をお客様の画面に出してしまう。 */
-        var reduced = [];
-        var cart = readCart().map(function (c) {
-          if (!c || !c.senkou) return c;
-          var it = byVid(c.variantId);
-          if (it) {
-            c.maxQty = it.stock;
-            if ((c.qty || 0) > it.stock) {
-              /* 🔴 数は出さない（558行の方針と同じ）。何が減ったか／完売かだけ伝える。
-                 いくつになったかはカードの「− N点 ＋」で分かる。
-                 🔴 語尾は1項目ごとに付ける。「◯◯／△△は完売」と書くと、
-                    前半の ◯◯ まで完売に読めてしまう。 */
-              reduced.push(it.label + (it.stock > 0 ? 'は数量を調整' : 'は完売'));
-              c.qty = it.stock;
-            }
-          }
-          return c;
-        }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
-        writeCart(cart);
-        syncSenkouKeys();
-        render();                      /* カートを直したあとに描く＝画面と注文が必ずそろう */
-        /* 無言で減らさない。何をいくつにしたかを伝える。 */
-        if (reduced.length) {
-          var note = document.getElementById('stockNote');
-          if (note) {
-            note.textContent = 'ご用意できる数に達したため、カートの内容を調整いたしました（'
-              + reduced.join('／') + '）。';
-            note.classList.add('on');
-          }
+  /* ============================================================
+     🧮 残数を GAS に聞く（?action=senkou_remaining）
+     ------------------------------------------------------------
+     2026-12-11 田崎さん指示「とにかく、売り切れたら買えないようにしよう」。
+
+     🔴 取れなかったときに**上限のまま通さない**。以前は fetch の catch で
+        「取れなければ上限のまま」と黙って通していたため、完売した品が
+        買えるカードのまま出ていた。
+        いまは「分からない」に戻して購入ボタンを押せなくする。
+        ＝通信が一瞬こけると買えなくなるが、それは承知の上で選んだ側。
+     🔴 自動で聞き直すのは **3秒後と8秒後の2回だけ**。
+        それでも取れなければ、#stockNote の一行と「確認し直す」でお客様に委ねる。
+     🔴 カートを直すのは残数が**取れたときだけ**。分からないのに
+        勝手に数を減らさない。
+     ============================================================ */
+  var REM_FRESH_MS = 5000;        /* これ以内に取れていれば聞き直さない（連打対策） */
+  var remOkAt = 0;                /* 最後に取れた時刻 */
+  var remInflight = null;         /* 進行中の問い合わせ。重ねて叩かない */
+  var remRetryTimers = [];
+  var remRetryArmed = false;      /* 自動の聞き直しを仕掛けたか（叩き続けないため） */
+  var REM_RETRY_MS = [3000, 8000];
+
+  function clearRemRetries() {
+    remRetryTimers.forEach(function (t) { clearTimeout(t); });
+    remRetryTimers = [];
+    remRetryArmed = false;
+  }
+  /* 取れなかったときの自動の聞き直し。3秒後と8秒後に1回ずつ、**それだけ**。
+     🔴 すでに仕掛けてあるときは何もしない。失敗のたびに仕掛け直すと、
+        取れないあいだ GAS を延々と叩き続けることになる。
+        これ以上はお客様が「確認し直す」を押したときだけ。 */
+  function armRemRetries() {
+    if (remRetryArmed) return;
+    remRetryArmed = true;
+    REM_RETRY_MS.forEach(function (ms) {
+      remRetryTimers.push(setTimeout(function () { fetchRemaining(); }, ms));
+    });
+  }
+
+  /* ---- #stockNote（画面にもともとある1行。新しい見た目は作らない） ---- */
+  var RETRY_BTN_ID = 'stockRetry';
+  function showStockNote(text) {
+    var note = document.getElementById('stockNote');
+    if (!note) return;
+    note.textContent = text;
+    note.classList.add('on');
+  }
+  function clearStockNote() {
+    var note = document.getElementById('stockNote');
+    if (!note) return;
+    note.textContent = '';
+    note.classList.remove('on');
+  }
+  /* 残数が確認できないときの一行＋「確認し直す」。文言は田崎さん決裁のまま。 */
+  function showUnknownNote() {
+    var note = document.getElementById('stockNote');
+    if (!note) return;
+    note.innerHTML = '<span class="stock-note-t">'
+      + 'ただいまご用意できる数を確認できておりません。'
+      + '恐れ入りますが、少し時間をおいて画面を開き直してください。'
+      + '</span>'
+      + '<button type="button" class="stock-note-btn" id="' + RETRY_BTN_ID + '">確認し直す</button>';
+    note.classList.add('on');
+  }
+
+  /* 取れた残数を当てる。
+     🔴 先にカートを残数まで直してから描く（順序は変えない）。
+        逆にすると、カードの数量だけ古い数のまま残り、カートバーと決済ページは
+        減った数になる＝注文に入らない数量をお客様の画面に出してしまう。 */
+  function applyRemaining(remaining) {
+    var changed = false;
+    ITEMS.forEach(function (it) {
+      var left = remaining[it.name];
+      /* 🔴 その品のキーが無い／数で返ってこないときは「分からない」。
+         上限で埋めない（埋めると完売品が買える）。 */
+      var v = (typeof left === 'number' && isFinite(left)) ? Math.max(0, Math.floor(left)) : null;
+      if (it.stock !== v) { it.stock = v; changed = true; }
+    });
+    /* 🔴 「確認できておりません」は、**この画面にお出ししている品**が
+       取れていないときだけ出す。14品ぜんぶで数えると、商品詳細ページで
+       出してもいない品が1つ不明なだけで、買えるボタンの真下に
+       「確認できておりません」が出て、文と画面が食い違う。 */
+    var unknownLeft = relevantItems().filter(function (it) { return !stockKnown(it); }).length;
+
+    /* カードの ＋ − の数も残数まで下げる（上限を超えた数で押せないように） */
+    ITEMS.forEach(function (it) {
+      if (!stockKnown(it)) return;
+      if (typeof PENDING[it.vid] === 'number' && PENDING[it.vid] > it.stock) {
+        PENDING[it.vid] = Math.max(1, it.stock);
+      }
+    });
+
+    var reduced = [];
+    var cart = readCart().map(function (c) {
+      if (!c || !c.senkou) return c;
+      var it = byVid(c.variantId);
+      /* 🔴 残数が分からない品はカートを触らない（勝手に減らさない）。 */
+      if (it && stockKnown(it)) {
+        c.maxQty = it.stock;
+        if ((c.qty || 0) > it.stock) {
+          /* 🔴 数は出さない。何が減ったか／完売かだけ伝える。
+             🔴 語尾は1項目ごとに付ける。「◯◯／△△は完売」と書くと、
+                前半の ◯◯ まで完売に読めてしまう。 */
+          reduced.push(it.label + (it.stock > 0 ? 'は数量を調整' : 'は完売'));
+          c.qty = it.stock;
         }
       }
-    }).catch(function () { /* 取れなければ上限のまま。最後は GAS が弾く */ });
+      return c;
+    }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
+    writeCart(cart);
+    syncSenkouKeys();
+    /* 🔴 カートを下げたときは残数が前回と同じでも描き直す。描かないと
+       カードの「カートに◯点 入っています」が古い数のまま残る。 */
+    if (changed || reduced.length) render();   /* カートを直したあとに描く＝画面と注文がそろう */
+    paintSauceAddon();
+
+    /* お伝えする一行。確認できていない品が残っているほうを優先して出す
+       （買えない理由が先に伝わるべきなので）。 */
+    if (unknownLeft) {
+      showUnknownNote();
+    } else if (reduced.length) {
+      showStockNote('ご用意できる数に達したため、カートの内容を調整いたしました（'
+        + reduced.join('／') + '）。');
+    } else {
+      clearStockNote();
+    }
+    return unknownLeft === 0;
+  }
+
+  /* 残数が分からない状態に戻す。カートは触らない。 */
+  function forgetRemaining() {
+    var changed = false;
+    ITEMS.forEach(function (it) {
+      if (it.stock !== null) { it.stock = null; changed = true; }
+    });
+    if (changed) render();
+    paintSauceAddon();
+    showUnknownNote();
+  }
+
+  /* 問い合わせ本体。返りは「残数が使える状態になったか」。 */
+  function fetchRemaining() {
+    if (remInflight) return remInflight;
+    remInflight = fetch(REMAINING_URL, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        /* ok:false ／ remaining 無し は「取れなかった」と同じ扱い */
+        if (!res || res.ok !== true || !res.remaining) throw new Error('senkou_remaining');
+        var allKnown = applyRemaining(res.remaining);
+        /* 🔴 使い回してよいのは**全部そろって取れたとき**だけ。
+           一部でも取れていないのに「取れた」ことにすると、同じボタンが
+           1回目は空振り・5秒以内の2回目は通る、という挙動になる。 */
+        if (allKnown) { remOkAt = Date.now(); clearRemRetries(); }
+        else armRemRetries();
+        return allKnown;
+      })
+      .catch(function () {
+        forgetRemaining();
+        armRemRetries();
+        return false;
+      })
+      .then(function (ok) { remInflight = null; return ok; });
+    return remInflight;
+  }
+
+  /* 直前に取れていれば使い回す（連打で何度も叩かないため）。
+     🔴 通れるかどうかは**その品が取れているか**で決める。14品まとめての
+        成否で決めると、取れている品のカードが買える見た目のまま押しても
+        何も起きない（無言の空振り）になる。 */
+  function ensureFresh(it, onReady) {
+    if (stockKnown(it) && remOkAt && (Date.now() - remOkAt) < REM_FRESH_MS) { onReady(true); return; }
+    fetchRemaining().then(function () { onReady(stockKnown(it)); });
   }
 
   /* ---------- 起動 ---------- */
@@ -1033,8 +1296,22 @@
     paintDates();
     render();
     paintCartBar();
-    /* 残数を聞くのは価格と購入ボタンを出す画面だけ */
-    if (SRC_GIVEN) syncRemaining();
+    /* 残数を聞くのは価格と購入ボタンを出す画面だけ。
+       🔴 聞けるまで購入ボタンは「確認中」で押せない（senkou-items.js が
+          it.stock を null で始めている）。上限のまま買える状態にはしない。 */
+    if (SRC_GIVEN) fetchRemaining();
+
+    /* 🔴「確認し直す」。#stockNote の中にしか出ないので、ここで受ける。
+       押したら自動の聞き直しの枠も仕掛け直せるように、先に片付ける。 */
+    var noteBox = document.getElementById('stockNote');
+    if (noteBox) noteBox.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('#' + RETRY_BTN_ID) : null;
+      if (!b || b.disabled) return;
+      b.disabled = true;
+      b.textContent = '確認しています…';
+      clearRemRetries();
+      fetchRemaining();
+    });
 
     /* 🔴 以下は「その要素があるページだけ」で結ぶ。商品詳細ページには絞り込みが
        無いので、無条件に結ぶと null で落ちてカートまで動かなくなる。
@@ -1058,7 +1335,7 @@
       var sbtn = e.target.closest('.spdp-sauce-btn');
       if (sbtn && !sbtn.disabled) {
         var sa = byVid(SAUCE_VID);
-        if (sa && !closed() && sa.stock > 0) {
+        if (sa && canBuy(sa)) {
           /* 入っていたら外す／入っていなければ1本入れる（product.html と同じ） */
           setCartQty(sa, cartQtyOf(SAUCE_VID) > 0 ? 0 : 1, null);
           paintSauceAddon();
