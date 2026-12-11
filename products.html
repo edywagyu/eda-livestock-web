@@ -10018,18 +10018,18 @@ body.is-member .product-card--organic .org-chk-lock {
 
  <!-- ===== スライス3種セット（P098）／リブローススライス（P097）=====
       2026-12-11 田崎さん決裁。
-      ・スライス3種セット ¥7,600 … 会期 12/20(日)00:00 〜 12/23(水)23:59
-        （limitedUntil も同じ 12/23 23:59。12/24 00:00 にカードごと消える）
-      ・リブローススライス … 12/20(日)00:00 発売。12/24 00:00 から新価格で定番販売
-        （終了日を持たないのでカードは 12/23 を過ぎても残る）
+      ・スライス3種セット ¥7,600 … 会期 12/17(木)00:00 〜 12/20(日)23:59
+        （limitedUntil も同じ 12/20 23:59。12/21 00:00 にカードごと消える）
+      ・リブローススライス … 12/17(木)00:00 発売。12/21 00:00 から新価格で定番販売
+        （終了日を持たないのでカードは 12/20 を過ぎても残る）
       🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
       🔴 これらのカードに reveal を付けない（付けると opacity:0 のまま残り見えなくなる）。
       🔴 残数（個数）は出さない。data-limited-left は使わない。
       🔴 発売・締切は products-master.js の limitedStartAt / limitedSoldOutAt / limitedUntil。
          scope（期間外にカードごと消す）と prestart（発売前のCOMING SOON）は必ず対で置く。
          リブローススライスは limitedSoldOutAt / limitedUntil を持たないので scope では
-         消えない＝12/24 以降も定番として残る（これが狙いどおりの挙動）。
-      🔴 リブローススライスは取り消し線・「通常¥◯」・OFF率を出さない。12/24 に
+         消えない＝12/21 以降も定番として残る（これが狙いどおりの挙動）。
+      🔴 リブローススライスは取り消し線・「通常¥◯」・OFF率を出さない。12/21 に
          値上げするため、旧価格も新価格もカードに併記しない（二重価格表示になる）。
       🔴 セットの「通常¥9,500」＝構成品3品の単品合計（2026-12-11 田崎さん判断）。
          成り立つ条件は【会期中ずっと3品とも実際にその価格で買えること】。
@@ -10038,12 +10038,16 @@ body.is-member .product-card--organic .org-chk-lock {
       🔴 data-variants の p は products の price と必ず一致させる。食い違うと
          「表示と請求が違う」事故になる。
          🔴 ただし applyMaster()（12533行付近）が本番DBの price でカードの価格表示と
-            この p を両方上書きする＝【表示も請求も本番DBが決める】。だから 12/24 の
+            この p を両方上書きする＝【表示も請求も本番DBが決める】。だから 12/21 の
             値上げは「本番DBの price を先に上げる → すぐPRをマージ」の順でやる。
             手で直すのは products-master.js / この p / 下の 100g 単価の3つで、
             どれも本番DBの price と必ずそろえる。
-      🔴 id の採番は 5 + 開始MMDD + 価格5桁 + 商品番号3桁 + 連番（P093 と同じ規則）。 -->
- <div class="product-card" data-sub="set" data-limited-scope="スライス3種セット" data-limited-prestart="スライス3種セット" data-variants='[{"id":51220076000981,"t":"1セット","p":7600}]'>
+      🔴 id の採番は 5 + 開始MMDD + 発売時価格5桁 + 商品番号3桁 + 連番（P093 と同じ規則）。
+         発売日が 12/20→12/17 に前倒しになったので 1217 で採り直した。まだ未発売で
+         誰のカートにも入っていないため、ここで採り直しても影響は出ない。
+         【発売後は二度と変えない】＝12/21 の値上げでも id は据え置く
+         （カートは variantId で合算するので、変えると旧価格と新価格が2行に並ぶ）。 -->
+ <div class="product-card" data-sub="set" data-limited-scope="スライス3種セット" data-limited-prestart="スライス3種セット" data-variants='[{"id":51217076000981,"t":"1セット","p":7600}]'>
  <div class="product-card-img" data-label="SLICE3 SET"></div>
  <div class="product-tag-row"><span class="product-tag">Set &middot; Slice 3 Cuts</span><span class="product-price"><span class="was-label">通常</span><s>&yen;9,500</s> &yen;7,600</span></div>
  <p class="product-name"><a href="product.html?id=P098" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">スライス3種セット</a></p>
@@ -10056,7 +10060,7 @@ body.is-member .product-card--organic .org-chk-lock {
  <div class="product-buy"></div>
  </div>
 
- <div class="product-card" data-sub="slice" data-limited-scope="リブローススライス" data-limited-prestart="リブローススライス" data-variants='[{"id":51220032000971,"t":"1つ","p":3200}]'>
+ <div class="product-card" data-sub="slice" data-limited-scope="リブローススライス" data-limited-prestart="リブローススライス" data-variants='[{"id":51217032000971,"t":"1つ","p":3200}]'>
  <div class="product-card-img" data-label="RIBROAST SLICE"></div>
  <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Slice</span><span class="product-price">&yen;3,200</span></div>
  <p class="product-name"><a href="product.html?id=P097" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">リブローススライス</a></p>
