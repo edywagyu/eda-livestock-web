@@ -3749,14 +3749,16 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
       return true;
     }
 
-    /* 🔴 MailApp ではなく GmailApp を使う（2026-12-11）。
-       MailApp は送信しても Gmail の「送信済み」に残らないため、届かなかったときに
-       送ったのか送っていないのかを後から確かめる手段が無かった。GmailApp なら残る。 */
+    /* 送信は MailApp のまま（2026-12-11 田崎さん判断）。
+       GmailApp にすれば Gmail の「送信済み」に残って追跡しやすくなるが、
+       GmailApp が要求するスコープは https://mail.google.com/ の1本だけで、
+       これはメールボックス全体の読み書きを含む。誰でも叩けるウェブアプリに
+       付ける権限としては大きすぎる。追跡は下の「旧カート通知ログ」タブで足りる。 */
     var _detail = (detailLines || []).join(' ／ ');
-    GmailApp.sendEmail(
-      LEGACY_CART_ALERT_TO,
-      '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
-      [
+    MailApp.sendEmail({
+      to: LEGACY_CART_ALERT_TO,
+      subject: '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
+      body: [
         'お客様名: ' + (info.name || '(定期便マスターに氏名なし)'),
         'メール:   ' + email,
         'カート:   ' + info.cart,
@@ -3770,7 +3772,7 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
         '   「定期便マスター」タブを手で直してください。',
         '─────────────────────────────'
       ]).join('\n')
-    );
+    });
     _sent = true;                                  /* ここを過ぎたら送信は済んでいる */
     /* 送れたときだけ連打よけを立てる。先に立てると、送信に失敗した回まで
        「送った」ことにしてしまう。 */
@@ -3795,11 +3797,11 @@ function legacyCartLinkAlert_(email, displayName) {
   var info = legacyCartForEmail_(email);
   if (!info) return;
   try {
-    /* 🔴 こちらも GmailApp（送信済みに残す・2026-12-11）。 */
-    GmailApp.sendEmail(
-      LEGACY_CART_ALERT_TO,
-      '【' + info.cart + '】LINE連携が完了しました／' + (info.name || email),
-      [
+    /* こちらも MailApp のまま（理由は legacyCartAlert_ と同じ）。 */
+    MailApp.sendEmail({
+      to: LEGACY_CART_ALERT_TO,
+      subject: '【' + info.cart + '】LINE連携が完了しました／' + (info.name || email),
+      body: [
         'お客様名:   ' + (info.name || '(定期便マスターに氏名なし)'),
         'LINE表示名: ' + (displayName || '(なし)'),
         'メール:     ' + email,
@@ -3812,7 +3814,7 @@ function legacyCartLinkAlert_(email, displayName) {
         '   実際のご契約に連動しません。操作が入ったら手で処理してください。',
         '─────────────────────────────'
       ].join('\n')
-    );
+    });
     log('legacy_cart_link_alert_sent', { email: email, cart: info.cart });
     legacyCartLogRow_(info, email, 'LINE連携', 'LINE表示名: ' + (displayName || '(なし)'), '送信');
   } catch (e) {
