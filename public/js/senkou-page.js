@@ -136,7 +136,10 @@
 
   /* 🧮 残数（上限 − 受注済み）は GAS に聞く。同じ上限表をサーバー側も見ていて、
      決済の直前にも検査している（画面だけでは同時注文を止められないため）。
-     取れなかったときは上限そのままで描く＝買えるが、最後は GAS が弾く。 */
+     🔴 取れなかったときは**買わせない**（2026-12-11 田崎さん指示）。
+        以前は「上限そのままで描く＝買えるが最後は GAS が弾く」にしていたため、
+        完売した品が買えるカードのまま出ていた。いまは「確認中」で押せなくする。
+        仕組みは下の fetchRemaining() / buyState() にある。 */
   var REMAINING_URL = 'https://script.google.com/macros/s/AKfycbx7u3D5mMFGW4FMTLy5eeH6BjOtnSuzIzEmjtHu5hy7O8YcPpeou3DJyyesuffDHTFFyQ/exec?action=senkou_remaining';
 
   var CART_KEY = 'eda-cart';
@@ -218,6 +221,18 @@
     return 'ok';
   }
   function canBuy(it) { return buyState(it) === 'ok'; }
+
+  /* この画面で実際にお出ししている品。
+     一覧は14品ぜんぶ。商品詳細はその1品と、下に出している刃ソースだけ。 */
+  function relevantItems() {
+    if (MODE !== 'item') return ITEMS;
+    var out = [];
+    var it = detailItem();
+    if (it) out.push(it);
+    var sa = byVid(SAUCE_VID);
+    if (sa && (!it || sa.vid !== it.vid)) out.push(sa);
+    return out;
+  }
 
   /* ---------- 描画 ---------- */
   /* 商品詳細ページの URL。?src= を必ず付ける（案内先で価格が違うため。
@@ -712,8 +727,8 @@
   function changePending(it, delta) {
     if (!canBuy(it)) return;
     if (delta <= 0) { bumpPending(it, delta); return; }
-    ensureFresh(function (ok) {
-      /* 取れなかったときは forgetRemaining() が画面を「確認中」にしている。
+    ensureFresh(it, function (ok) {
+      /* 取れなかったときは画面がその品を「確認中」に描き直している。
          ここで数だけ増やすと、押せないボタンの上の数字が動いて食い違う。 */
       if (!ok) return;
       if (!canBuy(it)) { paintCardActions(it.vid); return; }
@@ -741,8 +756,8 @@
        ・残0 … 入れずに「完売しました」とお伝えする
        ・残がご希望数より少ない … その数まで下げて「数量を調整いたしました」
        ・聞けなかった … 入れない（買わせない側に倒す） */
-    ensureFresh(function (ok) {
-      if (!ok) return;                      /* 画面は「確認中」になっている */
+    ensureFresh(it, function (ok) {
+      if (!ok) return;                      /* その品は「確認中」に描き直されている */
       var st = buyState(it);
       if (st !== 'ok') {
         paintCardActions(it.vid);
@@ -944,7 +959,7 @@
       var itc = byVid(vid);
       if (itc) {
         if (!canBuy(itc)) return;
-        ensureFresh(function (ok) {
+        ensureFresh(itc, function (ok) {
           if (!ok) return;
           if (!canBuy(itc)) { paintCartBar(); return; }
           applyCartLine(vid, delta);
@@ -971,7 +986,10 @@
     var max = cartLineMax(row);
     var q = (Number(row.qty) || 0) + delta;
     if (q < 1) return;                               /* 0 にしたいときは「外す」 */
-    if (q > max) q = max;
+    /* 🔴 減らすときは上限で丸めない。残数が分からない先行品は上限が 0 なので、
+       丸めると「−」が何も起きないボタンになり、「外す」以外に減らせなくなる。
+       数が多すぎる行は applyRemaining() が残数まで下げるので、ここで丸めなくてよい。 */
+    if (delta > 0 && q > max) q = max;
     /* 🔴 上限で丸めた**後**にもう一度 1未満を弾く。max が 0（完売）のとき、
        ここが無いと qty:0 のまま書き込んでしまい、0点の行が 'eda-cart' に残って
        決済ページに 0点の商品が渡る。syncRemaining() は 0点の先行品行を捨てて
@@ -979,7 +997,10 @@
     if (q < 1) return;
     if (q === (Number(row.qty) || 0)) return;
     row.qty = q;
-    if (isFinite(max)) row.maxQty = max;             /* 受注上限は入れ直す（残数が減ったとき用） */
+    /* 受注上限は入れ直す（残数が減ったとき用）。
+       🔴 分からないとき（max が 0）は書き換えない。0 を残すと決済ページの
+          ＋ が理由も出ないまま押せなくなる。 */
+    if (isFinite(max) && max > 0) row.maxQty = max;
     writeCart(cart);                                 /* → paintCartBar → パネルと帯を描き直す */
     /* カードの ＋ − の初期値と「カートに◯点 入っています」もそろえる */
     var it = byVid(vid);
@@ -1157,15 +1178,18 @@
         減った数になる＝注文に入らない数量をお客様の画面に出してしまう。 */
   function applyRemaining(remaining) {
     var changed = false;
-    var unknownLeft = 0;
     ITEMS.forEach(function (it) {
       var left = remaining[it.name];
       /* 🔴 その品のキーが無い／数で返ってこないときは「分からない」。
          上限で埋めない（埋めると完売品が買える）。 */
       var v = (typeof left === 'number' && isFinite(left)) ? Math.max(0, Math.floor(left)) : null;
-      if (v === null) unknownLeft++;
       if (it.stock !== v) { it.stock = v; changed = true; }
     });
+    /* 🔴 「確認できておりません」は、**この画面にお出ししている品**が
+       取れていないときだけ出す。14品ぜんぶで数えると、商品詳細ページで
+       出してもいない品が1つ不明なだけで、買えるボタンの真下に
+       「確認できておりません」が出て、文と画面が食い違う。 */
+    var unknownLeft = relevantItems().filter(function (it) { return !stockKnown(it); }).length;
 
     /* カードの ＋ − の数も残数まで下げる（上限を超えた数で押せないように） */
     ITEMS.forEach(function (it) {
@@ -1194,7 +1218,9 @@
     }).filter(function (c) { return !c.senkou || (c.qty || 0) > 0; });
     writeCart(cart);
     syncSenkouKeys();
-    if (changed) render();         /* カートを直したあとに描く＝画面と注文が必ずそろう */
+    /* 🔴 カートを下げたときは残数が前回と同じでも描き直す。描かないと
+       カードの「カートに◯点 入っています」が古い数のまま残る。 */
+    if (changed || reduced.length) render();   /* カートを直したあとに描く＝画面と注文がそろう */
     paintSauceAddon();
 
     /* お伝えする一行。確認できていない品が残っているほうを優先して出す
@@ -1230,8 +1256,10 @@
         /* ok:false ／ remaining 無し は「取れなかった」と同じ扱い */
         if (!res || res.ok !== true || !res.remaining) throw new Error('senkou_remaining');
         var allKnown = applyRemaining(res.remaining);
-        remOkAt = Date.now();
-        if (allKnown) clearRemRetries();      /* 取れたので待機中の聞き直しは要らない */
+        /* 🔴 使い回してよいのは**全部そろって取れたとき**だけ。
+           一部でも取れていないのに「取れた」ことにすると、同じボタンが
+           1回目は空振り・5秒以内の2回目は通る、という挙動になる。 */
+        if (allKnown) { remOkAt = Date.now(); clearRemRetries(); }
         else armRemRetries();
         return allKnown;
       })
@@ -1244,10 +1272,13 @@
     return remInflight;
   }
 
-  /* 直前に取れていれば使い回す（連打で何度も叩かないため）。 */
-  function ensureFresh(onReady) {
-    if (remOkAt && (Date.now() - remOkAt) < REM_FRESH_MS) { onReady(true); return; }
-    fetchRemaining().then(function (ok) { onReady(!!ok); });
+  /* 直前に取れていれば使い回す（連打で何度も叩かないため）。
+     🔴 通れるかどうかは**その品が取れているか**で決める。14品まとめての
+        成否で決めると、取れている品のカードが買える見た目のまま押しても
+        何も起きない（無言の空振り）になる。 */
+  function ensureFresh(it, onReady) {
+    if (stockKnown(it) && remOkAt && (Date.now() - remOkAt) < REM_FRESH_MS) { onReady(true); return; }
+    fetchRemaining().then(function () { onReady(stockKnown(it)); });
   }
 
   /* ---------- 起動 ---------- */
