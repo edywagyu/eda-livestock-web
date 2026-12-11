@@ -1503,6 +1503,78 @@
         'public/images/products/drive/fusoroi-sample.jpg'
       ]
     },
+
+    /* ===== リブローススライス（P097）2026-12-11 田崎さん決裁 =====
+       リブロースの中心＝リブロース芯を、すき焼き・しゃぶしゃぶ用の薄切りにしたもの。
+       🔴 12/20(日) 00:00 発売。そこから先は終了日を持たない【定番商品】。
+          limitedStartAt だけを置き、limitedSoldOutAt / limitedUntil は付けない
+          （P041 と同じ「発売前ゲートだけ」の使い方）。
+          limitedTotal は limited-stock.js が商品を見るための起動条件なので必要。
+          limitedUntil が無いと showTotal が false になるので「◯袋限定」の総数バッジは
+          出ない（limited-stock.js 545行）。締切も残り時間も出ないため、12/20 を過ぎると
+          限定の帯ごと消えて普通の商品ページに戻る（空の帯は 575〜580行が隠す）。
+       🔴 価格は 12/20〜12/23 が ¥3,200。12/24 00:00 から新価格へ（2026-12-11 田崎さん確定）。
+          いまは ¥3,200。12/24 の切替は別ブランチ feat/ribroast-price-1224 に用意済み（PR本文に金額）。
+          🔴 12/23 までは新価格をどこにも出さない。あとから値上げするので、先に
+             上の価格を見せると二重価格表示になる ＝ listPrice を持たせない・
+             取り消し線も OFF 率も出さない。
+       🔴 stripePriceId は空のままにする。固定額の Price ID が付くと、シートの price を
+          変えても旧価格で請求される（⑤価格変更の罠）。
+       🔴 同じリブロースを使う P062「霜降り焼肉」とは別商品・別在庫。
+          説明文で「焼肉用に厚く切ったもの」との違いが読めるようにしてある。
+       🔴 components は持たせない（単品）。P098 セットの構成品として名前で引かれるので、
+          この行を消すと validateStockBeforeCheckout が fail-open で素通りし売り越す。 */
+    {
+      productId: 'P097', variantId: 'RIBROAST-SLICE', sku: 'EDA-RIBSLICE-200',
+      stripePriceId: '',
+      name: 'リブローススライス', variant: '1袋 200g',
+      price: 3200, weight: 200, stock: 0, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Rib Loin Slice',
+      limitedTotal: 20,
+      limitedStartAt: '2026/12/20 00:00',
+      description: 'リブロースの中心「リブロース芯」を薄切りにしています。サシが細かく入っていて、すき焼き・しゃぶしゃぶにすると脂の甘みがだしに溶けます。同じリブロースでも、焼肉用に厚く切った「霜降り焼肉」とは切り方と使いどころが違います。1袋200g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/ribroast-slice.jpg']
+    },
+
+    /* ===== スライス3種セット（P098）2026-12-11 田崎さん決裁 =====
+       会期 12/20(日) 00:00 〜 12/23(水) 23:59。表示は 12/25 23:59 まで残す。
+       中身＝霜降スライス200g（肩ロース）／リブローススライス200g（リブロース芯）／
+       赤身スライス200g（ソトモモ）の計600g。
+       🔴 components あり＝isBom。applyBomStock が構成品3品の最小値で stock を上書きする
+          ので、ここの 10 はフォールバック。limitedTotal も isBom のため総数バッジには
+          出ない（起動条件として置くだけ）。実売上限は構成品の在庫。
+       🔴 components の name は products の name と1文字も変えない。決済・在庫減算・
+          在庫チェックは全部 name の完全一致で引く。
+       🔴 単品合計は会期中の実売価格で ¥9,500（霜降3,700＋リブ3,200＋赤身2,600）。
+          取り消し線・「通常¥9,500」・OFF率は【出していない】。理由は PR 本文に書いた
+          （構成品の赤身スライスが現在 stock 0 で、リブローススライスは新商品のため
+          「通常価格」として定着した実績価格が無い）。出す判断になったら listPrice: 9500 を
+          足し、カードの product-price を P064 と同じ was-label 付きに差し替える。
+       🔴 12/24 00:00 でカート残の栓を締める＝public/js/sale-close.js に登録済み。
+          limitedSoldOutAt('2026/12/23 23:59') は parseUntil が秒を :59 に補うので
+          12/24 00:00 に店頭から消えて新規のカート追加が止まる。sale-close.js は秒を
+          補わないので、すでにカートに入れている分の猶予なしで同時に締まる。 */
+    {
+      productId: 'P098', variantId: 'SLICE3-SET', sku: 'EDA-SLICE3-SET',
+      stripePriceId: '',
+      name: 'スライス3種セット', variant: '霜降スライス200g＋リブローススライス200g＋赤身スライス200g 計600g',
+      price: 7600, weight: 600, stock: 10, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Slice 3 Cuts Set',
+      components: [
+        { name: '霜降スライス',       qty: 1 },
+        { name: 'リブローススライス', qty: 1 },
+        { name: '赤身スライス',       qty: 1 }
+      ],
+      limitedTotal: 10,
+      limitedStartAt:   '2026/12/20 00:00',
+      limitedSoldOutAt: '2026/12/23 23:59',
+      limitedUntil:     '2026/12/25 23:59',
+      limitedUnit: 'セット',
+      description: '肩ロースの霜降り、リブロースの中心「リブロース芯」、ソトモモの赤身を、それぞれ200gずつ。計600g。霜降りは薄く引くと脂の甘みがだしに溶け、リブロース芯はサシが細かく、赤身は繊維がしっかりしているぶん肉の味がまっすぐ出ます。同じ鍋に3種を並べて食べ比べる600g。すき焼き・しゃぶしゃぶに。冷凍便でお届けします。',
+      images: ['public/images/products/drive/slice3-set.jpg']
+    },
     /* ===== 訳あり切り落とし（会員限定ページ line-members-wakeari.html の商品）=====
        🔴 訳あり・不揃い品は images の2枚目に必ず fusoroi-sample.jpg（実物の一例）を入れる。
           説明文と実物写真はカードではなく【この商品詳細ページ】に置く（2026-09-02 ryotaro指示）。
