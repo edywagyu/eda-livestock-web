@@ -1517,10 +1517,9 @@
           limitedUntil が無いと showTotal が false になるので「◯袋限定」の総数バッジは
           出ない（limited-stock.js 545行）。締切も残り時間も出ないため、12/20 を過ぎると
           限定の帯ごと消えて普通の商品ページに戻る（空の帯は 575〜580行が隠す）。
-       🔴 12/24 00:00 に値上げする（2026-12-11 田崎さん確定）。切替は別ブランチ
-          feat/ribroast-price-1224 に用意済み（金額と手順は PR 本文）。
-          🔴 旧価格も新価格も、この下の price 以外には書かない。あとから値上げするので
-             併記すると二重価格表示になる ＝ listPrice を持たせない・
+       🔴 2026/12/24 00:00 以降の定番価格に切替済み（旧価格は書かない）。
+          🔴 旧価格は、この下の price 以外のどこにも書かない。値下げではなく値上げ
+             なので、旧価格を併記すると二重価格表示になる ＝ listPrice を持たせない・
              取り消し線も OFF 率も出さない。
           🔴 applyMaster() が本番DBの price で表示も data-variants も上書きするので、
              切替は「本番DBの price を先に上げる → すぐPRをマージ」の順。
@@ -1534,7 +1533,7 @@
       productId: 'P097', variantId: 'RIBROAST-SLICE', sku: 'EDA-RIBSLICE-200',
       stripePriceId: '',
       name: 'リブローススライス', variant: '1袋 200g',
-      price: 3200, weight: 200, stock: 15, temp: '冷凍',
+      price: 4200, weight: 200, stock: 15, temp: '冷凍',
       published: true,
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Rib Loin Slice',
       limitedTotal: 20,
