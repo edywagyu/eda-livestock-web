@@ -1091,7 +1091,13 @@
 
   /* 💬 金額をそろえたことのお知らせ。黙って請求額が変わる形にはしない。
      🔴 #stockNote は残数のご案内で上書きされるので、専用の枠を作って出す
-        （3枚のHTMLに手を入れずに済むよう、ここで作って差し込む）。 */
+        （3枚のHTMLに手を入れずに済むよう、ここで作って差し込む）。
+     🔴 **変更前の金額は出さない**（2026-12-11 レビュー指摘）。出すと、
+        公式LINEの方の画面に定期便価格が「元の値段」として載ってしまう。
+        このページには「本案内の価格は、この案内をお受け取りの方限りでございます」
+        と書いてあり、もう一方のご案内の金額を見せるのは筋が通らない。
+        値上がりに見えてお問い合わせを呼ぶ原因にもなる。
+     🔴 金額には必ず「税込」を付ける（この枠だけ単体で読まれるため）。 */
   function showPriceSyncNote(bumped) {
     if (!bumped || !bumped.length) return;
     var box = document.getElementById('priceSyncNote');
@@ -1110,9 +1116,9 @@
         main.insertBefore(box, main.firstChild);
       }
     }
-    box.innerHTML = 'カートに入っていたお品のお値段を、この画面のご案内の金額にそろえました。<br>'
+    box.innerHTML = 'カートにお入れいただいていたお品のお値段を、この画面のご案内の金額に更新いたしました。<br>'
       + bumped.map(function (b) {
-          return '・' + esc(b.label) + '　¥' + yen(b.from) + ' → <strong>¥' + yen(b.to) + '</strong>';
+          return '・' + esc(b.label) + '　<strong>¥' + yen(b.to) + '</strong>（税込）';
         }).join('<br>')
       + '<br>ご注文手続きの画面も、この金額でお進みいただけます。';
   }
