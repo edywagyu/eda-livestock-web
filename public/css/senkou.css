@@ -632,6 +632,18 @@ body.has-cart{padding-bottom:92px}
   font-size:12.5px;line-height:1.9;color:var(--gold-light);letter-spacing:.04em;text-align:center;
 }
 .stock-note.on{display:block}
+/* 🔴 残数が確認できないときの一行。文章と「確認し直す」が縦に並ぶ。
+   地色・枠・字の大きさは .stock-note のまま＝新しい見た目は作らない
+   （2026-12-11）。 */
+.stock-note-t{display:block}
+.stock-note-btn{
+  display:inline-block;margin-top:10px;padding:8px 18px;
+  font:inherit;font-size:12px;letter-spacing:.08em;cursor:pointer;
+  color:var(--gold-light);background:transparent;
+  border:1px solid rgba(212,169,59,.55);border-radius:0;
+}
+.stock-note-btn:hover{background:rgba(212,169,59,.12)}
+.stock-note-btn:disabled{opacity:.55;cursor:default}
 @media(max-width:620px){
   .stock-note{margin-top:18px;padding:11px 14px;font-size:12px;text-align:left}
 }

@@ -133,7 +133,17 @@
       it.variant = it.spec.join('／');
       var lim = LIMITS ? LIMITS.limitFor(b.label) : null;
       it.limit = (typeof lim === 'number') ? lim : 0;
-      it.stock = it.limit;              /* 受注済みを引く前の初期値。GAS に聞いて上書きする */
+      /* 🔴 残数は GAS に聞くまで分からない。null が「まだ分からない」。
+         以前は上限(limit)を初期値にしていたため、残数を聞きに行って
+         失敗すると**完売した品が「買えるカード」のまま出ていた**。
+         2026-12-11 田崎さん指示「とにかく、売り切れたら買えないようにしよう」
+         ＝迷ったら買わせない側に倒す。
+         🔴 0 で初期化しない。0 は「完売」なので、まだ完売でない品を
+            「完売しました」と言ってしまう。null は「確認中」と出して押せなくする。
+         🔴 判定は senkou-page.js の stockKnown() / buyState() が持つ。
+            typeof it.stock === 'number' でただしかを見るので、null <= 0 を
+            完売と読まれる書き方を新しく増やさないこと。 */
+      it.stock = null;                  /* 残数未取得。GAS に聞いて上書きする */
       return it;
     });
   }
