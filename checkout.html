@@ -2726,8 +2726,16 @@ function senkouPickerDate() {
    だけの選択肢）。カートの行に入っている senkouSrc で見分ける。
    🔴 印の無い行（この変更より前に作られたカート）は出さない方に倒す。
       定期便をご利用でない方に、存在しない「定期便のお箱」を選ばせないため。
-      定期便ご利用の方は、ご案内のURL（senkou.html）を開き直せば印が付く
-      （あちらの init が自分のカタログと値段で照合して打ち直す）。 */
+      定期便ご利用の方は、ご案内のURL（senkou.html）を開き直せば印が付く。
+      🔴 2026-12-11 変更：あちらの init（senkou-page.js の resyncSenkouRows）は
+         **値段の照合をやめ、vid が自分のカタログに在れば無条件で**
+         price と senkouSrc をその画面の値に入れ直す。
+         理由：vid は senkou.html と senkou-line.html で共通なので、
+         値段で照合する作りだと、2枚を続けて開いた方のカートに
+         先に入れたほうの金額と印が残り続けていた（＝画面の金額と請求が食い違う）。
+      🔴 この印を直せるのは先行販売ページを開いたときだけ。カートバーや
+         ブックマークからこの画面へ直行した方の古い印は、ここでは直せない
+         （どちらのご案内の方か、この画面には分からないため）。 */
 function senkouTeikibinAllowed() {
  return (cartItems || []).some(function (it) {
   if (!it || String(it.title || '').indexOf(SENKOU_PREFIX) !== 0) return false;
