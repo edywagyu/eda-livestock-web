@@ -3646,6 +3646,30 @@ function customerLookup(params) {
 /* 🔸 通知先はこの1行だけ。変更はここを書き換える。 */
 var LEGACY_CART_ALERT_TO = 'r.tasaki@eda-livestock.com';
 
+/* 送信の控え。2026-12-11 に「GAS は送信を完了したのに受信箱のどこにも無い」が起きた。
+   原因は追えなかった（GCP未連携でCloudログが無い）ので、メールに頼らず表にも残す。
+   ここが埋まっていれば、メールが届かなくても誰がいつ何を押したかは分かる。 */
+var LEGACY_CART_LOG_TAB = '旧カート通知ログ';
+var LEGACY_CART_LOG_HEADERS = ['日時', 'お客様名', 'メール', 'カート', '操作', '対象', '送信結果'];
+
+/* 1行足す。失敗しても通知やお客様の操作は止めない。 */
+function legacyCartLogRow_(info, email, actionLabel, detail, result) {
+  try {
+    var sh = sheet(LEGACY_CART_LOG_TAB, LEGACY_CART_LOG_HEADERS);
+    sh.appendRow([
+      Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'),
+      (info && info.name) || '',
+      String(email || ''),
+      (info && info.cart) || '',
+      String(actionLabel || ''),
+      String(detail || ''),
+      String(result || '')
+    ]);
+  } catch (e) {
+    try { log('legacy_cart_log_error', { email: email, error: e && e.message }); } catch (e2) {}
+  }
+}
+
 /* 定期便マスターの「区分」を引く。
    WIX / shopify なら { cart:'WIX'|'Shopify', name:'…' }、新EC・該当なし・解約済みは null。 */
 function legacyCartForEmail_(email) {
@@ -3723,10 +3747,14 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
     }
 
     var _sent = false;
-    MailApp.sendEmail({
-      to: LEGACY_CART_ALERT_TO,
-      subject: '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
-      body: [
+    /* 🔴 MailApp ではなく GmailApp を使う（2026-12-11）。
+       MailApp は送信しても Gmail の「送信済み」に残らないため、届かなかったときに
+       送ったのか送っていないのかを後から確かめる手段が無かった。GmailApp なら残る。 */
+    var _detail = (detailLines || []).join(' ／ ');
+    GmailApp.sendEmail(
+      LEGACY_CART_ALERT_TO,
+      '【要手配・' + info.cart + '】定期便 ' + actionLabel + '／' + (info.name || email),
+      [
         'お客様名: ' + (info.name || '(定期便マスターに氏名なし)'),
         'メール:   ' + email,
         'カート:   ' + info.cart,
@@ -3740,16 +3768,19 @@ function legacyCartAlert_(email, actionLabel, detailLines) {
         '   「定期便マスター」タブを手で直してください。',
         '─────────────────────────────'
       ]).join('\n')
-    });
+    );
     _sent = true;                                  /* ここを過ぎたら送信は済んでいる */
     /* 送れたときだけ連打よけを立てる。先に立てると、送信に失敗した回まで
        「送った」ことにしてしまう。 */
     cache.put(ck, '1', 600);
     log('legacy_cart_alert_sent', { email: email, cart: info.cart, action: actionLabel });
+    legacyCartLogRow_(info, email, actionLabel, _detail, '送信');
   } catch (e) {
     /* 権限切れ・日次上限などで送れなかった回。黙って消すと課金も発送も止まらないまま
        誰も気づけないので、従来のスタッフ通知に落とす（この回は送れていないので二重にならない）。 */
     log('legacy_cart_alert_error', { email: email, action: actionLabel, error: e && e.message });
+    legacyCartLogRow_(info, email, actionLabel, (detailLines || []).join(' ／ '),
+                      _sent ? '送信済み(後続で失敗): ' + (e && e.message) : '失敗: ' + (e && e.message));
     /* 送信そのものは済んでいて、そのあとの処理(cache.put など)で落ちた回は
        従来通知を出さない。出すと2通になる。 */
     return _sent;
@@ -3762,10 +3793,11 @@ function legacyCartLinkAlert_(email, displayName) {
   var info = legacyCartForEmail_(email);
   if (!info) return;
   try {
-    MailApp.sendEmail({
-      to: LEGACY_CART_ALERT_TO,
-      subject: '【' + info.cart + '】LINE連携が完了しました／' + (info.name || email),
-      body: [
+    /* 🔴 こちらも GmailApp（送信済みに残す・2026-12-11）。 */
+    GmailApp.sendEmail(
+      LEGACY_CART_ALERT_TO,
+      '【' + info.cart + '】LINE連携が完了しました／' + (info.name || email),
+      [
         'お客様名:   ' + (info.name || '(定期便マスターに氏名なし)'),
         'LINE表示名: ' + (displayName || '(なし)'),
         'メール:     ' + email,
@@ -3778,10 +3810,13 @@ function legacyCartLinkAlert_(email, displayName) {
         '   実際のご契約に連動しません。操作が入ったら手で処理してください。',
         '─────────────────────────────'
       ].join('\n')
-    });
+    );
     log('legacy_cart_link_alert_sent', { email: email, cart: info.cart });
+    legacyCartLogRow_(info, email, 'LINE連携', 'LINE表示名: ' + (displayName || '(なし)'), '送信');
   } catch (e) {
     log('legacy_cart_link_alert_error', { email: email, error: e && e.message });
+    legacyCartLogRow_(info, email, 'LINE連携', 'LINE表示名: ' + (displayName || '(なし)'),
+                      '失敗: ' + (e && e.message));
   }
 }
 
