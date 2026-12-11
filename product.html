@@ -2525,8 +2525,32 @@ function pdpApplyStock() {
   } else {
     /* 残数（残りわずか — あと◯点）は出さない（2026-08-22 ryotaro指示）。
        売り切れ・確保中の案内は上の分岐で従来どおり出る。 */
-    /* 在庫が戻った＝予約日の表示は消す（2026-09-07 田崎さん指示） */
-    if (preBox) { preBox.style.display = 'none'; preBox.innerHTML = ''; }
+    /* 📅 在庫はあるが、お届け日に床がある商品（products シートの shipFrom）。
+       2026-12-11 追加。床があるのに何も出さないと、下の
+       「最短 3 日でお届け（目安）」だけが残って早い日付を約束してしまう。
+       床が無いときは従来どおり空にする（在庫が戻った＝予約日の表示は消す・
+       2026-09-07 田崎さん指示）。
+       🔴 床は【注文単位】。他の商品と一緒に買うとその商品も同じ日になるので、
+          そのことまで書く（決済ページの preNote と同じ案内）。 */
+    const shipFromLabel = window.EDA_PREORDER ? window.EDA_PREORDER.labelFor(live) : '';
+    if (preBox && shipFromLabel) {
+      preBox.innerHTML =
+        '<div class="pre-eyebrow"><span>◆</span><span>お届け日について</span></div>'
+        + '<p class="pre-line">この商品のお届けは<br><b>' + shipFromLabel + '</b> 以降になります</p>'
+        + '<p class="pre-sub">ご注文手続きの中で ' + shipFromLabel + ' 以降の日付をご指定いただけます。'
+        + 'ご一緒にご注文いただいた他の商品も、同じ日のお届けになります。</p>';
+      preBox.style.display = 'block';
+    } else if (preBox) { preBox.style.display = 'none'; preBox.innerHTML = ''; }
+    /* 「配送について」の中の「最短 3 日でお届け（目安）」も床の日付に直す。
+       閉じた <details> の中だが、開けば早い日付が書いてある＝約束になってしまう。
+       元の文は dataset.plain に取っておき、そこから作り直す。 */
+    const _shipInfo = document.getElementById('pdpShipInfo');
+    if (_shipInfo && shipFromLabel && _shipInfo.dataset.floored !== shipFromLabel) {
+      if (!_shipInfo.dataset.plain) _shipInfo.dataset.plain = _shipInfo.innerHTML;
+      _shipInfo.innerHTML = _shipInfo.dataset.plain
+        .replace('最短 3 日でお届け（目安）。', shipFromLabel + ' 以降のお届けとなります。');
+      _shipInfo.dataset.floored = shipFromLabel;
+    }
     if (note) { note.style.display = 'none'; }
     [btn, sticky].forEach(b => { if (b && b.disabled) { b.disabled = false; b.style.opacity = ''; b.style.cursor = ''; } });
     if (btn && /売り切れ|確保中/.test(btn.textContent)) btn.textContent = '追加する';
@@ -2650,8 +2674,8 @@ function giftThisProduct() {
 }
 </script>
 <script src="public/js/sale-close.js?v=006"></script>
-<script src="public/js/preorder.js?v=005"></script>
-<script src="public/js/products-loader.js?v=011" defer></script>
+<script src="public/js/preorder.js?v=006"></script>
+<script src="public/js/products-loader.js?v=012" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>

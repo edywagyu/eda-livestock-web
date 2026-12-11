@@ -2501,6 +2501,22 @@ function sauceAddonHtml() {
    { items:[{title,label,iso,date}], date, iso, label }。無ければ date:null。
    これが入っているとお届け希望日の下限が 予約日 まで上がり、注意書きが出る。 */
 var gPreorder = { items: [], date: null, iso: '', label: '' };
+/* 📅 床のある商品と一緒にカートに入っている「床の無い商品」の名前（2026-12-11）。
+   床は注文単位なので、この商品たちも同じ日まで待つことになる。その案内に使う。
+   先行販売（'先行｜'）は senkouNote 側で別に案内しているので数えない。 */
+function _preMixedTitles() {
+ if (!gPreorder || !gPreorder.items.length) return [];
+ var floored = {};
+ gPreorder.items.forEach(function (b) { floored[b.title] = true; });
+ var seen = {}, out = [];
+ (cartItems || []).forEach(function (it) {
+  var t = (it && it.title) || '';
+  if (!t || floored[t] || seen[t]) return;
+  if (t.indexOf(SENKOU_PREFIX) === 0) return;
+  seen[t] = true; out.push(itemTitle(it));
+ });
+ return out;
+}
 /* ============================================================
    🎍 定期便ご利用者向け 先行販売（senkou.html・非公開ページ）
    ------------------------------------------------------------
@@ -4685,6 +4701,13 @@ function deliveryFieldHtml(dest, dIdx) {
   ? `<div style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `お届けまでお時間をいただく商品（${gPreorder.items.map(b => b.title).join('・')}）が含まれています。<br>`
     + `日付を指定されない場合は、最短で <strong style="color:#4A360C">${gPreorder.label}</strong> のお届けとなります。`
+    /* 📅 混載のご案内（2026-12-11）。お届け日の床は【注文単位】なので、
+       床の無い商品も同じ日まで待つことになる。黙って待たせないで必ず書く。
+       先にお受け取りになりたい商品は分けてご注文いただくしかない。 */
+    + (_preMixedTitles().length
+        ? `<br>ご一緒の <strong style="color:#4A360C">${_preMixedTitles().join('・')}</strong> も同じ日のお届けになります。`
+          + `先にお受け取りになりたい場合は、お手数ですが分けてご注文ください。`
+        : '')
     + `</div>`
   : '';
  /* 🎁 同梱の宛先は日付を選ばせず、12月30日（水）と出すだけにする。
@@ -4758,6 +4781,17 @@ function resolveDestDelivery(d, dIdx) {
  const _notBeforeMin = function (r) {
   if (destIsSenkouTeikibin(d, dIdx)) return r;
   if (r.date && r.date < _deliveryBounds(d).min) r.date = '';
+  /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ予約）が
+     カートにあるときは、空欄を空欄のまま送らない（2026-12-11）。
+     空欄＝未指定＝最短 なので、GAS の shipEtaDayNum_ が「注文の2〜3日後に発送」と
+     計算し、送り状のお届け予定日もそこになる＝床より前に届いてしまう。
+     先行販売の _senkouFloor とまったく同じ考え方で、画面の入力欄は空のまま
+     （お客様には「指定なし」）、送る値だけ床を入れる。
+     🔴 床は注文単位（カートの中でいちばん遅い床）。お届け先ごとではない。
+        ＝1つの注文に床のある商品と無い商品が混ざると、床の無い商品も
+        その日まで待つことになる。混載時の案内は renderDestinations の
+        preNote で出している。 */
+  if (gPreorder && gPreorder.iso && (!r.date || r.date < gPreorder.iso)) r.date = gPreorder.iso;
   return r;
  };
  const _senkouFloor = function (r) {
@@ -5181,7 +5215,7 @@ try { scheduleRepeatShipCheck(); } catch (e) {}
 </script>
 
 <script src="public/js/sale-close.js?v=006"></script>
-<script src="public/js/preorder.js?v=005"></script>
+<script src="public/js/preorder.js?v=006"></script>
 <script src="public/js/reward-count.js?v=001" defer></script>
 <script src="public/js/gift-notice.js?v=20261210b" defer></script>
 <script src="public/js/analytics.js?v=006" defer></script>
