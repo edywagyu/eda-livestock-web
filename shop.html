@@ -7023,6 +7023,13 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 .product-price .was-label{font-size:11px;font-weight:600;opacity:.7;margin-right:3px;}
 .product-card-img[data-label="SHIMOFURI AKAMI KURABE"] { background-image: url('public/images/products/drive/shimofuri-akami-kurabe-set.jpg'); }
 .product-card-img[data-label="YAKI3 KURABE SET"] { background-image: url('public/images/products/drive/yakiniku3-kurabe-set.jpg'); }
+/* スライス3種セット(P098) / リブローススライス(P097) — 2026-12-11 田崎さん決裁。
+   🔴 shop.html は 2026-12-07 の作り替え（commit 2e8af58）で商品カードが0枚になり、
+      入口ページ＋「おすすめ商品ベスト5」(popular.js の売れ行き順) だけになった。
+      この2行は現状どのカードにも当たっていない。カードが戻ったときに
+      products.html と同じ写真が出るよう、対にして置いておくだけのもの。 */
+.product-card-img[data-label="SLICE3 SET"] { background-image: url('public/images/products/drive/slice3-set.jpg'); }
+.product-card-img[data-label="RIBROAST SLICE"] { background-image: url('public/images/products/drive/ribroast-slice.jpg'); }
 .product-card-img[data-label="FUSOROI STEAK SET"] { background-image: url('public/images/products/drive/fusoroi-steak-set.jpg'); }
 .product-card-img[data-label="SW OOZARA SET"] { background-image: url('public/images/products/drive/sw-oozara-set.jpg'); }
 .product-card-img[data-label="SW OOZARA SET"] { background-image: url('public/images/products/drive/sw-oozara-set.jpg'); }
@@ -14274,8 +14281,8 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-11-roastbeef-soldout" defer></script>
-<script src="public/js/sale-close.js?v=005"></script>
+<script src="public/data/products-master.js?v=2026-12-11-524-slice3-ribroast" defer></script>
+<script src="public/js/sale-close.js?v=006"></script>
 <script src="public/js/preorder.js?v=005"></script>
 <script src="public/js/products-loader.js?v=011" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
