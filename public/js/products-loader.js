@@ -225,6 +225,13 @@
       /* 📅 予約注文 (public/js/preorder.js)。products シートの soldOutAt 列＝在庫が0になった日。
          列がまだ無ければ undefined のまま来る＝preorder.js が「今日+9日」に読み替える。 */
       soldOutAt:        keep(p, 'soldOutAt') || '',
+      /* 📅 商品ごとの「この日より前には届けられない」日付（products シートの shipFrom 列）。
+         🔴 2026-12-11 まで、ここで捨てていた。捨てると商品ページ・一覧カード・カートの
+            「最短 ◯月◯日 にお届け」が全部ふつうの3日後のままになり、決済ページだけが
+            12/24 以降に絞られる＝お客様に見せた日付と、実際に選べる日付が食い違う
+            （決済ページは public_catalog を直接読むので、この normalize を通らない）。
+            列が空の商品は '' ＝ preorder.js が無視するので、ほかの商品の挙動は変わらない。 */
+      shipFrom:         keep(p, 'shipFrom') || '',
       /* 🚫 予約を受けない印（products シートの noPreorder 列）。
          ここで捨てると preorder.js まで届かず、入荷未定の品まで予約日を約束してしまう。 */
       noPreorder:       keep(p, 'noPreorder') || '',

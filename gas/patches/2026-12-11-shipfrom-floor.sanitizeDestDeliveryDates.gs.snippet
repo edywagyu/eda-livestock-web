@@ -1,0 +1,148 @@
+/* ============================================================
+   📅 商品ごとのお届け日の床（products シート shipFrom）を、
+      注文を受け取る側（本番GAS）でも守る
+   ------------------------------------------------------------
+   2026-12-11 作成。【まだ本番GASに入れていません。】
+   田崎さんの承認 ＋ clasp push ＋ デプロイの版上げが必要です。
+   理由と手順は gas/patches/README-2026-12-11-shipfrom-floor.md
+
+   🔴 これは createCheckout / createBankOrder（＝本番決済）の入口に手を入れます。
+      12/15 締切の先行販売が走っている間は、入れる日と時間を田崎さんが決めてください。
+
+   いま（2026-12-11）の本番GASの穴:
+     ・画面側は products シートの shipFrom 列を見て
+       「この日より前は選べない」を効かせている（public/js/preorder.js）。
+     ・受け取る側（GAS）に同じ床が無い。sanitizeDestDeliveryDates_ は
+       「物理的に間に合わない日」を空にするだけで、空＝最短＝ふつうの3日後になる。
+     ・つまり希望日を空で送れば、床を無視して早く発送されてしまう。
+       送り状のお届け予定日（b2Rows_）もその早い日付になる。
+   ============================================================ */
+
+/* 📅 products シートの shipFrom 列から「商品名 → 床(YYYY-MM-DD)」を作る。
+   列が無い / 読めないときは空の表を返す＝これまでどおりの挙動（fail-open）。
+   🔴 決済の入口で呼ぶので、絶対に例外を外に出さないこと。
+      ここで throw すると注文が1件も通らなくなる。 */
+function shipFromMap_() {
+  try {
+    var sh = ss().getSheetByName('products');
+    if (!sh) return {};
+    var data = sh.getDataRange().getValues();
+    var h = data[0];
+    var iName = h.indexOf('name');
+    var iFrom = h.indexOf('shipFrom');
+    if (iName < 0 || iFrom < 0) return {};
+    var out = {};
+    for (var r = 1; r < data.length; r++) {
+      var nm = String(data[r][iName] || '').trim();
+      var v  = data[r][iFrom];
+      if (!nm || !v) continue;
+      /* 末尾の ! は「日曜スキップをしない」印（preorder.js の shipFromIsExact）。
+         GAS 側は床として見るだけなので印は落とす。 */
+      var ymd = _shipFromYmd_(v);
+      if (ymd) out[nm] = ymd;
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+
+/* シートの値（Date でも 'YYYY-MM-DD' 文字列でも来る）を YYYY-MM-DD にそろえる。
+   🔴 Date で入っていると getValues() はスクリプトのタイムゾーンの Date を返す。
+      Utilities.formatDate で Asia/Tokyo に直してから日付を取る。
+      文字列を new Date() に通すと UTC 解釈で1日前倒しになる（preorder.js の同じ罠）。 */
+function _shipFromYmd_(v) {
+  try {
+    if (v instanceof Date) {
+      if (isNaN(v.getTime())) return '';
+      return Utilities.formatDate(v, 'Asia/Tokyo', 'yyyy-MM-dd');
+    }
+    var m = String(v).trim().match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+    if (!m) return '';
+    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  } catch (e) { return ''; }
+}
+
+/* 📅 カートの中身から注文全体の床を出す。いちばん遅い床を採る
+   （どの商品の約束も破らない＝画面側 preorder.js forCart と同じ考え方）。
+   🔴 床は【注文単位】。画面側も注文単位なので、ここも同じにそろえる。
+      お届け先ごとに変えると、画面で見せた日付と注文に入る日付がズレる。
+   過ぎた床（今日以前）は無視する＝入荷済みの古い列が残っていても影響しない。 */
+function orderShipFromFloorYmd_(items) {
+  try {
+    if (!items || !items.length) return '';
+    var map = shipFromMap_();
+    var todayYmd = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+    var floor = '';
+    items.forEach(function (it) {
+      var t = String((it && (it.title || it.name)) || '').trim();
+      var f = map[t];
+      if (!f || f <= todayYmd) return;
+      if (!floor || f > floor) floor = f;
+    });
+    return floor;
+  } catch (e) { return ''; }
+}
+
+/* ============================================================
+   既存の sanitizeDestDeliveryDates_ をこの形に差し替える。
+   変更点は2つだけ:
+     ・第2引数 items を受ける（省略可＝呼び出し側を直さなくても今までどおり動く）
+     ・床があれば、空欄・床より前の希望日を床まで持ち上げる
+   既存の「物理的に間に合わない日を空にする」処理は順番も中身も変えない。
+   ============================================================ */
+function sanitizeDestDeliveryDates_(destinations, items) {
+  var today = _jstDayNum(new Date());
+  var dropped = [];
+  (destinations || []).forEach(function (d) {
+    if (!d || !d.delivery || !d.delivery.date) return;
+    var wish = _ymdDayNum(d.delivery.date);
+    if (wish == null) return;
+    if (wish - shipEtaTransitDays_(d.pref) < today) {
+      dropped.push(String(d.name || '') + ':' + String(d.delivery.date));
+      d.delivery.date = '';
+    }
+  });
+  if (dropped.length) log('delivery_date_dropped', { dests: dropped.join(' / ') });
+
+  /* 📅 ここから追加（2026-12-11）。products シートの shipFrom の床を当てる。
+     空欄（＝未指定＝最短）も床まで持ち上げる。空のまま通すと shipEtaDayNum_ が
+     「注文の2〜3日後に発送」と計算して、床より前に届いてしまう。
+     🔴 床が取れなかったとき（シートが読めない・列が無い）は何もしない。
+        決済を止めるより、これまでどおり通すほうを採る。 */
+  var floor = orderShipFromFloorYmd_(items);
+  if (floor) {
+    var raised = [];
+    (destinations || []).forEach(function (d) {
+      if (!d) return;
+      if (!d.delivery) d.delivery = { mode: '', date: '', time: '' };
+      if (!d.delivery.date || String(d.delivery.date).slice(0, 10) < floor) {
+        raised.push(String(d.name || '') + ':' + String(d.delivery.date || '(未指定)'));
+        d.delivery.date = floor;
+      }
+    });
+    if (raised.length) log('delivery_date_floored', { floor: floor, dests: raised.join(' / ') });
+  }
+  return destinations;
+}
+
+/* ============================================================
+   呼び出し側（3か所）。items を渡すだけ。
+   ------------------------------------------------------------
+   createCheckout（カード・Apple Pay）… 本番決済
+     sanitizeDestDeliveryDates_(body.destinations, body.items);
+
+   createBankOrder（銀行振込）… 本番決済
+     sanitizeDestDeliveryDates_(body.destinations, body.items);
+
+   finalizeOrder（pending_orders から復元するところ・いまの Code.gs で
+   `destinationsOut = JSON.stringify(sanitizeDestDeliveryDates_(_dArr));` の行）
+     destinationsOut = JSON.stringify(sanitizeDestDeliveryDates_(_dArr, _itemsArr));
+     ※ _itemsArr はその行の近くで items_json をパースしている配列。
+       名前が違っていたら、その場の変数名に合わせること。
+       items が取れないときは第2引数を省略する＝床は当たらないが壊れない。
+
+   🔴 body.items が空で destinations[].items にだけ明細が入っている注文の形もある。
+      その場合はこうして集めてから渡す:
+        var _allItems = (body.items && body.items.length) ? body.items
+          : (body.destinations || []).reduce(function (a, d) {
+              return a.concat((d && d.items) || []); }, []);
+   ============================================================ */
