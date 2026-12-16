@@ -1399,7 +1399,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 </div>
 
 <!-- ============ SCRIPTS ============ -->
-<script src="public/data/products-master.js?v=2026-12-16-534-p098-desc-trim"></script>
+<script src="public/data/products-master.js?v=2026-12-16-535-p097-was-price"></script>
 <script src="public/data/pdp-content.js?v=2026-12-03-494-rawham-40g"></script>
 <script src="public/js/cut-map.js?v=2026-10-01c"></script>
 <script src="public/js/wakeari-compare.js?v=004"></script>
@@ -1538,8 +1538,21 @@ details[open] .pdp-detail-summary::after { content: '−'; }
        会期（〜12/20 23:59）を過ぎても残すと表示と請求が食い違う。
        秒は :59 に補われる＝12/21 00:00:00 ちょうどで消える（limited-stock.js の
        parseUntil と同じ規則）。listPriceUntil を持たない商品は従来どおり。
-       🔴 併記そのものは下の listPrice > price でも切れる（本番DBの price が
-          4,200 になれば 4,200 > 4,200 が偽になる）。栓は二重。 */
+       🔴🔴 このページでは【日付ゲートだけが頼り】。カード側にあるもう1本の栓
+          （listPrice > price の整合チェック）は、ここでは実質効かない:
+            ・renderPrice() は読み込み時に1回走るだけで、GAS のライブ価格が届いても
+              呼び直されない（pdpApplyStock() が同期するのは stock と freeShip だけで、
+              product.price も listPrice も更新せず renderPrice() も呼ばない）。
+            ・つまり下の listPrice > price は常に同梱マスターの 4,200 対 3,200 を見ており、
+              本番DBの price を 4,200 にしても偽にならない。
+            ・このページには 60秒の再評価も無い＝商品ページを開いたまま日付をまたいだ
+              タブには取り消し線が残る（カードは limited-stock.js の
+              setInterval(apply, 60*1000) で消える）。
+          🔴 だから listPriceUntil を消す・未来にずらすと、このページの取り消し線を
+             止めるものが何も無くなる。「二重だから日付は適当でよい」は成り立たない。
+          🔴 自己修正させたければ pdpApplyStock() から renderPrice() を呼ぶことになるが、
+             引数無しで呼ぶとパック数の選択状態（1925行の override）が基準価格に
+             戻るので、安易に足さないこと。 */
     const lpUntilRaw = String(product.listPriceUntil || '').trim();
     if (listPrice > 0 && lpUntilRaw) {
       const m = lpUntilRaw.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);

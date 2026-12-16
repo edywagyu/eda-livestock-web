@@ -1542,15 +1542,33 @@
           🔴 併記が 12/21 以降に残ると【表示と請求が逆転する】。applyMaster() は
              <s> を保存したまま売価だけ本番DBの値に差し替えるので、本番DBの price を
              4200 にした瞬間「<s>¥4,200</s> ¥4,200」になる。これを止めるために
-             二重の栓をかけてある（どちらか片方でも効けば消える）:
-               ① listPriceUntil … 12/20 23:59 を過ぎたら消す。parseUntil が秒を :59 に
-                  補うので 12/21 00:00:00 ちょうどで消える。日付はこのファイルだけに書く
-                  （HTML/JS に日付を書かない方針）。判定は limited-stock.js の
-                  applyWasPrice()。GAS が落ちていても同梱マスターで動き、60秒ごとに再評価。
-               ② listPrice > price の整合チェック … 本番DBの price が 4200 になった
-                  時点で 4200 > 4200 が偽になり、日付と無関係に消える。
-                  PDP は product.html の renderPrice が元から この形。カード側は
-                  products.html / shop.html の applyMaster に同じ判定を足した。
+             栓は2本あるが、【カードは2本・PDPは1本だけ】。ここを取り違えないこと。
+               ① listPriceUntil（日付ゲート）… カードと PDP の両方で効く。
+                  12/20 23:59 を過ぎたら消す。parseUntil が秒を :59 に補うので
+                  12/21 00:00:00 ちょうどで消える。日付はこのファイルだけに書く
+                  （HTML/JS に日付を書かない方針）。
+                  ・カード … limited-stock.js の applyWasPrice()。GAS が落ちていても
+                    同梱マスターで動き、60秒ごとに再評価する。
+                  ・PDP  … product.html の renderPrice()。【読み込み時に1回だけ】。
+               ② listPrice > price の整合チェック（本番DBの price に追いつかれたら消す）
+                  … 【カードだけ】。products.html / shop.html の applyMaster に入れた。
+                  本番DBの price が 4200 になった時点で 4200 > 4200 が偽になり、
+                  日付と無関係に消える。
+                  🔴 PDP ではこの栓は【効かない】。renderPrice() は読み込み時に
+                     1回走るだけで、ライブ価格が届いても呼び直されないため
+                     （pdpApplyStock() が同期するのは stock と freeShip だけ。
+                     cur.price も listPrice も更新せず renderPrice() も呼ばない）。
+                     ＝ PDP の listPrice > price は常に同梱マスターの 4200 対 3200 を
+                     見ており、本番DBを 4200 にしても偽にならない。
+       🔴🔴 したがって【PDP は ① の日付だけが頼り】。listPriceUntil を消したり
+          未来にずらしたりすると、PDP の取り消し線を止めるものが何も無くなる。
+          「二重だから日付を直し忘れても大丈夫」は PDP には当てはまらない。
+          さらに PDP には 60秒の再評価が無いので、商品ページを開いたまま日付をまたいだ
+          タブには取り消し線が残る（カード側は limited-stock.js 末尾の
+          setInterval(apply, 60*1000) と hookAround('refreshProductCards') で消える）。
+          → PDP を自己修正させるには pdpApplyStock() から renderPrice() を呼ぶ必要が
+             あるが、renderPrice() を引数無しで呼ぶとパック数の選択状態（1925行の
+             override）が基準価格に戻るため、安易に足さないこと。
        🔴 stripePriceId は空のままにする。固定額の Price ID が付くと、シートの price を
           変えても旧価格で請求される（⑤価格変更の罠）。
        🔴 同じリブロースを使う P062「霜降り焼肉」とは別商品・別在庫。
