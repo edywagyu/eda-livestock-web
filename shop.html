@@ -11773,7 +11773,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
 
  /* delivery date in cart */
  /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）が
-    カートに入っていたら、いちばん遅い床をカート全体の最短として出す（2026-12-11）。
+    カートに入っていたら、いちばん遅い床をカート全体の最短として出す（2026-12-16）。
     床は【注文単位】。床の無い商品も同じ日のお届けになるので、早い日付は出さない。
     お届け日のプルダウンも同じ床で作り直す＝床より前の日は選択肢に出ない。 */
  const _floorD = (window.EDA_PREORDER && items.length)
@@ -12690,7 +12690,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
    stock = 0 → カートボタンを無効化 */
 (function stockBadgeInit() {
  /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）の
-    カードは、「最短 ◯月◯日 にお届け」をその床の日付に差し替える（2026-12-11）。
+    カードは、「最短 ◯月◯日 にお届け」をその床の日付に差し替える（2026-12-16）。
     詳しい理由とここを触るときの注意は products.html の同名関数に書いてある。
     両方をそろえて直すこと。 */
  function applyCardDeliveryFloor(card, product) {
@@ -14264,7 +14264,7 @@ function copyPopCoupon() {
   function jstNow(){ var n=new Date(); return new Date(n.getTime()+(9*60+n.getTimezoneOffset())*60000); }  /* 符号は「+」が正。「-」だとJST端末で18時間先にずれ、最短日が1日後ろに動いていた */
   function fmtIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   var DAYS=['日','月','火','水','木','金','土'];
-  /* 📅 floorIso を渡すと、その日より前の選択肢を作らない（2026-12-11）。
+  /* 📅 floorIso を渡すと、その日より前の選択肢を作らない（2026-12-16）。
      お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）が
      カートに入ったら、ここを床付きで作り直す。カートの中身で変わるので
      dataset.filled ではなく dataset.floor （いま作った床）を見て差分を判定する。
@@ -14335,7 +14335,7 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-11-524-slice3-ribroast" defer></script>
+<script src="public/data/products-master.js?v=2026-12-16-524-slice3-ribroast" defer></script>
 <script src="public/js/sale-close.js?v=006"></script>
 <script src="public/js/preorder.js?v=006"></script>
 <script>

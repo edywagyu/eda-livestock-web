@@ -2501,7 +2501,7 @@ function sauceAddonHtml() {
    { items:[{title,label,iso,date}], date, iso, label }。無ければ date:null。
    これが入っているとお届け希望日の下限が 予約日 まで上がり、注意書きが出る。 */
 var gPreorder = { items: [], date: null, iso: '', label: '' };
-/* 📅 床のある商品と一緒にカートに入っている「床の無い商品」の名前（2026-12-11）。
+/* 📅 床のある商品と一緒にカートに入っている「床の無い商品」の名前（2026-12-16）。
    床は注文単位なので、この商品たちも同じ日まで待つことになる。その案内に使う。
    先行販売（'先行｜'）は senkouNote 側で別に案内しているので数えない。 */
 function _preMixedTitles() {
@@ -2743,7 +2743,7 @@ function senkouPickerDate() {
    🔴 印の無い行（この変更より前に作られたカート）は出さない方に倒す。
       定期便をご利用でない方に、存在しない「定期便のお箱」を選ばせないため。
       定期便ご利用の方は、ご案内のURL（senkou.html）を開き直せば印が付く。
-      🔴 2026-12-11 変更：あちらの init（senkou-page.js の resyncSenkouRows）は
+      🔴 2026-12-16 変更：あちらの init（senkou-page.js の resyncSenkouRows）は
          **値段の照合をやめ、vid が自分のカタログに在れば無条件で**
          price と senkouSrc をその画面の値に入れ直す。
          理由：vid は senkou.html と senkou-line.html で共通なので、
@@ -4701,7 +4701,7 @@ function deliveryFieldHtml(dest, dIdx) {
   ? `<div style="margin-top:12px;background:#FFF8E8;border:1px solid rgba(212,169,59,.5);border-left:3px solid var(--color-gold);border-radius:0 8px 8px 0;padding:11px 14px;font-size:12px;color:#6B4E12;line-height:1.7">`
     + `お届けまでお時間をいただく商品（${gPreorder.items.map(b => b.title).join('・')}）が含まれています。<br>`
     + `日付を指定されない場合は、最短で <strong style="color:#4A360C">${gPreorder.label}</strong> のお届けとなります。`
-    /* 📅 混載のご案内（2026-12-11）。お届け日の床は【注文単位】なので、
+    /* 📅 混載のご案内（2026-12-16）。お届け日の床は【注文単位】なので、
        床の無い商品も同じ日まで待つことになる。黙って待たせないで必ず書く。
        先にお受け取りになりたい商品は分けてご注文いただくしかない。 */
     + (_preMixedTitles().length
@@ -4782,7 +4782,7 @@ function resolveDestDelivery(d, dIdx) {
   if (destIsSenkouTeikibin(d, dIdx)) return r;
   if (r.date && r.date < _deliveryBounds(d).min) r.date = '';
   /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ予約）が
-     カートにあるときは、空欄を空欄のまま送らない（2026-12-11）。
+     カートにあるときは、空欄を空欄のまま送らない（2026-12-16）。
      空欄＝未指定＝最短 なので、GAS の shipEtaDayNum_ が「注文の2〜3日後に発送」と
      計算し、送り状のお届け予定日もそこになる＝床より前に届いてしまう。
      先行販売の _senkouFloor とまったく同じ考え方で、画面の入力欄は空のまま

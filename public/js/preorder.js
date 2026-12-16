@@ -91,13 +91,13 @@
   }
 
   /* 🔴 shipFrom の正本は【本番EC注文DB products タブの shipFrom 列】だけにする
-     （2026-12-11）。public/data/products-master.js には書かないこと。
+     （2026-12-16）。public/data/products-master.js には書かないこと。
      決済ページ(checkout.html)は products-master.js を読まず public_catalog（＝シート）を
      直接見る。master だけに書くと「商品ページとカートは床のある日付、決済ページは
      ふつうの3日後が選べる」という食い違いになる。シートの1セルを空にすれば、
      商品ページ・一覧・カート・決済ページが一度に通常の3日後へ戻る。
      例: P097 リブローススライス / P098 スライス3種セット = '2026-12-24'
-         （2026-12-11 田崎さん指示・12/24（木）以降着のみ） */
+         （2026-12-16 田崎さん指示・12/24（木）以降着のみ） */
   function shipFromOf(product) {
     var d = parseDate(product && (product.shipFrom || product.shipfrom || product.ship_from));
     if (!d) return null;
@@ -174,7 +174,7 @@
     };
   }
 
-  /* 📅 カートの中身から「注文全体のお届け日の床」を Date で出す（2026-12-11 追加）。
+  /* 📅 カートの中身から「注文全体のお届け日の床」を Date で出す（2026-12-16 追加）。
      forCart と同じ考え方（いちばん遅い床を採る＝どの商品の約束も破らない）だが、
      カタログ配列ではなく「商品名 → 商品」を返す関数を渡す形。
      商品一覧・カートのドロワー側は すでに masterByTitle / getProductByTitle を

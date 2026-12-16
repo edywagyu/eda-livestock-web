@@ -5,7 +5,7 @@
 
 🔴 **入れるコードは `createCheckout` と `createBankOrder` の入口＝本番決済の通り道です。**
 12/15 締切の先行販売が走っている間なので、**入れる日と時間は田崎さんが決めてください。**
-用意したコードは `gas/patches/2026-12-11-shipfrom-floor.sanitizeDestDeliveryDates.gs.snippet`。
+用意したコードは `gas/patches/2026-12-16-shipfrom-floor.sanitizeDestDeliveryDates.gs.snippet`。
 
 ## 何が決まったか
 
@@ -24,7 +24,7 @@
 | P097 リブローススライス | `2026-12-24` |
 | P098 スライス3種セット | `2026-12-24` |
 
-- 列は 2026-09-08 から存在し、`public_catalog` がそのまま返しています（2026-12-11 実測で確認）
+- 列は 2026-09-08 から存在し、`public_catalog` がそのまま返しています（2026-12-16 実測で確認）
 - 12/24 は木曜なので日曜スキップに当たらない＝末尾の `!` は不要
 - **入荷・会期が終わって不要になったら、このセルを空にするだけ**で全画面が通常の3日後に戻る
 - 🔴 `public/data/products-master.js` には **書かない**。決済ページは products-master.js を
@@ -62,7 +62,7 @@
 
 ### 入れるもの
 
-`gas/patches/2026-12-11-shipfrom-floor.sanitizeDestDeliveryDates.gs.snippet` の中身。
+`gas/patches/2026-12-16-shipfrom-floor.sanitizeDestDeliveryDates.gs.snippet` の中身。
 
 - 追加関数 2本（`shipFromMap_` / `orderShipFromFloorYmd_`）と補助1本（`_shipFromYmd_`）
 - `sanitizeDestDeliveryDates_` に第2引数 `items` を足して、床があれば持ち上げる
@@ -79,7 +79,7 @@
 
 ### 🔴 リポジトリの `gas/Code.gs` は本番GASより古い
 
-`gas/Code.gs` に先行販売（`SENKOU_*`）のコードは1行も入っていません（2026-12-11 確認）。
+`gas/Code.gs` に先行販売（`SENKOU_*`）のコードは1行も入っていません（2026-12-16 確認）。
 先行販売ぶんは `gas/patches/2026-12-03-senkou-shipping-by-pref.*` として本番GASに直接入っています。
 **そのまま `clasp push` すると先行販売のコードが消えます。**
 `EC_在庫処理` スキルの手順どおり、**送る直前に `clasp pull` → 変える関数だけ重ねて push →

@@ -10031,7 +10031,7 @@ body.is-member .product-card--organic .org-chk-lock {
          消えない＝12/21 以降も定番として残る（これが狙いどおりの挙動）。
       🔴 リブローススライスは取り消し線・「通常¥◯」・OFF率を出さない。12/21 に
          値上げするため、旧価格も新価格もカードに併記しない（二重価格表示になる）。
-      🔴 セットの「通常¥9,500」＝構成品3品の単品合計（2026-12-11 田崎さん判断）。
+      🔴 セットの「通常¥9,500」＝構成品3品の単品合計（2026-12-16 田崎さん判断）。
          成り立つ条件は【会期中ずっと3品とも実際にその価格で買えること】。
          構成品が売り切れたら、この was-label と <s>¥9,500</s> を消し、
          products-master.js の listPrice: 9500 も消す（2箇所だけ）。
@@ -11516,7 +11516,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
 
  /* delivery date in cart */
  /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）が
-    カートに入っていたら、いちばん遅い床をカート全体の最短として出す（2026-12-11）。
+    カートに入っていたら、いちばん遅い床をカート全体の最短として出す（2026-12-16）。
     床は【注文単位】。床の無い商品も同じ日のお届けになるので、早い日付は出さない。
     お届け日のプルダウンも同じ床で作り直す＝床より前の日は選択肢に出ない。 */
  const _floorD = (window.EDA_PREORDER && items.length)
@@ -12428,7 +12428,7 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
    stock = 0 → カートボタンを無効化 */
 (function stockBadgeInit() {
  /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）の
-    カードは、「最短 ◯月◯日 にお届け」をその床の日付に差し替える（2026-12-11）。
+    カードは、「最短 ◯月◯日 にお届け」をその床の日付に差し替える（2026-12-16）。
     決済ページの下限（checkout.html _deliveryBounds）だけを上げると、
     カードは3日後を約束したままで、レジで初めて違う日付が出ることになる。
     床が無い商品は元の文言に戻す＝入荷して shipFrom 列を空にすれば自動で戻る。
@@ -13902,7 +13902,7 @@ function copyPopCoupon() {
   function jstNow(){ var n=new Date(); return new Date(n.getTime()+(9*60+n.getTimezoneOffset())*60000); }  /* 符号は「+」が正。「-」だとJST端末で18時間先にずれ、最短日が1日後ろに動いていた */
   function fmtIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   var DAYS=['日','月','火','水','木','金','土'];
-  /* 📅 floorIso を渡すと、その日より前の選択肢を作らない（2026-12-11）。
+  /* 📅 floorIso を渡すと、その日より前の選択肢を作らない（2026-12-16）。
      お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）が
      カートに入ったら、ここを床付きで作り直す。カートの中身で変わるので
      dataset.filled ではなく dataset.floor （いま作った床）を見て差分を判定する。
@@ -13973,7 +13973,7 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-11-524-slice3-ribroast" defer></script>
+<script src="public/data/products-master.js?v=2026-12-16-524-slice3-ribroast" defer></script>
 <script src="public/js/products-loader.js?v=012" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->

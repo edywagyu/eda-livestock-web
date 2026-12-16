@@ -2,14 +2,14 @@
    📅 商品ごとのお届け日の床（products シート shipFrom）を、
       注文を受け取る側（本番GAS）でも守る
    ------------------------------------------------------------
-   2026-12-11 作成。【まだ本番GASに入れていません。】
+   2026-12-16 作成。【まだ本番GASに入れていません。】
    田崎さんの承認 ＋ clasp push ＋ デプロイの版上げが必要です。
-   理由と手順は gas/patches/README-2026-12-11-shipfrom-floor.md
+   理由と手順は gas/patches/README-2026-12-16-shipfrom-floor.md
 
    🔴 これは createCheckout / createBankOrder（＝本番決済）の入口に手を入れます。
       12/15 締切の先行販売が走っている間は、入れる日と時間を田崎さんが決めてください。
 
-   いま（2026-12-11）の本番GASの穴:
+   いま（2026-12-16）の本番GASの穴:
      ・画面側は products シートの shipFrom 列を見て
        「この日より前は選べない」を効かせている（public/js/preorder.js）。
      ・受け取る側（GAS）に同じ床が無い。sanitizeDestDeliveryDates_ は
@@ -103,7 +103,7 @@ function sanitizeDestDeliveryDates_(destinations, items) {
   });
   if (dropped.length) log('delivery_date_dropped', { dests: dropped.join(' / ') });
 
-  /* 📅 ここから追加（2026-12-11）。products シートの shipFrom の床を当てる。
+  /* 📅 ここから追加（2026-12-16）。products シートの shipFrom の床を当てる。
      空欄（＝未指定＝最短）も床まで持ち上げる。空のまま通すと shipEtaDayNum_ が
      「注文の2〜3日後に発送」と計算して、床より前に届いてしまう。
      🔴 床が取れなかったとき（シートが読めない・列が無い）は何もしない。
