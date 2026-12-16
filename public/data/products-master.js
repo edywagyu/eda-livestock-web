@@ -56,7 +56,7 @@
       productId: 'P004', variantId: 'WAGYU-SLICE', sku: 'EDA-WSLICE-200',
       stripePriceId: 'price_1TW74nGSkhU1UEcibaOeMrwf',
       name: '赤身スライス', variant: '1袋 200g',
-      price: 2600, weight: 200, stock: 12, temp: '冷凍',
+      price: 2600, weight: 200, stock: 20, temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Slice',
       description: '後脚の外側「ソトモモ」を薄切りにしています。よく動く部位で繊維がしっかりしているぶん、薄く引くと赤身の味がまっすぐ出ます。しゃぶしゃぶ、すき焼きに。',
       images: ['public/images/products/drive/wagyu-slice.jpg']
@@ -319,7 +319,7 @@
       productId: 'P026', variantId: 'SHIMOFURI-SLICE', sku: 'EDA-SHIMOSLICE-200',
       stripePriceId: '',
       name: '霜降スライス', variant: '1袋 200g',
-      price: 3700, weight: 200, stock: 10, temp: '冷凍',
+      price: 3700, weight: 200, stock: 44, temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Marbled Slice',
       description: '霜降り部分を薄切りに。すき焼き・しゃぶしゃぶで脂の甘みがだしに溶ける。',
       images: ['public/images/products/drive/shimofuri-slice.jpg']
@@ -1536,7 +1536,7 @@
       productId: 'P097', variantId: 'RIBROAST-SLICE', sku: 'EDA-RIBSLICE-200',
       stripePriceId: '',
       name: 'リブローススライス', variant: '1袋 200g',
-      price: 3200, weight: 200, stock: 15, temp: '冷凍',
+      price: 3200, weight: 200, stock: 20, temp: '冷凍',
       published: true,
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Rib Loin Slice',
       limitedTotal: 20,
@@ -1545,51 +1545,109 @@
       images: ['public/images/products/drive/ribroast-slice.jpg']
     },
 
-    /* ===== スライス3種セット（P098）2026-12-11 田崎さん決裁 =====
+    /* ===== 赤身ウデスライス（P099）2026-12-16 田崎さん決裁 =====
+       🔴 単品では売らない。店頭にカードを作らない。P098「スライス4種セット」の
+          構成品としてだけ使う内部商品。
+       🔴 それでも products / このファイルの両方に登録が要る。理由（2026-12-16 コード実測）:
+          ・GAS 側（決済・在庫）… validateStockBeforeCheckout と
+            decrementStockAfterOrder は products シートを直接読み、expandBundles_ で
+            name をキーに引く。published 列は一切見ない。
+            登録しないと fail-open で在庫上限が効かず売り越す。
+          ・フロント側（残数表示）… public_catalog は products を published で
+            絞らずに全行返す（gas/Code.gs 3929行。絞っているのは gifts と plans だけ）。
+            products-loader.js は全行を normalize したうえで applyBomStock を
+            かけるので、published:false の行も構成品として解決できる。
+          ・このファイル側 … GAS が落ちたときは applyBomStock(masterList()) が
+            このファイルだけで走る（products-loader.js 293行）。ここに無いと
+            solve() が null を返し、セットの残数が凍った値のまま出る。
+       🔴 published: false なので、どのページのカード生成もこの商品を拾わない
+          （カードは全部ハードコードで、この商品のカードは作っていない）。
+       原価の根拠（2026-12-16・仕入れ台帳＋加工台帳の実績）:
+          仕入 ¥4,500/kg（仕入れ台帳 全行一律）＋ スライス加工賃 ¥590/kg（Jコーポ直近）
+          ÷ 歩留 ÷ 5 ＝ 200g あたりの原価。
+          歩留56%（ウデ6ロットの焼肉カット平均55.87%）で ¥1,818、
+          歩留69%（ソトモモのスライス実績並み）で ¥1,475。ウデのスライス歩留は実績ゼロ。
+       🔴 ウデのスライス加工は【一度も発注したことがない】。加工台帳のウデ10行は
+          全部「焼肉カット」。2026-12-16 時点で現物はまだ無く、田崎さん確認で
+          「ウデは来週入る。12/27 のお届けには間に合う」。この前提で stock 20 を
+          先に入れてある（＝入荷前から売れる状態で出す、という田崎さんの判断）。
+       🔴 ロット台帳の「入荷済」チェックで自動加算されると二重になる。
+          この20は実棚への先入れなので、入荷時は加算ではなく実数への上書きにすること。 */
+    {
+      productId: 'P099', variantId: 'AKAMI-UDE-SLICE', sku: 'EDA-UDESLICE-200',
+      stripePriceId: '',
+      name: '赤身ウデスライス', variant: '1袋 200g',
+      price: 2900, weight: 200, stock: 20, temp: '冷凍',
+      published: false,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Lean Chuck Slice',
+      description: '前脚の「ウデ」を薄切りにしています。よく動く部位で繊維が細かく、薄く引くと赤身の味がまっすぐ出ます。すき焼き・しゃぶしゃぶに。',
+      images: ['public/images/products/drive/akami-ude-slice.jpg']
+    },
+
+    /* ===== スライス4種セット（P098）2026-12-16 田崎さん決裁 =====
+       2026-12-11 に「スライス3種セット ¥7,600」として決裁したものを、12-16 に
+       4種・計800g・¥9,980 へ変更した（公式LINE 12/17 18:30 配信に合わせる）。
        会期 12/17(木) 00:00 〜 12/20(日) 23:59。表示も 12/20 23:59 まで
        （limitedSoldOutAt と同値。12/21 00:00 にカードごと消える）。
        🔴 ここを 12/21 以降にずらさないこと。理由は下の limitedUntil のコメント。
-       中身＝霜降スライス200g（肩ロース）／リブローススライス200g（リブロース芯）／
-       赤身スライス200g（ソトモモ）の計600g。
-       🔴 components あり＝isBom。applyBomStock が構成品3品の最小値で stock を上書きする。
+
+       🔴🔴 名前と表示の使い分け（2026-12-16 田崎さん指示。ここが一番の地雷）
+          商品名そのものの改称は【やらない】。お客様に部位が伝わればよい、という指示。
+          ・components の name … 実在する商品名と完全一致。
+            「霜降スライス」「リブローススライス」「赤身スライス」「赤身ウデスライス」。
+            🔴 ここを部位名（霜降りカタロース 等）に書き換えると、決済・在庫自動減算・
+               在庫チェックが全部 name の完全一致で引いているので黙って壊れる。
+          ・variant / description / カードの product-stat-item … 【部位名で書く】。
+            霜降りカタロース／霜降りリブロース／赤身ソトモモ／赤身ウデ。
+            こちらは表示テキストなので、どう書いても在庫には影響しない。
+
+       🔴 components あり＝isBom。applyBomStock が構成品4品の最小値で stock を上書きする。
           実売上限は構成品の在庫であって、下の2つの数字ではない。
-          ・stock: 15 … 取得失敗時のフォールバック。本番DB I94 も 15
+          ・stock: 20 … 取得失敗時のフォールバック。2026-12-16 に田崎さん指示で
+            構成品を20にそろえたので最小値は20。本番DB I94 と対で直すこと
           ・limitedTotal: 15 … limited-stock.js を動かすための起動条件。
             isBom なので「◯セット限定」の総数バッジには出ない
-       🔴 components の name は products の name と1文字も変えない。決済・在庫減算・
-          在庫チェックは全部 name の完全一致で引く。
+       🔴 商品名を「スライス3種セット」から変えたので、名前で引いている箇所を
+          対で直してある（2026-12-16 時点で全2箇所）:
+            ・public/js/sale-close.js の CLOSE_AT のキー
+            ・products.html のカードの data-limited-scope / data-limited-prestart /
+              .product-name
+          本番DB products 行94 の name もこの名前に直すこと。
+          まだ一度も発売していない＝過去の注文に旧名は1件も無いので、
+          orders 側の突合漏れは起きない（2026-12-16 全151件を照合して確認）。
        🔴 構成品の在庫は【本番DBが正】。このファイルの各商品の stock は取得失敗時の
-          フォールバックで、古い値が残っている（例: 霜降スライス 10 / 赤身スライス 12）。
-          2026-12-11 時点の本番DB実値 … 霜降スライス I28=44 / リブローススライス I93=15 /
-          赤身スライス I5=15。applyBomStock はこの実値の最小値を取るので 15。
-       🔴 同じ肉を食う他の販売中セットは無い（P075 と P092 は会期終了・在庫0）。
-          ただし霜降スライス・赤身スライス・リブローススライスは【単品でも売っている】。
-          セットが売れると単品の在庫も同じだけ減る＝会期中に単品側が出ると
-          「通常¥9,500」の根拠（3品とも買える）が崩れる。下の外し方を使うこと。
-       🔴 listPrice 9500 ＝ 構成品3品を単品で買ったときの合計（霜降3,700＋リブ3,200＋
-          赤身2,600）。カードとPDPに「通常¥9,500」の取り消し線が出る（2026-12-11 田崎さん判断）。
-          🔴 これが成り立つ条件＝【会期中ずっと3品とも実際にその価格で買えること】。
-             2026-12-11 時点の在庫は 霜降44 / リブ15 / 赤身15。
-             会期の途中で構成品のどれかが在庫切れになると「通常¥9,500」の根拠が消える。
-          🔴 構成品が売り切れたときの外し方（1分で終わる）:
-             この listPrice: 9500 の行を消す ＋ products.html のこのカードの
-             product-price から <span class="was-label">通常</span><s>&yen;9,500</s> を消す。
-             この2箇所だけ。価格 7600 と components は触らない。
+          フォールバック。2026-12-16 時点の本番DB実値 … 霜降スライス I28=44 /
+          リブローススライス I93=15 / 赤身スライス I5=15 / 赤身ウデスライス=未登録(0)。
+       🔴 霜降スライス・リブローススライス・赤身スライスは【単品でも売っている】。
+          セットが売れると単品の在庫も同じだけ減る。赤身ウデスライスだけは
+          単品で売らない（published:false・カード無し）。
+       🔴 listPrice は【入れていない】（2026-12-16）。取り消し線が成立する条件は
+          「会期中ずっと、構成品の全部が実際にその価格で単品でも買えること」。
+          赤身ウデスライスを単品で売らないと決めた時点で、4品の単品合計
+          ¥12,400 は成り立たない。
+          ・単品で買える3品の合計は ¥9,500（霜降3,700＋リブ3,200＋ソトモモ2,600）で、
+            セット価格 ¥9,980 のほうが【高い】。3品合計との比較も使えない。
+          ・田崎さんが「ウデも単品で出す」に戻した場合にだけ listPrice: 12400 を
+            足す。足すときは products.html のカードの product-price に
+            <span class="was-label">通常</span><s>&yen;12,400</s> も対で入れる。
+            この2箇所だけ。価格 9980 と components は触らない。
        🔴 12/21 00:00 でカート残の栓を締める＝public/js/sale-close.js に登録済み。
           limitedSoldOutAt('2026/12/20 23:59') は parseUntil が秒を :59 に補うので
           12/21 00:00 に店頭から消えて新規のカート追加が止まる。sale-close.js は秒を
           補わないので、すでにカートに入れている分の猶予なしで同時に締まる。 */
     {
-      productId: 'P098', variantId: 'SLICE3-SET', sku: 'EDA-SLICE3-SET',
+      productId: 'P098', variantId: 'SLICE4-SET', sku: 'EDA-SLICE4-SET',
       stripePriceId: '',
-      name: 'スライス3種セット', variant: '霜降スライス200g＋リブローススライス200g＋赤身スライス200g 計600g',
-      price: 7600, listPrice: 9500, weight: 600, stock: 15, temp: '冷凍',
+      name: 'スライス4種セット', variant: '霜降りカタロース200g＋霜降りリブロース200g＋赤身ソトモモ200g＋赤身ウデ200g 計800g',
+      price: 9980, weight: 800, stock: 20, temp: '冷凍',
       published: true,
-      category: 'beef', categoryLabel: '牛肉', tagEn: 'Slice 3 Cuts Set',
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Slice 4 Cuts Set',
+      /* 🔴 name は実在する商品名と完全一致。部位名に書き換えないこと（上のコメント参照）。 */
       components: [
         { name: '霜降スライス',       qty: 1 },
         { name: 'リブローススライス', qty: 1 },
-        { name: '赤身スライス',       qty: 1 }
+        { name: '赤身スライス',       qty: 1 },
+        { name: '赤身ウデスライス',   qty: 1 }
       ],
       limitedTotal: 15,
       limitedStartAt:   '2026/12/17 00:00',
@@ -1597,12 +1655,14 @@
       /* 🔴 limitedUntil は limitedSoldOutAt と同じ 12/20 23:59 にそろえてある。
          ずらして 12/21 以降にすると、販売停止後もカードが表示されたまま残り
          （limited-stock.js の activeLimited 117行）、12/21 にリブローススライスが
-         値上げされたあとも「通常¥9,500」が根拠を失ったまま出続ける。
+         値上げされたあとも古い価格のカードが出続ける。
          12/21 00:00 にカードごと消す＝取り外し忘れの事故が起きない。 */
       limitedUntil:     '2026/12/20 23:59',
       limitedUnit: 'セット',
-      description: '肩ロースの霜降り、リブロースの中心「リブロース芯」、ソトモモの赤身を、それぞれ200gずつ。計600g。霜降りは薄く引くと脂の甘みがだしに溶け、リブロース芯はサシが細かく、赤身は繊維がしっかりしているぶん肉の味がまっすぐ出ます。同じ鍋に3種を並べて食べ比べる600g。すき焼き・しゃぶしゃぶに。冷凍便でお届けします。',
-      images: ['public/images/products/drive/slice3-set.jpg']
+      /* 🔴 2026-12-16 田崎さん判断：提供写真をそのまま使用
+         （4皿が霜降りに見える件は承知のうえ。「※画像はイメージです」の追記もしない）。 */
+      description: '肩ロースの霜降り（カタロース）、リブロースの中心「リブロース芯」、後脚外側の赤身（ソトモモ）、前脚の赤身（ウデ）を、それぞれ200gずつ。計800g。カタロースは薄く引くと脂の甘みがだしに溶け、リブロース芯はサシが細かく入ります。ソトモモは繊維がしっかりしているぶん肉の味がまっすぐ出て、ウデは繊維が細かく口当たりがやわらかい。同じ鍋に4種を並べて食べ比べる800g。すき焼き・しゃぶしゃぶに。冷凍便でお届けします。',
+      images: ['public/images/products/drive/slice4-set.jpg']
     },
     /* ===== 訳あり切り落とし（会員限定ページ line-members-wakeari.html の商品）=====
        🔴 訳あり・不揃い品は images の2枚目に必ず fusoroi-sample.jpg（実物の一例）を入れる。
