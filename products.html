@@ -7079,8 +7079,8 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 .product-price .was-label{font-size:11px;font-weight:600;opacity:.7;margin-right:3px;}
 .product-card-img[data-label="SHIMOFURI AKAMI KURABE"] { background-image: url('public/images/products/drive/shimofuri-akami-kurabe-set.jpg'); }
 .product-card-img[data-label="YAKI3 KURABE SET"] { background-image: url('public/images/products/drive/yakiniku3-kurabe-set.jpg'); }
-/* スライス3種セット(P098) / リブローススライス(P097) — 2026-12-11 田崎さん決裁 */
-.product-card-img[data-label="SLICE3 SET"] { background-image: url('public/images/products/drive/slice3-set.jpg'); }
+/* スライス4種セット(P098) / リブローススライス(P097) — 2026-12-16 田崎さん決裁 */
+.product-card-img[data-label="SLICE4 SET"] { background-image: url('public/images/products/drive/slice4-set.jpg'); }
 .product-card-img[data-label="RIBROAST SLICE"] { background-image: url('public/images/products/drive/ribroast-slice.jpg'); }
 .product-card-img[data-label="FUSOROI STEAK SET"] { background-image: url('public/images/products/drive/fusoroi-steak-set.jpg'); }
 .product-card-img[data-label="SW OOZARA SET"] { background-image: url('public/images/products/drive/sw-oozara-set.jpg'); }
@@ -9688,8 +9688,8 @@ body.is-member .product-card--organic .org-chk-lock {
 <link rel="stylesheet" href="public/css/a11y.css?v=20260812k">
 <link rel="stylesheet" href="public/css/mobile-modern.css?v=20260812k">
 <link rel="stylesheet" href="public/css/go-checkout.css?v=20261210a">
-<script src="public/js/sale-close.js?v=006"></script>
-<script src="public/js/preorder.js?v=007"></script>
+<script src="public/js/sale-close.js?v=007"></script>
+<script src="public/js/preorder.js?v=008"></script>
 <script src="public/js/geo-restrict.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10016,13 +10016,20 @@ body.is-member .product-card--organic .org-chk-lock {
 
  <div class="product-grid cols-4 reveal" data-cat="beef">
 
- <!-- ===== スライス3種セット（P098）／リブローススライス（P097）=====
-      2026-12-11 田崎さん決裁。
-      ・スライス3種セット ¥7,600 … 会期 12/17(木)00:00 〜 12/20(日)23:59
-        （limitedUntil も同じ 12/20 23:59。12/21 00:00 にカードごと消える）
+ <!-- ===== スライス4種セット（P098）／リブローススライス（P097）=====
+      2026-12-16 田崎さん決裁（12-11 の「スライス3種セット ¥7,600」を差し替え）。
+      ・スライス4種セット ¥9,980 計800g … 会期 12/17(木)00:00 〜 12/20(日)23:59
       ・リブローススライス … 12/17(木)00:00 発売。12/21 00:00 から新価格で定番販売
         （終了日を持たないのでカードは 12/20 を過ぎても残る）
-      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
+
+      🔴🔴 名前と表示の使い分け（2026-12-16 田崎さん指示。ここが一番の地雷）
+         商品名の改称は【やらない】。お客様に部位が伝わればよい、という指示。
+         ・.product-name と data-limited-scope / data-limited-prestart
+           … products の name と1文字も変えない（決済も在庫減算も名前で引く）。
+         ・下の product-stat-item … 【部位名で書く】。表示テキストなので在庫に影響しない。
+           霜降りカタロース＝霜降スライス(P026) / 霜降りリブロース＝リブローススライス(P097)
+           赤身ソトモモ＝赤身スライス(P004) / 赤身ウデ＝赤身ウデスライス(P099・セット専用)
+
       🔴 これらのカードに reveal を付けない（付けると opacity:0 のまま残り見えなくなる）。
       🔴 残数（個数）は出さない。data-limited-left は使わない。
       🔴 発売・締切は products-master.js の limitedStartAt / limitedSoldOutAt / limitedUntil。
@@ -10031,31 +10038,34 @@ body.is-member .product-card--organic .org-chk-lock {
          消えない＝12/21 以降も定番として残る（これが狙いどおりの挙動）。
       🔴 リブローススライスは取り消し線・「通常¥◯」・OFF率を出さない。12/21 に
          値上げするため、旧価格も新価格もカードに併記しない（二重価格表示になる）。
-      🔴 セットの「通常¥9,500」＝構成品3品の単品合計（2026-12-11 田崎さん判断）。
-         成り立つ条件は【会期中ずっと3品とも実際にその価格で買えること】。
-         構成品が売り切れたら、この was-label と <s>¥9,500</s> を消し、
-         products-master.js の listPrice: 9500 も消す（2箇所だけ）。
+      🔴 セットも取り消し線・「通常¥◯」・OFF率を出さない（2026-12-16）。
+         12-11 版は「通常¥9,500＝構成品3品の単品合計」を出していたが、4品目の
+         赤身ウデスライスを【単品では売らない】と決めたため、4品の単品合計
+         ¥12,400 は「会期中ずっと全部が実際にその価格で買える」を満たさない。
+         単品で買える3品の合計 ¥9,500 はセット価格 ¥9,980 より【安い】ので
+         こちらとの比較にも使えない。だから何も併記しない。
+         田崎さんが「ウデも単品で出す」に戻したときだけ、この product-price に
+         <span class="was-label">通常</span><s>&yen;12,400</s> を入れ、
+         products-master.js に listPrice: 12400 を対で足す（この2箇所だけ）。
       🔴 data-variants の p は products の price と必ず一致させる。食い違うと
          「表示と請求が違う」事故になる。
          🔴 ただし applyMaster()（12533行付近）が本番DBの price でカードの価格表示と
             この p を両方上書きする＝【表示も請求も本番DBが決める】。だから 12/21 の
             値上げは「本番DBの price を先に上げる → すぐPRをマージ」の順でやる。
-            手で直すのは products-master.js / この p / 下の 100g 単価の3つで、
-            どれも本番DBの price と必ずそろえる。
       🔴 id の採番は 5 + 開始MMDD + 発売時価格5桁 + 商品番号3桁 + 連番（P093 と同じ規則）。
-         発売日が 12/20→12/17 に前倒しになったので 1217 で採り直した。まだ未発売で
-         誰のカートにも入っていないため、ここで採り直しても影響は出ない。
-         【発売後は二度と変えない】＝12/21 の値上げでも id は据え置く
-         （カートは variantId で合算するので、変えると旧価格と新価格が2行に並ぶ）。 -->
- <div class="product-card" data-sub="set" data-limited-scope="スライス3種セット" data-limited-prestart="スライス3種セット" data-variants='[{"id":51217076000981,"t":"1セット","p":7600}]'>
- <div class="product-card-img" data-label="SLICE3 SET"></div>
- <div class="product-tag-row"><span class="product-tag">Set &middot; Slice 3 Cuts</span><span class="product-price"><span class="was-label">通常</span><s>&yen;9,500</s> &yen;7,600</span></div>
- <p class="product-name"><a href="product.html?id=P098" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">スライス3種セット</a></p>
+         価格が 7,600→9,980 に変わったので 51217 + 09980 + 098 + 1 で採り直した。
+         まだ未発売で誰のカートにも入っていないため、ここで採り直しても影響は出ない。
+         【発売後は二度と変えない】＝変えると旧価格と新価格が2行に並ぶ。 -->
+ <div class="product-card" data-sub="set" data-limited-scope="スライス4種セット" data-limited-prestart="スライス4種セット" data-variants='[{"id":51217099800981,"t":"1セット","p":9980}]'>
+ <div class="product-card-img" data-label="SLICE4 SET"></div>
+ <div class="product-tag-row"><span class="product-tag">Set &middot; Slice 4 Cuts</span><span class="product-price">&yen;9,980</span></div>
+ <p class="product-name"><a href="product.html?id=P098" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">スライス4種セット</a></p>
  <div class="product-stats">
- <div class="product-stat-item">霜降スライス <strong>200g</strong></div>
- <div class="product-stat-item">リブローススライス <strong>200g</strong></div>
- <div class="product-stat-item">赤身スライス <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>600g</strong></div>
+ <div class="product-stat-item">霜降りカタロース <strong>200g</strong></div>
+ <div class="product-stat-item">霜降りリブロース <strong>200g</strong></div>
+ <div class="product-stat-item">赤身ソトモモ <strong>200g</strong></div>
+ <div class="product-stat-item">赤身ウデ <strong>200g</strong></div>
+ <div class="product-stat-item wide">合計 <strong>800g</strong></div>
  </div>
  <div class="product-buy"></div>
  </div>
@@ -13961,7 +13971,7 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-11-524-slice3-ribroast" defer></script>
+<script src="public/data/products-master.js?v=2026-12-16-530-slice4-set" defer></script>
 <script src="public/js/products-loader.js?v=013" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
