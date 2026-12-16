@@ -255,20 +255,36 @@ h1, h2, h3, h4 { font-weight: 500; margin: 0; }
 /* 📝 説明文を箇条書きで出す場合（2026-11-21 田崎さん指示）。
    products-master.js の description に改行が入っていると <ul> で描画される。
    改行が無い商品は今までどおり1段落のままなので、既存商品の見た目は変わらない。 */
-.pdp-description.is-list {
+.pdp-description.is-list,
+.pdp-description .is-list {
   list-style: none;
   padding-left: 0;
 }
-.pdp-description.is-list li {
+.pdp-description.is-list li,
+.pdp-description .is-list li {
   position: relative;
   padding-left: 1.1em;
 }
-.pdp-description.is-list li::before {
+.pdp-description.is-list li::before,
+.pdp-description .is-list li::before {
   content: '・';
   position: absolute;
   left: 0;
   color: var(--color-ink-muted);
 }
+/* 📝 2026-12-16 追加。見出しの段落・箇条書き・本文の段落が混在する説明文。
+   🔴 余白と下線（margin-bottom/padding-bottom/border-bottom）は外枠の
+      .pdp-description が【1回だけ】持つ。中の <p> と <ul> にも同じクラスを
+      付けると、要素の数だけ下線と36pxの余白が並ぶ（実際にそうなっていた）。
+      だから中の要素にはクラスを付けず、ここで余白だけ与える。 */
+.pdp-description > p,
+.pdp-description > ul {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+.pdp-description > ul { padding-left: 0; }
+.pdp-description > *:last-child { margin-bottom: 0; }
 
 /* ============ SPEC ============ */
 .pdp-spec {
@@ -1383,7 +1399,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 </div>
 
 <!-- ============ SCRIPTS ============ -->
-<script src="public/data/products-master.js?v=2026-12-16-530-slice4-set"></script>
+<script src="public/data/products-master.js?v=2026-12-16-532-p098-nenmatsu"></script>
 <script src="public/data/pdp-content.js?v=2026-12-03-494-rawham-40g"></script>
 <script src="public/js/cut-map.js?v=2026-10-01c"></script>
 <script src="public/js/wakeari-compare.js?v=004"></script>
@@ -1559,24 +1575,44 @@ details[open] .pdp-detail-summary::after { content: '−'; }
      （商品ごとの分岐は不要。マスターの読み込み後に refreshLimitedStock が走る） */
   if (typeof window.refreshLimitedStock === 'function') window.refreshLimitedStock();
   /* 📝 説明文（2026-11-21 田崎さん指示で箇条書きに対応）。
-     description に改行があれば行ごとの箇条書き（<ul>）にして出す。行頭の「・」は印なので外す。
-     HTML は書かせない（textContent で入れる）ので、文面側でタグを書く余地は無い。
-     改行が無い商品はこれまでどおり1段落＝既存商品の表示は変わらない。 */
+     行頭が「・」の行だけを箇条書き（<ul><li>）にし、それ以外の行は段落（<p>）で出す。
+     行頭の「・」は印なので外す。HTML は書かせない（textContent で入れる）ので、
+     文面側でタグを書く余地は無い。改行が無い商品はこれまでどおり1段落。
+     🔴 2026-12-16 修正。それまでは「改行が1つでもあれば全行を <li> にする」実装で、
+        見出しや本文の段落まで箇条書きの点が付いていた。P098 スライス4種セットの
+        文面が「見出し2行 ＋ 部位4行（・付き）＋ 本文1段落」の混在になったため、
+        ・の行だけを箇条書きにするように変えた。
+        既存商品の見え方は変わらない（P064 / P090 / P092 は全行が「・」始まりなので
+        これまでどおり <ul> だけが出る。改行の無い商品はこれまでどおり1段落）。 */
   (function renderDescription() {
     const host = document.getElementById('pdpDescription');
     if (!host) return;
     const raw   = String(product.description || '');
-    /* 箇条書きの合図は「改行がある」か「行頭が・で始まる」。
-       どちらも無い既存商品は、これまでどおり1段落のまま出す（1行だけの箇条書きもあるので
-       行数では判定しない。P090 / P092 は構成品が1種類＝1行）。 */
-    const isList = /\n/.test(raw) || /^[・\u2022]/.test(raw.trim());
-    const lines = raw.split('\n').map(s => s.replace(/^[・\u2022]\s*/, '').trim()).filter(Boolean);
-    if (!isList || !lines.length) { host.textContent = raw; return; }
-    const ul = document.createElement('ul');
-    ul.className = host.className + ' is-list';
-    ul.id = host.id;
-    lines.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-    host.replaceWith(ul);
+    const rows  = raw.split('\n').map(s => s.trim()).filter(Boolean);
+    const hasBullet = rows.some(t => /^[・\u2022]/.test(t));
+    /* 箇条書きも改行も無い商品は、これまでどおり1段落のまま出す。 */
+    if ((!hasBullet && rows.length <= 1) || !rows.length) { host.textContent = raw; return; }
+    /* 🔴 外枠は1枚だけ。中の <p> / <ul> にクラスを付けないこと。
+       .pdp-description は margin-bottom:36px / padding-bottom:36px / border-bottom 付きなので、
+       中の要素にも付けると下線と余白が要素の数だけ並ぶ。 */
+    const box = document.createElement('div');
+    box.className = host.className;                  /* pdp-description（外枠の体裁はここだけ） */
+    box.id = host.id;
+    let ul = null;
+    rows.forEach(function (t) {
+      if (/^[・\u2022]/.test(t)) {
+        if (!ul) { ul = document.createElement('ul'); ul.className = 'is-list'; box.appendChild(ul); }
+        const li = document.createElement('li');
+        li.textContent = t.replace(/^[・\u2022]\s*/, '');
+        ul.appendChild(li);
+      } else {
+        ul = null;                                   /* 段落をまたいだら箇条書きを切る */
+        const para = document.createElement('p');
+        para.textContent = t;
+        box.appendChild(para);
+      }
+    });
+    host.replaceWith(box);
   })();
   /* 刃（YAIBA）コラボ商品のときだけ、刃の紹介ブロックを出す — 2026-09-25 */
   /* 🫙 P091(刃ソース単体)でも刃の紹介を出す（2026-11-22 田崎さん指示）。
@@ -2675,7 +2711,7 @@ function giftThisProduct() {
 </script>
 <script src="public/js/sale-close.js?v=007"></script>
 <script src="public/js/preorder.js?v=008"></script>
-<script src="public/js/products-loader.js?v=013" defer></script>
+<script src="public/js/products-loader.js?v=014" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>

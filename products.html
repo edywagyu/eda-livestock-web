@@ -11313,17 +11313,47 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  const label = info.isToday14
  ? truckSvg + '<span>最短 <strong>' + info.text + '</strong> にお届け</span>'
  : truckSvg + '<span>最短 <strong>' + info.text + '</strong> にお届け</span>';
- document.querySelectorAll('.product-card[data-variants]').forEach(function(card) {
- // COMING SOON 等、配送日が出ないべきカードはスキップ
- if (card.dataset.noDelivery === '1') return;
- var existing = card.querySelector('.delivery-estimate');
- if (existing) return;
- var el = document.createElement('p');
- el.className = 'delivery-estimate';
- el.innerHTML = label;
- var buy = card.querySelector('.product-buy');
- if (buy) card.insertBefore(el, buy);
- });
+ /* 🔴 2026-12-16 修正。ここは getDeliveryDate()＝「今日+3日」を全カードに貼るだけで、
+    products シートの shipFrom（お届けの床）を見ていなかった。そのため
+    P097 リブローススライス / P098 スライス4種セット のように床のある商品で、
+    カードが「最短 12月19日（土）」、商品ページと決済ページが「12月27日（日）以降」と
+    食い違っていた（お客様に守れない日付を見せる事故）。
+    床の計算は public/js/preorder.js の EDA_PREORDER.labelFor() が唯一の正本なので、
+    商品名で引いて、床があるカードだけその日付に差し替える。
+    🔴 EDA_PRODUCTS_MASTER は products-loader.js が GAS から取り直して丸ごと
+       入れ替える。初回描画はバンドル版（shipFrom を持たない）なので、
+       取り直しのたびに貼り直す必要がある＝ el を使い回して再計算する。 */
+ function cardDeliveryLabel(card) {
+   try {
+     var nameEl = card.querySelector('.product-name');
+     var name = nameEl ? nameEl.textContent.trim() : '';
+     var M = (window.EDA_PRODUCTS_MASTER && window.EDA_PRODUCTS_MASTER.products) || [];
+     var p = null;
+     for (var i = 0; i < M.length; i++) { if (M[i] && M[i].name === name) { p = M[i]; break; } }
+     if (p && window.EDA_PREORDER && typeof window.EDA_PREORDER.labelFor === 'function') {
+       var t = window.EDA_PREORDER.labelFor(p);
+       if (t) return truckSvg + '<span>最短 <strong>' + t + '</strong> にお届け</span>';
+     }
+   } catch (e) {}
+   return label;   /* 床が無い商品はこれまでどおり「今日+3日」 */
+ }
+
+ function paintDeliveryEstimates() {
+   document.querySelectorAll('.product-card[data-variants]').forEach(function(card) {
+     // COMING SOON 等、配送日が出ないべきカードはスキップ
+     if (card.dataset.noDelivery === '1') return;
+     var el = card.querySelector('.delivery-estimate');
+     if (!el) {
+       el = document.createElement('p');
+       el.className = 'delivery-estimate';
+       var buy = card.querySelector('.product-buy');
+       if (buy) card.insertBefore(el, buy); else return;
+     }
+     el.innerHTML = cardDeliveryLabel(card);
+   });
+ }
+ window.edaPaintDeliveryEstimates = paintDeliveryEstimates;
+ paintDeliveryEstimates();
  })();
 
  /* ======== VIEWER COUNT (景表法リスク回避のため固定文言に) ======== */
@@ -13971,8 +14001,8 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-16-530-slice4-set" defer></script>
-<script src="public/js/products-loader.js?v=013" defer></script>
+<script src="public/data/products-master.js?v=2026-12-16-532-p098-nenmatsu" defer></script>
+<script src="public/js/products-loader.js?v=014" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>
