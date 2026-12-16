@@ -10027,8 +10027,10 @@ body.is-member .product-card--organic .org-chk-lock {
          ・.product-name と data-limited-scope / data-limited-prestart
            … products の name と1文字も変えない（決済も在庫減算も名前で引く）。
          ・下の product-stat-item … 【部位名で書く】。表示テキストなので在庫に影響しない。
-           霜降りカタロース＝霜降スライス(P026) / 霜降りリブロース＝リブローススライス(P097)
-           赤身ソトモモ＝赤身スライス(P004) / 赤身ウデ＝赤身ウデスライス(P099・セット専用)
+           カタロース＝霜降スライス(P026) / リブロース＝リブローススライス(P097)
+           ソトモモ＝赤身スライス(P004) / ウデ＝赤身ウデスライス(P099・セット専用)
+           🔴 2026-12-16 田崎さん指示で「霜降り」「赤身」の冠を外した。
+              本番DB の variant（F94）と products-master.js と、この3箇所をそろえること。
 
       🔴 これらのカードに reveal を付けない（付けると opacity:0 のまま残り見えなくなる）。
       🔴 残数（個数）は出さない。data-limited-left は使わない。
@@ -10061,11 +10063,11 @@ body.is-member .product-card--organic .org-chk-lock {
  <div class="product-tag-row"><span class="product-tag">Set &middot; Slice 4 Cuts</span><span class="product-price">&yen;9,980</span></div>
  <p class="product-name"><a href="product.html?id=P098" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">スライス4種セット</a></p>
  <div class="product-stats">
- <div class="product-stat-item">霜降りカタロース <strong>200g</strong></div>
- <div class="product-stat-item">霜降りリブロース <strong>200g</strong></div>
- <div class="product-stat-item">赤身ソトモモ <strong>200g</strong></div>
- <div class="product-stat-item">赤身ウデ <strong>200g</strong></div>
- <div class="product-stat-item wide">合計 <strong>800g</strong></div>
+ <div class="product-stat-item">カタロース <strong>200g</strong></div>
+ <div class="product-stat-item">リブロース <strong>200g</strong></div>
+ <div class="product-stat-item">ソトモモ <strong>200g</strong></div>
+ <div class="product-stat-item">ウデ <strong>200g</strong></div>
+ <div class="product-stat-item wide">計 <strong>800g</strong></div>
  </div>
  <div class="product-buy"></div>
  </div>
@@ -14001,7 +14003,7 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-16-532-p098-nenmatsu" defer></script>
+<script src="public/data/products-master.js?v=2026-12-16-534-p098-desc-trim" defer></script>
 <script src="public/js/products-loader.js?v=014" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
