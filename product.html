@@ -255,20 +255,36 @@ h1, h2, h3, h4 { font-weight: 500; margin: 0; }
 /* 📝 説明文を箇条書きで出す場合（2026-11-21 田崎さん指示）。
    products-master.js の description に改行が入っていると <ul> で描画される。
    改行が無い商品は今までどおり1段落のままなので、既存商品の見た目は変わらない。 */
-.pdp-description.is-list {
+.pdp-description.is-list,
+.pdp-description .is-list {
   list-style: none;
   padding-left: 0;
 }
-.pdp-description.is-list li {
+.pdp-description.is-list li,
+.pdp-description .is-list li {
   position: relative;
   padding-left: 1.1em;
 }
-.pdp-description.is-list li::before {
+.pdp-description.is-list li::before,
+.pdp-description .is-list li::before {
   content: '・';
   position: absolute;
   left: 0;
   color: var(--color-ink-muted);
 }
+/* 📝 2026-12-16 追加。見出しの段落・箇条書き・本文の段落が混在する説明文。
+   🔴 余白と下線（margin-bottom/padding-bottom/border-bottom）は外枠の
+      .pdp-description が【1回だけ】持つ。中の <p> と <ul> にも同じクラスを
+      付けると、要素の数だけ下線と36pxの余白が並ぶ（実際にそうなっていた）。
+      だから中の要素にはクラスを付けず、ここで余白だけ与える。 */
+.pdp-description > p,
+.pdp-description > ul {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+.pdp-description > ul { padding-left: 0; }
+.pdp-description > *:last-child { margin-bottom: 0; }
 
 /* ============ SPEC ============ */
 .pdp-spec {
@@ -1576,28 +1592,27 @@ details[open] .pdp-detail-summary::after { content: '−'; }
     const hasBullet = rows.some(t => /^[・\u2022]/.test(t));
     /* 箇条書きも改行も無い商品は、これまでどおり1段落のまま出す。 */
     if ((!hasBullet && rows.length <= 1) || !rows.length) { host.textContent = raw; return; }
-    const frag = document.createDocumentFragment();
+    /* 🔴 外枠は1枚だけ。中の <p> / <ul> にクラスを付けないこと。
+       .pdp-description は margin-bottom:36px / padding-bottom:36px / border-bottom 付きなので、
+       中の要素にも付けると下線と余白が要素の数だけ並ぶ。 */
+    const box = document.createElement('div');
+    box.className = host.className;                  /* pdp-description（外枠の体裁はここだけ） */
+    box.id = host.id;
     let ul = null;
     rows.forEach(function (t) {
       if (/^[・\u2022]/.test(t)) {
-        if (!ul) { ul = document.createElement('ul'); ul.className = host.className + ' is-list'; frag.appendChild(ul); }
+        if (!ul) { ul = document.createElement('ul'); ul.className = 'is-list'; box.appendChild(ul); }
         const li = document.createElement('li');
         li.textContent = t.replace(/^[・\u2022]\s*/, '');
         ul.appendChild(li);
       } else {
         ul = null;                                   /* 段落をまたいだら箇条書きを切る */
         const para = document.createElement('p');
-        para.className = host.className;
-        /* 見出しの連続行が間延びしないよう、段落の余白だけ詰める。
-           本文1段落だけの既存商品はこの分岐に入らない（上で textContent を返す）。 */
-        para.style.margin = '0 0 6px';
         para.textContent = t;
-        frag.appendChild(para);
+        box.appendChild(para);
       }
     });
-    const first = frag.firstChild;
-    if (first) first.id = host.id;                   /* 既存のCSS/参照が #pdpDescription で効くように */
-    host.replaceWith(frag);
+    host.replaceWith(box);
   })();
   /* 刃（YAIBA）コラボ商品のときだけ、刃の紹介ブロックを出す — 2026-09-25 */
   /* 🫙 P091(刃ソース単体)でも刃の紹介を出す（2026-11-22 田崎さん指示）。
