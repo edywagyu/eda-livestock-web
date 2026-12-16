@@ -10031,7 +10031,7 @@ body.is-member .product-card--organic .org-chk-lock {
          消えない＝12/21 以降も定番として残る（これが狙いどおりの挙動）。
       🔴 リブローススライスは取り消し線・「通常¥◯」・OFF率を出さない。12/21 に
          値上げするため、旧価格も新価格もカードに併記しない（二重価格表示になる）。
-      🔴 セットの「通常¥9,500」＝構成品3品の単品合計（2026-12-16 田崎さん判断）。
+      🔴 セットの「通常¥9,500」＝構成品3品の単品合計（2026-12-11 田崎さん判断）。
          成り立つ条件は【会期中ずっと3品とも実際にその価格で買えること】。
          構成品が売り切れたら、この was-label と <s>¥9,500</s> を消し、
          products-master.js の listPrice: 9500 も消す（2箇所だけ）。
@@ -12427,24 +12427,6 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
    products-master.js の stock を読んで、各カードに「残り N」や「在庫切れ」を表示
    stock = 0 → カートボタンを無効化 */
 (function stockBadgeInit() {
- /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）の
-    カードは、「最短 ◯月◯日 にお届け」をその床の日付に差し替える（2026-12-16）。
-    決済ページの下限（checkout.html _deliveryBounds）だけを上げると、
-    カードは3日後を約束したままで、レジで初めて違う日付が出ることになる。
-    床が無い商品は元の文言に戻す＝入荷して shipFrom 列を空にすれば自動で戻る。
-    文言は dataset.plain に元を取っておき、毎回そこから作り直す
-    （差し替え済みの文字列をもう一度置換しようとすると当たらない）。 */
- function applyCardDeliveryFloor(card, product) {
-  if (!card || !product || !window.EDA_PREORDER) return;
-  var el = card.querySelector('.delivery-estimate');
-  if (!el) return;
-  if (!el.dataset.plain) el.dataset.plain = el.innerHTML;
-  var base = el.dataset.plain;
-  var d = window.EDA_PREORDER.dateFor(product);
-  if (!d) { if (el.innerHTML !== base) el.innerHTML = base; return; }
-  el.innerHTML = base.replace(/<span>[\s\S]*?<\/span>/,
-    '<span><strong>' + window.EDA_PREORDER.toLabel(d) + '</strong> 以降のお届け</span>');
- }
  function tryDecorate() {
  const master = (window.EDA_PRODUCTS_MASTER && window.EDA_PRODUCTS_MASTER.products) || [];
  if (!master.length) {
@@ -12461,8 +12443,6 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  const title = nameEl.textContent.trim();
  const stock = stockByTitle[title];
  if (stock === undefined) return;
-
- applyCardDeliveryFloor(card, masterByTitle[title]);
 
  /* 既存バッジ除去 (重複防止) */
  card.querySelectorAll('.stock-badge-overlay').forEach(el => el.remove());
@@ -13911,7 +13891,11 @@ function copyPopCoupon() {
   function buildDeliveryOptions(floorIso){
     var sel=document.getElementById('deliveryDate');
     if(!sel) return;
-    floorIso = floorIso || '';
+    /* 🔴 引数なしで呼ばれたとき（ページ読み込み時の init）は、すでに当たっている床を保つ。
+       ここで '' に倒すと、カートの描画（renderCart）が先に床を当てていた場合に
+       init が床なしで作り直してしまい、床より前の日付が選択肢に戻る（実測）。
+       床が無くなったときは renderCart が明示的に '' を渡す。 */
+    if (floorIso === undefined || floorIso === null) floorIso = sel.dataset.floor || '';
     if(sel.dataset.filled && (sel.dataset.floor||'') === floorIso) return;
     var keep=null; try{ keep=sel.value||null; }catch(e){}
     while(sel.options.length>1) sel.remove(1);   /* 1番目の「指定なし（最短）」は残す */
@@ -13941,8 +13925,12 @@ function copyPopCoupon() {
     sel.dataset.filled='1';
     sel.dataset.floor=floorIso;
     /* 前に選んでいた日が床より前だった＝選択肢が消えたので「指定なし」に戻す。
-       localStorage に残った古い日付を消す（残すと決済ページで弾かれる）。 */
-    if(keep && sel.value !== keep){
+       localStorage に残った古い日付も消す。
+       🔴 keep（いま画面で選ばれていた値）だけでなく saved（localStorage の値）も見る。
+          ページを開いた直後は選択肢がまだ無く keep が空なので、keep だけ見ていると
+          床より前の古い日付が localStorage に残り続ける。 */
+    var _want = keep || saved;
+    if(_want && sel.value !== _want){
       sel.value='';
       try{ localStorage.setItem('eda-deliv-date',''); }catch(e){}
       if(typeof window.updateDeliveryNote==='function') window.updateDeliveryNote();
@@ -13973,7 +13961,7 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-16-524-slice3-ribroast" defer></script>
+<script src="public/data/products-master.js?v=2026-12-11-524-slice3-ribroast" defer></script>
 <script src="public/js/products-loader.js?v=012" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->

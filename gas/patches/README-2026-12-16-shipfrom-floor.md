@@ -36,8 +36,10 @@
 | ファイル | 直したところ |
 |---|---|
 | `public/js/products-loader.js` | **`shipFrom` を捨てていたのをやめた。** これが今回いちばん大きい。2026-09-08 から `shipFrom` 列はあったが、normalize のキー一覧に入っておらず、商品ページ・一覧・カートには一度も届いていなかった（決済ページだけが `public_catalog` を直読みしていて効いていた） |
+| | ライブカタログを当てた後に `window.edaCart.renderCart()` を1回呼ぶようにした。前回の訪問でカートに品を残したお客様に、古い最短日と床より前のプルダウンが出たままになるため |
 | `public/js/preorder.js` | `floorFor(items, lookup)` を追加（カートの中身から注文全体の床を出す） |
-| `products.html` / `shop.html` | カードの「最短 ◯月◯日 にお届け」を床の日付に差し替え／カートの最短表示／お届け日プルダウンを床から作る（床より前は選択肢に出さない） |
+| `products.html` / `shop.html` | カートの最短表示（`#cartDelivery`）とお届け日プルダウンを床から作る（床より前は選択肢に出さない。選んでいた古い日付は「指定なし」に戻して localStorage も消す） |
+| | 🔴 **カードの「最短 ◯月◯日 にお届け」は触っていない。** `.delivery-estimate` は 2026-05-30 のカード簡素化で `display:none !important` になっていて画面に出ないため |
 | `product.html` | 商品ページに「お届けは ◯月◯日（木）以降になります」を出す／「配送について」の「最短 3 日でお届け（目安）」も書き換え |
 | `checkout.html` | `resolveDestDelivery` の `_notBeforeMin` で、**空欄のまま送らない**ようにした（空欄＝未指定＝最短で発送されるため）。混載時の案内文も追加 |
 
