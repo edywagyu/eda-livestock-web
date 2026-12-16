@@ -1559,24 +1559,42 @@ details[open] .pdp-detail-summary::after { content: '−'; }
      （商品ごとの分岐は不要。マスターの読み込み後に refreshLimitedStock が走る） */
   if (typeof window.refreshLimitedStock === 'function') window.refreshLimitedStock();
   /* 📝 説明文（2026-11-21 田崎さん指示で箇条書きに対応）。
-     description に改行があれば行ごとの箇条書き（<ul>）にして出す。行頭の「・」は印なので外す。
-     HTML は書かせない（textContent で入れる）ので、文面側でタグを書く余地は無い。
-     改行が無い商品はこれまでどおり1段落＝既存商品の表示は変わらない。 */
+     行頭が「・」の行だけを箇条書き（<ul><li>）にし、それ以外の行は段落（<p>）で出す。
+     行頭の「・」は印なので外す。HTML は書かせない（textContent で入れる）ので、
+     文面側でタグを書く余地は無い。改行が無い商品はこれまでどおり1段落。
+     🔴 2026-12-16 修正。それまでは「改行が1つでもあれば全行を <li> にする」実装で、
+        見出しや本文の段落まで箇条書きの点が付いていた。P098 スライス4種セットの
+        文面が「見出し2行 ＋ 部位4行（・付き）＋ 本文1段落」の混在になったため、
+        ・の行だけを箇条書きにするように変えた。
+        既存商品の見え方は変わらない（P064 / P090 / P092 は全行が「・」始まりなので
+        これまでどおり <ul> だけが出る。改行の無い商品はこれまでどおり1段落）。 */
   (function renderDescription() {
     const host = document.getElementById('pdpDescription');
     if (!host) return;
     const raw   = String(product.description || '');
-    /* 箇条書きの合図は「改行がある」か「行頭が・で始まる」。
-       どちらも無い既存商品は、これまでどおり1段落のまま出す（1行だけの箇条書きもあるので
-       行数では判定しない。P090 / P092 は構成品が1種類＝1行）。 */
-    const isList = /\n/.test(raw) || /^[・\u2022]/.test(raw.trim());
-    const lines = raw.split('\n').map(s => s.replace(/^[・\u2022]\s*/, '').trim()).filter(Boolean);
-    if (!isList || !lines.length) { host.textContent = raw; return; }
-    const ul = document.createElement('ul');
-    ul.className = host.className + ' is-list';
-    ul.id = host.id;
-    lines.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-    host.replaceWith(ul);
+    const rows  = raw.split('\n').map(s => s.trim()).filter(Boolean);
+    const hasBullet = rows.some(t => /^[・\u2022]/.test(t));
+    /* 箇条書きも改行も無い商品は、これまでどおり1段落のまま出す。 */
+    if ((!hasBullet && rows.length <= 1) || !rows.length) { host.textContent = raw; return; }
+    const frag = document.createDocumentFragment();
+    let ul = null;
+    rows.forEach(function (t) {
+      if (/^[・\u2022]/.test(t)) {
+        if (!ul) { ul = document.createElement('ul'); ul.className = host.className + ' is-list'; frag.appendChild(ul); }
+        const li = document.createElement('li');
+        li.textContent = t.replace(/^[・\u2022]\s*/, '');
+        ul.appendChild(li);
+      } else {
+        ul = null;                                   /* 段落をまたいだら箇条書きを切る */
+        const para = document.createElement('p');
+        para.className = host.className;
+        para.textContent = t;
+        frag.appendChild(para);
+      }
+    });
+    const first = frag.firstChild;
+    if (first) first.id = host.id;                   /* 既存のCSS/参照が #pdpDescription で効くように */
+    host.replaceWith(frag);
   })();
   /* 刃（YAIBA）コラボ商品のときだけ、刃の紹介ブロックを出す — 2026-09-25 */
   /* 🫙 P091(刃ソース単体)でも刃の紹介を出す（2026-11-22 田崎さん指示）。
