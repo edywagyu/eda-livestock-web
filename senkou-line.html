@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>江田和牛｜特別価格のご案内（公式LINE）</title>
+<title>江田和牛｜特別価格のご案内（公式LINE）｜受付終了</title>
 <!-- 在庫API(GAS)の接続を先に張っておく（oseibo.html と同じ。応答に3〜5秒かかる） -->
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -13,6 +13,33 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400..700&family=Cormorant+Garamond:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="public/css/senkou.css?v=20261211a">
+<!-- 🔴 2026-12-16 受付終了。このページだけの見た目なのでインラインに置く。
+     public/css/senkou.css は senkou.html / senkou-item.html と共用なので触らない。 -->
+<style>
+.closed-notice{
+  margin:34px 0 0;padding:26px 22px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--gold-dim);text-align:center;
+}
+.closed-notice-k{
+  display:inline-block;font-size:11px;letter-spacing:.26em;color:var(--gold);
+  border:1px solid var(--gold-dim);border-radius:999px;padding:5px 14px;margin-bottom:16px;
+}
+.closed-notice-t{
+  font-family:'Shippori Mincho',serif;font-weight:600;font-size:21px;line-height:1.7;
+  color:var(--gold-light);margin-bottom:14px;
+}
+.closed-notice p{font-size:13.5px;line-height:2.05;color:var(--muted)}
+.closed-notice p+p{margin-top:12px}
+.closed-notice-shop{
+  display:inline-block;margin-top:20px;padding:13px 28px;border-radius:999px;
+  background:var(--gold);color:#141414;font-weight:700;font-size:14px;
+  text-decoration:none;letter-spacing:.06em;
+}
+@media(max-width:560px){
+  .closed-notice{padding:22px 16px}
+  .closed-notice-t{font-size:18px}
+}
+</style>
 </head>
 <body>
 
@@ -25,6 +52,18 @@
 </header>
 
 <main class="wrap">
+  <!-- 🔴 2026-12-16 受付終了のご案内。公式LINEで3回（12/10・12/13・12/15）URLを
+       ご案内しているので、ページは残して「終了しました」とお伝えする（404にしない）。
+       購入導線はすでに senkou-page.js の ORDER_CLOSE_AT と sale-close.js で閉じており、
+       14品すべてが「ご注文を締め切りました／締切」になっている。ここはその説明。 -->
+  <section class="closed-notice">
+    <span class="closed-notice-k">CLOSED</span>
+    <p class="closed-notice-t">このご案内の受付は<br>終了いたしました</p>
+    <p>ご注文期限（<span data-senkou-date="close">12月15日（火）</span>）をもちまして、特別価格でのご注文の受付を終了いたしました。たくさんのご注文を賜り、誠にありがとうございました。</p>
+    <p>すでにご注文いただいた分は、そのまま承っております。<span data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</span>のご指定日にお届けいたしますので、ご安心くださいませ。</p>
+    <p>通常のご注文は、オンラインショップにて承っております。</p>
+    <a class="closed-notice-shop" href="shop.html">オンラインショップへ</a>
+  </section>
   <section class="sec">
     <span class="sec-label">For LINE Members</span>
     <h2 class="sec-title">公式LINEご登録の皆さまへ<br>特別価格のご案内</h2>
@@ -32,7 +71,7 @@
 
   <section class="letter">
     <p>いつも江田畜産をご愛顧いただき誠にありがとうございます。</p>
-    <p>日頃の感謝を込めて、公式LINEにご登録いただいている方々へ、特別価格でご案内させていただきます。オンラインショップでは販売していない部位もございますので、この機会に是非お試しくださいませ。</p>
+    <p>日頃の感謝を込めて、公式LINEにご登録いただいている方々へ、特別価格でご案内させていただきました。オンラインショップでは販売していない部位も含め、たくさんのご注文を賜りました。</p>
     <p>年末年始にどうぞ江田和牛をご堪能くださいませ。</p>
     <p class="letter-note">※ ギフトとして、ご指定のご住所へ直接お届けすることもできます。</p>
     <p class="letter-note letter-note2">※ 送料は、お届け先の都道府県によって異なります。ご注文手続きでご住所をご入力いただくと表示されます。</p>
@@ -47,15 +86,6 @@
     </div>
   </section>
 
-  <section class="howto">
-    <h3 class="howto-t">ご購入方法</h3>
-    <ol>
-      <li>気に入った商品を<em>「カートに入れる」</em>。数量は <em>＋ −</em> で調整していただけます。</li>
-      <li>カートから<em>ご注文手続き</em>へ。<em>「お届け方法」</em>をお選びください（ギフトとして贈る／ご自宅へ単独でお届け）。</li>
-      <li>続けて<em>ご住所をご入力</em>いただくと、<em>送料が確定</em>いたします。</li>
-      <li><em data-senkou-date="close">12月15日（火）</em>までのご注文で、<em data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</em>のお届け日をご指定いただけます。</li>
-    </ol>
-  </section>
 
   <nav class="filters" id="filters">
     <button type="button" class="fbtn is-on" data-cat="all">すべて</button>
@@ -91,7 +121,9 @@
      🔴 中身を見てから進む形。閉じているときは帯だけ、押すとその場で中身が開く。
         「ご注文手続きへ」の金ボタンは開いたパネルの中にある。
      🔴 パネルは 'eda-cart' を読んで描くだけ。別の持ち方はしない。 -->
-<div class="cartbar" id="cartbar">
+<!-- 🔴 2026-12-16 受付終了。帯は隠すが、要素は消さない
+     （senkou-page.js 876行・1025行が getElementById('cartbar') を null 検査なしで触るため）。 -->
+<div class="cartbar" id="cartbar" style="display:none" aria-hidden="true">
 
   <!-- 開いたとき：カートの中身 -->
   <div class="cartpanel" id="cartPanel" hidden>
