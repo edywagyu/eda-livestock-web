@@ -112,7 +112,8 @@ GitHub Pages の再ビルドは1分弱。
 
 | やりがちな手 | なぜ止まらないか |
 |---|---|
-| I94（stock）を 0 にする | **在庫0は「完売」ではなく「予約」として通ります。** フロント（preorder.js）もGAS（validateStockBeforeCheckout）も在庫0を予約として受けます |
+| I94（セット自身の stock）を 0 にする | 🔴 **二重に効きません。** ①`expandBundles_`（`gas/Code.gs` 6267行）は、components を持つ行のタイトルを**構成品に置き換えてから** `next` に積むので、**セット自身の行は照合対象に残りません**＝ I94 をいくつにしても `validateStockBeforeCheckout` は素通りします。②仮に見ていたとしても、在庫0は「完売」ではなく「予約」として通ります（フロントの preorder.js もGASも在庫0を予約として受ける） |
+| I5 / I28 / I93（構成品の stock）を 0 にする | 止まりますが、**この3品は単品でも販売中**なので単品の販売まで巻き添えで止まります |
 | R94（published）を FALSE にする | `publicCatalog`（`gas/Code.gs` 3911〜3930行）は products を published で**絞らずに全行返し**ます。さらに P098 のカードは `products.html` にハードコードされているので、**店頭から消えず売れ続けます** |
 | `noPreorder` 列に TRUE | 🔴 **この列は products シートに存在しません。** `products-master.js` の P098 に `noPreorder: 'TRUE'` を置けば画面側は止まりますが、GAS の `validateStockBeforeCheckout` は noPreorder を見ないので、**直リンクからの決済は止まりません** |
 
@@ -151,9 +152,16 @@ R published / S components / T shipFrom / U freeShip / V soldOutAt
    在庫0の品が `validateStockBeforeCheckout` で弾かれるようになります。
    🔴 ただし**全商品に効く全体スイッチ**です。他の予約販売中の品も同時に止まります。
    🔴 また、在庫が1以上ある品は止まりません（在庫0のものだけ弾く仕組みのため）。
-      セットを確実に止めるには、あわせて **I94 を 0** にする必要があります。
+      セットを止めるには、あわせて **`I95`（赤身ウデスライス）を 0** にしてください。
+      🔴 **`I94`（セット自身）ではありません。** `expandBundles_`（`gas/Code.gs` 6267行）は
+         components を持つ行のタイトルを構成品に置き換えてから積むので、
+         セット自身の行は照合対象に残りません＝ I94 は何を入れても効きません。
+      P099 赤身ウデスライスは**このセット専用**（`published:false`・カード無し・
+         単品販売なし）なので、**I95 を 0 にするとこのセットだけが止まり、
+         販売中の単品3品（霜降スライス・リブローススライス・赤身スライス）には
+         一切影響しません。** ここが唯一の「セットだけ止める」レバーです。
 
 **使ってはいけない手**
 
-`stock` だけを0にする ／ `published` だけを FALSE にする ／ シートに `noPreorder` 列を
+`I94` を0にする ／ `published` だけを FALSE にする ／ シートに `noPreorder` 列を
 足して TRUE を入れる。上の表のとおり、どれも単独では止まりません。
