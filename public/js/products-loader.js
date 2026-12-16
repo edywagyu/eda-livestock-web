@@ -258,6 +258,16 @@
     if (typeof window.refreshProductCards === 'function') {
       window.refreshProductCards();
     }
+    /* 📅 カードの「最短 ◯月◯日 にお届け」を貼り直す（2026-12-16 追加）。
+       一覧カードの日付は products.html / shop.html の getDeliveryDate() が
+       「今日+3日」で初回描画している。shipFrom（お届けの床）はこのライブ
+       カタログにしか入っていないので、ここで貼り直さないとカードだけ
+       床を無視した日付が出たままになる（商品ページと決済ページは床を見るため、
+       お客様に見せた日付と実際に選べる日付が食い違う）。
+       実体は products.html / shop.html 側の paintDeliveryEstimates。 */
+    if (typeof window.edaPaintDeliveryEstimates === 'function') {
+      try { window.edaPaintDeliveryEstimates(); } catch (e) {}
+    }
     /* 🛒 カートを描き直す（2026-12-16 追加）。
        カートの「お届け日の床」（shipFrom / 売り切れ＝予約）は、ここで当てたライブ
        カタログからしか決まらない。描き直さないと、前回の訪問で品をカートに
