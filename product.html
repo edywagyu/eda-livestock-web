@@ -1588,6 +1588,9 @@ details[open] .pdp-detail-summary::after { content: '−'; }
         ul = null;                                   /* 段落をまたいだら箇条書きを切る */
         const para = document.createElement('p');
         para.className = host.className;
+        /* 見出しの連続行が間延びしないよう、段落の余白だけ詰める。
+           本文1段落だけの既存商品はこの分岐に入らない（上で textContent を返す）。 */
+        para.style.margin = '0 0 6px';
         para.textContent = t;
         frag.appendChild(para);
       }
