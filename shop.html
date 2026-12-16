@@ -12853,12 +12853,26 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
             「通常」の見出しと <s>取り消し線の金額</s> まで消える
             （P078 の ¥6,200→¥5,980 が実際に消えていた）。
             比較の部分はそのまま残し、売価の数字だけ差し替える。 */
+         /* 🔴 [data-was-for] は価格併記を包む器（limited-stock.js の
+            applyWasPrice が期限で丸ごと隠す）。ここで器を捨てると日付の栓が
+            外れるので、器があるときは器ごと残す。 */
+         const wrapPart = priceEl.querySelector('[data-was-for]');
          const wasPart = priceEl.querySelector('s');
          const labPart = priceEl.querySelector('.was-label');
          const now = '¥' + Number(p.price).toLocaleString();
-         if (wasPart) {
-           priceEl.innerHTML =
-             (labPart ? labPart.outerHTML : '') + wasPart.outerHTML + ' ' + now;
+         /* 🔴 取り消し線の金額が売価に追いつかれたら併記ごと捨てる。
+            本番DBの price を上げた瞬間に「<s>¥4,200</s> ¥4,200」になるのを
+            止めるための栓（P097 リブローススライス・2026-12-16）。
+            金額が読めなかったときは従来どおり残す（安全側＝見た目を変えない）。 */
+         const wasAmt = wasPart
+           ? Number(String(wasPart.textContent).replace(/[^0-9]/g, ''))
+           : 0;
+         const keepWas = !!wasPart
+           && (!isFinite(wasAmt) || wasAmt === 0 || wasAmt > Number(p.price));
+         if (keepWas) {
+           priceEl.innerHTML = wrapPart
+             ? wrapPart.outerHTML + now
+             : (labPart ? labPart.outerHTML : '') + wasPart.outerHTML + ' ' + now;
          } else {
            priceEl.textContent = now;
          }
@@ -14359,11 +14373,11 @@ function copyPopCoupon() {
 <script src="public/data/products-master.js?v=2026-12-16-534-p098-desc-trim" defer></script>
 <script src="public/js/sale-close.js?v=007"></script>
 <script src="public/js/preorder.js?v=008"></script>
-<script src="public/js/products-loader.js?v=014" defer></script>
+<script src="public/js/products-loader.js?v=015" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>
-<script src="public/js/limited-stock.js?v=020" defer></script>
+<script src="public/js/limited-stock.js?v=021" defer></script>
 <script src="public/js/analytics.js?v=006" defer></script>
 <script src="public/js/eda-bundle.js?v=012" defer></script>
 <!-- 売れ行きランキング（#popularBar のバナーを描く。products.html は並べ替えにも使う） -->
