@@ -225,6 +225,13 @@
       /* 📅 予約注文 (public/js/preorder.js)。products シートの soldOutAt 列＝在庫が0になった日。
          列がまだ無ければ undefined のまま来る＝preorder.js が「今日+9日」に読み替える。 */
       soldOutAt:        keep(p, 'soldOutAt') || '',
+      /* 📅 商品ごとの「この日より前には届けられない」日付（products シートの shipFrom 列）。
+         🔴 2026-12-16 まで、ここで捨てていた。捨てると商品ページ・一覧カード・カートの
+            「最短 ◯月◯日 にお届け」が全部ふつうの3日後のままになり、決済ページだけが
+            12/24 以降に絞られる＝お客様に見せた日付と、実際に選べる日付が食い違う
+            （決済ページは public_catalog を直接読むので、この normalize を通らない）。
+            列が空の商品は '' ＝ preorder.js が無視するので、ほかの商品の挙動は変わらない。 */
+      shipFrom:         keep(p, 'shipFrom') || '',
       /* 🚫 予約を受けない印（products シートの noPreorder 列）。
          ここで捨てると preorder.js まで届かず、入荷未定の品まで予約日を約束してしまう。 */
       noPreorder:       keep(p, 'noPreorder') || '',
@@ -250,6 +257,18 @@
     /* 価格・公開ステータス更新 + 新商品レンダリング */
     if (typeof window.refreshProductCards === 'function') {
       window.refreshProductCards();
+    }
+    /* 🛒 カートを描き直す（2026-12-16 追加）。
+       カートの「お届け日の床」（shipFrom / 売り切れ＝予約）は、ここで当てたライブ
+       カタログからしか決まらない。描き直さないと、前回の訪問で品をカートに
+       残したままページを開いたお客様に、古い「最短 ◯月◯日 にお届け」と
+       床より前の日付が並んだプルダウンが出続ける。
+       🔴 決済ページ側は _deliveryBounds で弾くので誤った日付で受注はされないが、
+          「見せた日付と選べる日付が違う」というこの修正が潰すはずの事象そのもの。
+       window.edaCart は products.html / shop.html のカートが公開している。
+       無いページ（商品ページ等）では何もしない。 */
+    if (window.edaCart && typeof window.edaCart.renderCart === 'function') {
+      try { window.edaCart.renderCart(); } catch (e) {}
     }
 
   }

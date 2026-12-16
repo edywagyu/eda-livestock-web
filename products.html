@@ -9689,7 +9689,7 @@ body.is-member .product-card--organic .org-chk-lock {
 <link rel="stylesheet" href="public/css/mobile-modern.css?v=20260812k">
 <link rel="stylesheet" href="public/css/go-checkout.css?v=20261210a">
 <script src="public/js/sale-close.js?v=006"></script>
-<script src="public/js/preorder.js?v=005"></script>
+<script src="public/js/preorder.js?v=006"></script>
 <script src="public/js/geo-restrict.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11515,10 +11515,24 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  if (checkBtn) checkBtn.disabled = items.length === 0;
 
  /* delivery date in cart */
+ /* 📅 お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）が
+    カートに入っていたら、いちばん遅い床をカート全体の最短として出す（2026-12-16）。
+    床は【注文単位】。床の無い商品も同じ日のお届けになるので、早い日付は出さない。
+    お届け日のプルダウンも同じ床で作り直す＝床より前の日は選択肢に出ない。 */
+ const _floorD = (window.EDA_PREORDER && items.length)
+   ? window.EDA_PREORDER.floorFor(items, getProductByTitle) : null;
+ if (typeof window.edaBuildDeliveryOptions === 'function') {
+   window.edaBuildDeliveryOptions(_floorD ? window.EDA_PREORDER.toIso(_floorD) : '');
+ }
  const delivEl = document.getElementById('cartDelivery');
  if (delivEl && items.length > 0) {
+ const _truck = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px;"><path d="M1 16V6h11v10H1zM12 8h4l3 4v4h-5"/><circle cx="5.5" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/></svg>';
+ if (_floorD) {
+ delivEl.innerHTML = _truck + '<strong>' + window.EDA_PREORDER.toLabel(_floorD) + '</strong> 以降のお届け';
+ } else {
  const dInfo = getDeliveryDate();
- delivEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px;"><path d="M1 16V6h11v10H1zM12 8h4l3 4v4h-5"/><circle cx="5.5" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/></svg>最短 <strong>' + dInfo.text + '</strong> にお届け';
+ delivEl.innerHTML = _truck + '最短 <strong>' + dInfo.text + '</strong> にお届け';
+ }
  }
 
  /* sticky cart bar */
@@ -13868,15 +13882,33 @@ function copyPopCoupon() {
   function jstNow(){ var n=new Date(); return new Date(n.getTime()+(9*60+n.getTimezoneOffset())*60000); }  /* 符号は「+」が正。「-」だとJST端末で18時間先にずれ、最短日が1日後ろに動いていた */
   function fmtIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   var DAYS=['日','月','火','水','木','金','土'];
-  function buildDeliveryOptions(){
+  /* 📅 floorIso を渡すと、その日より前の選択肢を作らない（2026-12-16）。
+     お届け日に床がある商品（products シートの shipFrom、または売り切れ＝予約）が
+     カートに入ったら、ここを床付きで作り直す。カートの中身で変わるので
+     dataset.filled ではなく dataset.floor （いま作った床）を見て差分を判定する。
+     🔴 ここを直しても「指定なし」は残る。指定なしで進んだときの床は
+        checkout.html の resolveDestDelivery （_notBeforeMin）が入れる。 */
+  function buildDeliveryOptions(floorIso){
     var sel=document.getElementById('deliveryDate');
-    if(!sel || sel.dataset.filled) return;
+    if(!sel) return;
+    /* 🔴 引数なしで呼ばれたとき（ページ読み込み時の init）は、すでに当たっている床を保つ。
+       ここで '' に倒すと、カートの描画（renderCart）が先に床を当てていた場合に
+       init が床なしで作り直してしまい、床より前の日付が選択肢に戻る（実測）。
+       床が無くなったときは renderCart が明示的に '' を渡す。 */
+    if (floorIso === undefined || floorIso === null) floorIso = sel.dataset.floor || '';
+    if(sel.dataset.filled && (sel.dataset.floor||'') === floorIso) return;
+    var keep=null; try{ keep=sel.value||null; }catch(e){}
+    while(sel.options.length>1) sel.remove(1);   /* 1番目の「指定なし（最短）」は残す */
     var jst=jstNow();
     /* 最短日は配送カウントダウンバー(shipCountdownInit)と同じルール = 時間帯によらず3日後着。
        日曜着はこの下のループでスキップされる。バナー側を変えたらここも合わせること。 */
     var lead=3;
     var cur=new Date(jst); cur.setDate(cur.getDate()+lead);
-    var saved=null; try{ saved=localStorage.getItem('eda-deliv-date'); }catch(e){}
+    if(floorIso && fmtIso(cur) < floorIso){
+      var f=floorIso.split('-');
+      cur=new Date(Number(f[0]), Number(f[1])-1, Number(f[2]));
+    }
+    var saved=keep; if(!saved){ try{ saved=localStorage.getItem('eda-deliv-date'); }catch(e){} }
     var added=0;
     while(added<14){
       if(cur.getDay()!==0){                    /* 日曜は配送なし */
@@ -13891,7 +13923,20 @@ function copyPopCoupon() {
       cur.setDate(cur.getDate()+1);
     }
     sel.dataset.filled='1';
+    sel.dataset.floor=floorIso;
+    /* 前に選んでいた日が床より前だった＝選択肢が消えたので「指定なし」に戻す。
+       localStorage に残った古い日付も消す。
+       🔴 keep（いま画面で選ばれていた値）だけでなく saved（localStorage の値）も見る。
+          ページを開いた直後は選択肢がまだ無く keep が空なので、keep だけ見ていると
+          床より前の古い日付が localStorage に残り続ける。 */
+    var _want = keep || saved;
+    if(_want && sel.value !== _want){
+      sel.value='';
+      try{ localStorage.setItem('eda-deliv-date',''); }catch(e){}
+      if(typeof window.updateDeliveryNote==='function') window.updateDeliveryNote();
+    }
   }
+  window.edaBuildDeliveryOptions = buildDeliveryOptions;
   window.updateDeliveryNote=function(){
     var sel=document.getElementById('deliveryDate');
     var note=document.getElementById('deliveryPickerNote');
@@ -13917,7 +13962,7 @@ function copyPopCoupon() {
 })();
 </script>
 <script src="public/data/products-master.js?v=2026-12-11-524-slice3-ribroast" defer></script>
-<script src="public/js/products-loader.js?v=011" defer></script>
+<script src="public/js/products-loader.js?v=012" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>
