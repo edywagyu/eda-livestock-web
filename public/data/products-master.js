@@ -56,7 +56,7 @@
       productId: 'P004', variantId: 'WAGYU-SLICE', sku: 'EDA-WSLICE-200',
       stripePriceId: 'price_1TW74nGSkhU1UEcibaOeMrwf',
       name: '赤身スライス', variant: '1袋 200g',
-      price: 2600, weight: 200, stock: 12, temp: '冷凍',
+      price: 2600, weight: 200, stock: 20, temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Slice',
       description: '後脚の外側「ソトモモ」を薄切りにしています。よく動く部位で繊維がしっかりしているぶん、薄く引くと赤身の味がまっすぐ出ます。しゃぶしゃぶ、すき焼きに。',
       images: ['public/images/products/drive/wagyu-slice.jpg']
@@ -319,7 +319,7 @@
       productId: 'P026', variantId: 'SHIMOFURI-SLICE', sku: 'EDA-SHIMOSLICE-200',
       stripePriceId: '',
       name: '霜降スライス', variant: '1袋 200g',
-      price: 3700, weight: 200, stock: 10, temp: '冷凍',
+      price: 3700, weight: 200, stock: 44, temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Marbled Slice',
       description: '霜降り部分を薄切りに。すき焼き・しゃぶしゃぶで脂の甘みがだしに溶ける。',
       images: ['public/images/products/drive/shimofuri-slice.jpg']
@@ -1536,7 +1536,7 @@
       productId: 'P097', variantId: 'RIBROAST-SLICE', sku: 'EDA-RIBSLICE-200',
       stripePriceId: '',
       name: 'リブローススライス', variant: '1袋 200g',
-      price: 3200, weight: 200, stock: 15, temp: '冷凍',
+      price: 3200, weight: 200, stock: 20, temp: '冷凍',
       published: true,
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Rib Loin Slice',
       limitedTotal: 20,
@@ -1568,15 +1568,16 @@
           歩留56%（ウデ6ロットの焼肉カット平均55.87%）で ¥1,818、
           歩留69%（ソトモモのスライス実績並み）で ¥1,475。ウデのスライス歩留は実績ゼロ。
        🔴 ウデのスライス加工は【一度も発注したことがない】。加工台帳のウデ10行は
-          全部「焼肉カット」。だから stock は 0 で登録してある。発注が上がって
-          ロット台帳の「入荷済」にチェックが入るまで、P098 は在庫0。
-          🔴 在庫0は「完売」ではなく【予約】として通る（PREORDER_ENABLED）。
-             止めるなら products シートの noPreorder 列に TRUE を入れる。 */
+          全部「焼肉カット」。2026-12-16 時点で現物はまだ無く、田崎さん確認で
+          「ウデは来週入る。12/27 のお届けには間に合う」。この前提で stock 20 を
+          先に入れてある（＝入荷前から売れる状態で出す、という田崎さんの判断）。
+       🔴 ロット台帳の「入荷済」チェックで自動加算されると二重になる。
+          この20は実棚への先入れなので、入荷時は加算ではなく実数への上書きにすること。 */
     {
       productId: 'P099', variantId: 'AKAMI-UDE-SLICE', sku: 'EDA-UDESLICE-200',
       stripePriceId: '',
       name: '赤身ウデスライス', variant: '1袋 200g',
-      price: 2900, weight: 200, stock: 0, temp: '冷凍',
+      price: 2900, weight: 200, stock: 20, temp: '冷凍',
       published: false,
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Lean Chuck Slice',
       description: '前脚の「ウデ」を薄切りにしています。よく動く部位で繊維が細かく、薄く引くと赤身の味がまっすぐ出ます。すき焼き・しゃぶしゃぶに。',
@@ -1602,8 +1603,8 @@
 
        🔴 components あり＝isBom。applyBomStock が構成品4品の最小値で stock を上書きする。
           実売上限は構成品の在庫であって、下の2つの数字ではない。
-          ・stock: 0  … 取得失敗時のフォールバック。4品目の赤身ウデスライスが在庫0
-            （加工未発注）なので、最小値は 0。入荷したら本番DB I94 とここを直す
+          ・stock: 20 … 取得失敗時のフォールバック。2026-12-16 に田崎さん指示で
+            構成品を20にそろえたので最小値は20。本番DB I94 と対で直すこと
           ・limitedTotal: 15 … limited-stock.js を動かすための起動条件。
             isBom なので「◯セット限定」の総数バッジには出ない
        🔴 商品名を「スライス3種セット」から変えたので、名前で引いている箇所を
@@ -1638,7 +1639,7 @@
       productId: 'P098', variantId: 'SLICE4-SET', sku: 'EDA-SLICE4-SET',
       stripePriceId: '',
       name: 'スライス4種セット', variant: '霜降りカタロース200g＋霜降りリブロース200g＋赤身ソトモモ200g＋赤身ウデ200g 計800g',
-      price: 9980, weight: 800, stock: 0, temp: '冷凍',
+      price: 9980, weight: 800, stock: 20, temp: '冷凍',
       published: true,
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Slice 4 Cuts Set',
       /* 🔴 name は実在する商品名と完全一致。部位名に書き換えないこと（上のコメント参照）。 */
