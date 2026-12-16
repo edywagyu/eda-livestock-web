@@ -9,7 +9,7 @@ PR のマージだけでは店頭が壊れます。**下の順番で入れてく
 
 **商品名の改称はやりません**（2026-12-16 田崎さん）。
 既存の `霜降スライス` / `リブローススライス` / `赤身スライス` は**1文字も変えません**。
-E5・E28・E97 と、既存セット（P031・P034・P045・P047・P075・P088・P089・P092）の
+E5・E28・E93 と、既存セット（P031・P034・P045・P047・P075・P088・P089・P092）の
 `components` は**一切触りません**＝定期便23軒の在庫自動減算も止まりません。
 
 直すのは **行94（P098）と、新規の行95（P099）だけ**です。
@@ -116,14 +116,44 @@ GitHub Pages の再ビルドは1分弱。
 | R94（published）を FALSE にする | `publicCatalog`（`gas/Code.gs` 3911〜3930行）は products を published で**絞らずに全行返し**ます。さらに P098 のカードは `products.html` にハードコードされているので、**店頭から消えず売れ続けます** |
 | `noPreorder` 列に TRUE | 🔴 **この列は products シートに存在しません。** `products-master.js` の P098 に `noPreorder: 'TRUE'` を置けば画面側は止まりますが、GAS の `validateStockBeforeCheckout` は noPreorder を見ないので、**直リンクからの決済は止まりません** |
 
-**確実に止まる手は2つだけ**
+**🔴 本番DBのセルだけで止める手は【ありません】**
 
-1. **本番DBの `limitedSoldOutAt` を過去時刻にする。**
-   フロントは `limited-stock.js` が stock を0扱いにしてカードを完売表示にし、
-   `public/js/sale-close.js` の `'スライス4種セット': '2026/12/21 00:00'` と対で
-   カート残の栓も締まります。**こちらが第一手。**
-2. **`products.html` の P098 カードを消す PR を出してマージする。**
-   購入導線そのものが無くなるので確実ですが、マージとPagesの再ビルドに数分かかります。
+`products` シートは **22列（A〜V）しかありません**。2026-12-16 に1行目を実測した結果:
 
-🔴 **1と2は必ず両方やること。** 1だけだと、古いタブを開いたままのお客様の
-`addToCart` は通ってしまいます（サイトの表示を止めても本当の在庫は止まらない）。
+```
+A productId / B variantId / C sku / D stripePriceId / E name / F variant /
+G price / H weight / I stock / J temp / K category / L categoryLabel /
+M tagEn / N description / O image / P isOrganic / Q comingSoon /
+R published / S components / T shipFrom / U freeShip / V soldOutAt
+```
+
+**`limitedTotal` / `limitedStartAt` / `limitedSoldOutAt` / `limitedUntil` / `limitedUnit` /
+`listPrice` / `noPreorder` は、どれもシートに存在しません。**
+限定販売の会期は `public/data/products-master.js` のハードコードが正本です。
+＝**会期を切るにはコードを直してPRをマージするしかありません。**
+
+**止め方（この順で）**
+
+1. **PRを1本出してマージする。** 同じPRに2つとも入れること。
+   - `public/data/products-master.js` の P098 の `limitedSoldOutAt` と `limitedUntil` を
+     過去時刻にする（例 `'2026/12/16 00:00'`）
+   - `public/js/sale-close.js` の `'スライス4種セット'` の時刻も同じ過去時刻にする
+     （カートに入っている分の栓。ここを忘れるとカート残から決済が通る）
+   - ついでに `sw.js` の `CACHE_VERSION` を +1（上げないと古いJSが配られ続ける）
+
+   `products.html` のカードを消すのも**同じPR・同じマージ**なので、
+   「カードを消す」は別の手ではなく、1のPRに足せる作業です。確実にしたければ足してください。
+   GitHub Pages の再ビルドで**反映まで1分弱**かかります。
+
+2. **それでも古いタブを開いたままのお客様は `addToCart` が通ります。**
+   サイトの表示を止めても本当の在庫は止まりません。即座に受注そのものを止めたいなら、
+   **本番GASの Script Property `PREORDER_ENABLED` を `'false'` にする**のが唯一の即効手です。
+   在庫0の品が `validateStockBeforeCheckout` で弾かれるようになります。
+   🔴 ただし**全商品に効く全体スイッチ**です。他の予約販売中の品も同時に止まります。
+   🔴 また、在庫が1以上ある品は止まりません（在庫0のものだけ弾く仕組みのため）。
+      セットを確実に止めるには、あわせて **I94 を 0** にする必要があります。
+
+**使ってはいけない手**
+
+`stock` だけを0にする ／ `published` だけを FALSE にする ／ シートに `noPreorder` 列を
+足して TRUE を入れる。上の表のとおり、どれも単独では止まりません。
