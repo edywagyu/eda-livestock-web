@@ -35,6 +35,10 @@
   background:var(--gold);color:#141414;font-weight:700;font-size:14px;
   text-decoration:none;letter-spacing:.06em;
 }
+/* 🔴 カートの帯を隠したので、その分の下余白も要らない
+   （senkou-page.js 877行が body に has-cart を付け、senkou.css の
+     .has-cart{padding-bottom:92px} が効くため）。 */
+body.has-cart{padding-bottom:0}
 @media(max-width:560px){
   .closed-notice{padding:22px 16px}
   .closed-notice-t{font-size:18px}
@@ -59,7 +63,7 @@
   <section class="closed-notice">
     <span class="closed-notice-k">CLOSED</span>
     <p class="closed-notice-t">このご案内の受付は<br>終了いたしました</p>
-    <p>ご注文期限（<span data-senkou-date="close">12月15日（火）</span>）をもちまして、特別価格でのご注文の受付を終了いたしました。たくさんのご注文を賜り、誠にありがとうございました。</p>
+    <p>ご注文期限（<span data-senkou-date="close">12月15日（火）</span>）をもちまして、特別価格でのご注文の受付を終了いたしました。ご注文をいただき誠にありがとうございました。</p>
     <p>すでにご注文いただいた分は、そのまま承っております。<span data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</span>のご指定日にお届けいたしますので、ご安心くださいませ。</p>
     <p>通常のご注文は、オンラインショップにて承っております。</p>
     <a class="closed-notice-shop" href="shop.html">オンラインショップへ</a>
@@ -71,13 +75,16 @@
 
   <section class="letter">
     <p>いつも江田畜産をご愛顧いただき誠にありがとうございます。</p>
-    <p>日頃の感謝を込めて、公式LINEにご登録いただいている方々へ、特別価格でご案内させていただきました。オンラインショップでは販売していない部位も含め、たくさんのご注文を賜りました。</p>
+    <p>日頃の感謝を込めて、公式LINEにご登録いただいている方々へ、特別価格でご案内させていただきました。オンラインショップでは販売していない部位も、この機会にお届けいたしました。</p>
     <p>年末年始にどうぞ江田和牛をご堪能くださいませ。</p>
-    <p class="letter-note">※ ギフトとして、ご指定のご住所へ直接お届けすることもできます。</p>
-    <p class="letter-note letter-note2">※ 送料は、お届け先の都道府県によって異なります。ご注文手続きでご住所をご入力いただくと表示されます。</p>
   </section>
 
-  <section class="deadline">
+  <!-- 🔴 2026-12-16 受付終了。「ご注文期限／お届け」の大きな帯は、終了の
+       ご案内の真下に出すと「まだ受け付けている」に見えるため出さない。
+       同じ日付は .closed-notice の本文の中でお伝えしている。
+       要素は残す（senkou-page.js の paintDates が data-senkou-date を
+       無条件に描くため）。 -->
+  <section class="deadline" style="display:none" aria-hidden="true">
     <div class="deadline-in">
       <span class="deadline-k">ご注文期限</span>
       <strong class="deadline-d" data-senkou-date="close">12<span class="u">月</span>15<span class="u">日</span><span class="dow">（火）</span></strong>
@@ -102,10 +109,10 @@
   <section class="note">
     <h3>ご案内</h3>
     <ul>
-      <li>価格はすべて税込です。送料は、お届け先の都道府県によって異なります。</li>
+      <li>価格はすべて税込です。送料は、お届け先の都道府県によって異なりました。</li>
       <li>冷凍便でお届けいたします。</li>
-      <li>本案内の価格は、この案内をお受け取りの方限りでございます。</li>
-      <li><span data-senkou-date="close">12月15日（火）</span>までのご注文で、<span data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</span>のお届けとなります。</li>
+      <li>本案内の価格は、この案内をお受け取りの方限りのものでございました。</li>
+      <li><span data-senkou-date="close">12月15日（火）</span>までにご注文いただいた分は、<span data-senkou-date="min" data-senkou-suffix="以降">12月24日（木）以降</span>のお届けとなります。</li>
     </ul>
   </section>
 </main>
