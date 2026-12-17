@@ -202,6 +202,12 @@
          keep() が同梱マスターにフォールバックするので列が無くても残る。
          列を足せばシート側が正になる。 */
       listPrice:     numOrUndef(keep(p, 'listPrice')),
+      /* 🔴 listPrice の併記を打ち切る日時（P097 リブローススライス・2026-12-16 決裁）。
+         ここに書き忘れると live 取得が届いた時点で消え、12/21 以降も取り消し線が
+         残って「表示と請求の逆転」になる。shipFrom と同じ取りこぼし方をする列なので
+         必ず keep() で拾うこと。products シートに列は無いが keep() が同梱マスターに
+         フォールバックするので残る。 */
+      listPriceUntil: keep(p, 'listPriceUntil') || '',
       weight:        Number(p.weight) || 0,
       stock:         Number(p.stock) || 0,
       temp:          p.temp || '冷凍',

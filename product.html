@@ -1399,7 +1399,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 </div>
 
 <!-- ============ SCRIPTS ============ -->
-<script src="public/data/products-master.js?v=2026-12-16-534-p098-desc-trim"></script>
+<script src="public/data/products-master.js?v=2026-12-16-535-p097-was-price"></script>
 <script src="public/data/pdp-content.js?v=2026-12-03-494-rawham-40g"></script>
 <script src="public/js/cut-map.js?v=2026-10-01c"></script>
 <script src="public/js/wakeari-compare.js?v=004"></script>
@@ -1532,7 +1532,45 @@ details[open] .pdp-detail-summary::after { content: '−'; }
      🔴「通常価格」「定価」「◯%OFF」は使わない（P074 肉の日セットの書き方に合わせる）。 */
   function renderPrice(override, compare) {
     const price = (override != null ? override : (product.price || 0));
-    const listPrice = Number(product.listPrice) || 0;
+    let listPrice = Number(product.listPrice) || 0;
+    /* 🔴 listPriceUntil を過ぎたら併記を打ち切る（P097 リブローススライス・
+       2026-12-16 田崎さん決裁）。¥4,200 は 12/21 からの将来価格なので、
+       会期（〜12/20 23:59）を過ぎても残すと表示と請求が食い違う。
+       秒は :59 に補われる＝12/21 00:00:00 ちょうどで消える（limited-stock.js の
+       parseUntil と同じ規則）。listPriceUntil を持たない商品は従来どおり。
+       🔴🔴 このページでは【日付ゲートだけが頼り】。カード側にあるもう1本の栓
+          （listPrice > price の整合チェック）は、ここでは実質効かない:
+            ・renderPrice() は読み込み時に1回走るだけで、GAS のライブ価格が届いても
+              呼び直されない（pdpApplyStock() が同期するのは stock と freeShip だけで、
+              product.price も listPrice も更新せず renderPrice() も呼ばない）。
+            ・つまり下の listPrice > price は常に同梱マスターの 4,200 対 3,200 を見ており、
+              本番DBの price を 4,200 にしても偽にならない。
+            ・このページには 60秒の再評価も無い＝商品ページを開いたまま日付をまたいだ
+              タブには取り消し線が残る（カードは limited-stock.js の
+              setInterval(apply, 60*1000) で消える）。
+          🔴 だから listPriceUntil を消す・未来にずらすと、このページの取り消し線を
+             止めるものが何も無くなる。「二重だから日付は適当でよい」は成り立たない。
+          🔴 自己修正させたければ pdpApplyStock() から renderPrice() を呼ぶことになるが、
+             引数無しで呼ぶとパック数の選択状態（1925行の override）が基準価格に
+             戻るので、安易に足さないこと。 */
+    const lpUntilRaw = String(product.listPriceUntil || '').trim();
+    if (listPrice > 0 && lpUntilRaw) {
+      const m = lpUntilRaw.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+      const lpUntil = m
+        ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 23), +(m[5] || 59), 59)
+        : new Date(lpUntilRaw);
+      if (!isNaN(lpUntil.getTime()) && new Date() > lpUntil) listPrice = 0;
+    }
+    /* 🔴 発売前（limitedStartAt 未到来）も併記を出さない。まだ買えない商品に
+       値引きの見た目だけが出るのを防ぐ（P097 は 12/17 00:00 発売）。 */
+    const lpStartRaw = String(product.limitedStartAt || '').trim();
+    if (listPrice > 0 && lpStartRaw) {
+      const ms = lpStartRaw.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+      const lpStart = ms
+        ? new Date(+ms[1], +ms[2] - 1, +ms[3], +(ms[4] || 23), +(ms[5] || 59), 59)
+        : new Date(lpStartRaw);
+      if (!isNaN(lpStart.getTime()) && new Date() < lpStart) listPrice = 0;
+    }
     const el = document.getElementById('pdpPrice');
     const cmpTotal = (compare && Number(compare.total)) || 0;
     const cmpLabel = (compare && compare.label) || '';
@@ -2711,11 +2749,11 @@ function giftThisProduct() {
 </script>
 <script src="public/js/sale-close.js?v=007"></script>
 <script src="public/js/preorder.js?v=008"></script>
-<script src="public/js/products-loader.js?v=014" defer></script>
+<script src="public/js/products-loader.js?v=015" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>
-<script src="public/js/limited-stock.js?v=020" defer></script>
+<script src="public/js/limited-stock.js?v=021" defer></script>
 <!-- LINE内ブラウザ(LIFF)なら line_uid を自動取得（通常ブラウザは無処理）。
      カート投入イベントに line_uid が付き、カゴ落ちリマインドの宛先が特定できる。 -->
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>

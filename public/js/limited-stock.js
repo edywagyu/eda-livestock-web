@@ -375,6 +375,46 @@
     });
   }
 
+  /* ①'' 価格併記（取り消し線）の打ち切り
+     ---------------------------------------------------------------
+     [data-was-for="商品名"] を付けた要素は、その商品の価格併記
+     （<s>旧価格</s>）を包む器。次のどちらかに当てはまったら丸ごと消す。
+       ① listPriceUntil を過ぎた（日時はマスターにだけ書く）
+       ② listPrice が売価より高くない（本番DBの price が上がって追いついた）
+     ②があるので、日付を直し忘れても「表示と請求の逆転」にはならない。
+
+     🔴 これは限定品の仕組み(limitedTotal)とは独立に動かすこと。P097
+        リブローススライスは終了日を持たない【定番商品】で、カードは 12/21 以降も
+        残す。limitedUntil を付けてカードごと消す方法は使えないので、併記だけを
+        この器で切る（2026-12-16 田崎さん決裁）。
+     🔴 消すのは器だけ。売価そのものは器の外に置くこと。器の中に入れると
+        売価まで消えて価格が出なくなる。 */
+  function applyWasPrice() {
+    var els = document.querySelectorAll('[data-was-for]');
+    if (!els.length) return;
+    ensureEndedCss();
+    var byName = {};
+    products().forEach(function (p) { if (p && p.name) byName[p.name] = p; });
+    var now = new Date();
+    els.forEach(function (el) {
+      var p = byName[el.getAttribute('data-was-for')];
+      var show = false;
+      if (p) {
+        var listPrice = Number(p.listPrice);
+        var price     = Number(p.price);
+        var until     = parseUntil(p.listPriceUntil);
+        /* 🔴 発売前は併記も出さない。limitedStartAt をそのまま使う＝会期の
+           入口と出口が同じ仕組みに乗る（P097 は 12/17 00:00 発売）。 */
+        var start     = startAtOf(p);
+        show = isFinite(listPrice) && isFinite(price) && listPrice > price
+               && !(until && now > until)
+               && !(start && now < start);
+      }
+      if (show) el.removeAttribute(ENDED_ATTR);
+      else el.setAttribute(ENDED_ATTR, '');
+    });
+  }
+
   /* ② 手書きコピーの中の残数プレースホルダ */
   function applyInline(active) {
     document.querySelectorAll('[data-limited-left]').forEach(function (el) {
@@ -592,6 +632,9 @@
     applyScopes(active);
     applyPrestart(active);
     applyInline(active);
+    /* 🔴 価格併記の打ち切りは限定設定(active)と無関係に判定する。
+       P097 は終了日を持たない定番商品なので active から落ちない。 */
+    applyWasPrice();
     applyCards(active);
     applyPdp(active, endedLimited(), upcomingLimited());
     ensureCountdownTicker();   /* 動く残り時間の毎秒更新を開始（初回のみ） */

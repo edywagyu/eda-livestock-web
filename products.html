@@ -10038,8 +10038,18 @@ body.is-member .product-card--organic .org-chk-lock {
          scope（期間外にカードごと消す）と prestart（発売前のCOMING SOON）は必ず対で置く。
          リブローススライスは limitedSoldOutAt / limitedUntil を持たないので scope では
          消えない＝12/21 以降も定番として残る（これが狙いどおりの挙動）。
-      🔴 リブローススライスは取り消し線・「通常¥◯」・OFF率を出さない。12/21 に
-         値上げするため、旧価格も新価格もカードに併記しない（二重価格表示になる）。
+      🔴🔴 リブローススライスの価格併記【2026-12-16 田崎さん決裁で変更】
+         ここには 12-11 の決裁として「取り消し線・「通常¥◯」・OFF率を出さない」と
+         書いてあったが、12-16 の決裁で <s>¥4,200</s> ¥3,200 を出すことになった。
+         ・「通常」の見出しと OFF 率は出さない。¥4,200 は過去の販売価格ではなく
+           12/21 からの将来価格なので「通常価格」と書くと事実に反する。
+         🔴 併記は .price-was-wrap[data-was-for] で包んである。この器を外すと
+            12/20 23:59 で打ち切る栓（limited-stock.js の applyWasPrice）が効かなくなり、
+            12/21 に本番DBの price を 4,200 にした瞬間「<s>¥4,200</s> ¥4,200」になる。
+            器の中に入れるのは旧価格だけ。売価 ¥3,200 は器の外に置くこと。
+         🔴 日時は products-master.js の listPriceUntil だけに書く（HTML に日付を
+            書かない方針）。経緯と法務上の論点は products-master.js の P097 の
+            コメントに全部ある。
       🔴 セットも取り消し線・「通常¥◯」・OFF率を出さない（2026-12-16）。
          12-11 版は「通常¥9,500＝構成品3品の単品合計」を出していたが、4品目の
          赤身ウデスライスを【単品では売らない】と決めたため、4品の単品合計
@@ -10074,7 +10084,7 @@ body.is-member .product-card--organic .org-chk-lock {
 
  <div class="product-card" data-sub="slice" data-limited-scope="リブローススライス" data-limited-prestart="リブローススライス" data-variants='[{"id":51217032000971,"t":"1つ","p":3200}]'>
  <div class="product-card-img" data-label="RIBROAST SLICE"></div>
- <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Slice</span><span class="product-price">&yen;3,200</span></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Slice</span><span class="product-price"><span class="price-was-wrap" data-was-for="リブローススライス"><s>&yen;4,200</s> </span>&yen;3,200</span></div>
  <p class="product-name"><a href="product.html?id=P097" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">リブローススライス</a></p>
  <div class="product-stats">
  <div class="product-stat-item">100g <strong>&yen;1,600</strong></div>
@@ -12606,12 +12616,26 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
             「通常」の見出しと <s>取り消し線の金額</s> まで消える
             （P078 の ¥6,200→¥5,980 が実際に消えていた）。
             比較の部分はそのまま残し、売価の数字だけ差し替える。 */
+         /* 🔴 [data-was-for] は価格併記を包む器（limited-stock.js の
+            applyWasPrice が期限で丸ごと隠す）。ここで器を捨てると日付の栓が
+            外れるので、器があるときは器ごと残す。 */
+         const wrapPart = priceEl.querySelector('[data-was-for]');
          const wasPart = priceEl.querySelector('s');
          const labPart = priceEl.querySelector('.was-label');
          const now = '¥' + Number(p.price).toLocaleString();
-         if (wasPart) {
-           priceEl.innerHTML =
-             (labPart ? labPart.outerHTML : '') + wasPart.outerHTML + ' ' + now;
+         /* 🔴 取り消し線の金額が売価に追いつかれたら併記ごと捨てる。
+            本番DBの price を上げた瞬間に「<s>¥4,200</s> ¥4,200」になるのを
+            止めるための栓（P097 リブローススライス・2026-12-16）。
+            金額が読めなかったときは従来どおり残す（安全側＝見た目を変えない）。 */
+         const wasAmt = wasPart
+           ? Number(String(wasPart.textContent).replace(/[^0-9]/g, ''))
+           : 0;
+         const keepWas = !!wasPart
+           && (!isFinite(wasAmt) || wasAmt === 0 || wasAmt > Number(p.price));
+         if (keepWas) {
+           priceEl.innerHTML = wrapPart
+             ? wrapPart.outerHTML + now
+             : (labPart ? labPart.outerHTML : '') + wasPart.outerHTML + ' ' + now;
          } else {
            priceEl.textContent = now;
          }
@@ -14003,12 +14027,12 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-16-534-p098-desc-trim" defer></script>
-<script src="public/js/products-loader.js?v=014" defer></script>
+<script src="public/data/products-master.js?v=2026-12-16-535-p097-was-price" defer></script>
+<script src="public/js/products-loader.js?v=015" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
 <script src="public/js/cart-holds.js?v=001" defer></script>
-<script src="public/js/limited-stock.js?v=020" defer></script>
+<script src="public/js/limited-stock.js?v=021" defer></script>
 <script src="public/js/analytics.js?v=006" defer></script>
 <script src="public/js/eda-bundle.js?v=012" defer></script>
 <script src="public/js/eda-i18n.js?v=20260812k" defer></script>
