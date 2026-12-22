@@ -10015,8 +10015,10 @@ body.is-member .product-card--organic .org-chk-lock {
  <button class="sub-tab" data-sub="yakiniku">焼肉カット</button>
  <button class="sub-tab" data-sub="processed">加工品</button>
  <!-- 🔴 2026-12-22 追加。内臓6品（P100〜P105）。これまで内臓は products に
-      登録していなかったため部位タブも無かった。 -->
- <button class="sub-tab" data-sub="offal">内臓</button>
+      登録していなかったため部位タブも無かった。
+      🔴 タブ自体にも発売前ゲートを掛けてある（カード6枚・shop.html の導線カードと同じ対）。
+         掛けないと、12/23 00:01 より前に押したとき空の棚が出る。 -->
+ <button class="sub-tab" data-sub="offal" data-limited-scope="江田和牛タン" data-limited-prestart="江田和牛タン">内臓</button>
  <!-- 2026-12-07 田崎さん指示。刃とのコラボ商品だけを出すタブ。
       対象カードには data-sub-extra="collab" を付けている（data-sub は元のまま）。 -->
  <button class="sub-tab" data-sub="collab">コラボ商品</button>
