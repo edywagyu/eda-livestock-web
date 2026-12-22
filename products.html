@@ -7082,6 +7082,14 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 /* スライス4種セット(P098) / リブローススライス(P097) — 2026-12-16 田崎さん決裁 */
 .product-card-img[data-label="SLICE4 SET"] { background-image: url('public/images/products/drive/slice4-set.jpg'); }
 .product-card-img[data-label="RIBROAST SLICE"] { background-image: url('public/images/products/drive/ribroast-slice.jpg'); }
+/* 内臓6品（P100〜P105）— 2026-12-22 田崎さん決裁。写真は先行販売で使った5枚を流用。
+   マルチョウは offal-2026.jpg（P007 ホルモンと同じ小腸の写真）。 */
+.product-card-img[data-label="WAGYU TONGUE"] { background-image: url('public/images/products/drive/tongue-new.jpg'); }
+.product-card-img[data-label="WAGYU HARAMI"] { background-image: url('public/images/products/drive/harami-new.jpg'); }
+.product-card-img[data-label="WAGYU SAGARI"] { background-image: url('public/images/products/drive/sagari-new.jpg'); }
+.product-card-img[data-label="WAGYU TSURAMI"] { background-image: url('public/images/products/drive/tsurami-new.jpg'); }
+.product-card-img[data-label="WAGYU TAIL"] { background-image: url('public/images/products/drive/tail-new.jpg'); }
+.product-card-img[data-label="WAGYU MARUCHO"] { background-image: url('public/images/products/drive/offal-2026.jpg'); }
 .product-card-img[data-label="FUSOROI STEAK SET"] { background-image: url('public/images/products/drive/fusoroi-steak-set.jpg'); }
 .product-card-img[data-label="SW OOZARA SET"] { background-image: url('public/images/products/drive/sw-oozara-set.jpg'); }
 .product-card-img[data-label="SW OOZARA SET"] { background-image: url('public/images/products/drive/sw-oozara-set.jpg'); }
@@ -10006,6 +10014,9 @@ body.is-member .product-card--organic .org-chk-lock {
  <button class="sub-tab" data-sub="steak">ステーキ</button>
  <button class="sub-tab" data-sub="yakiniku">焼肉カット</button>
  <button class="sub-tab" data-sub="processed">加工品</button>
+ <!-- 🔴 2026-12-22 追加。内臓6品（P100〜P105）。これまで内臓は products に
+      登録していなかったため部位タブも無かった。 -->
+ <button class="sub-tab" data-sub="offal">内臓</button>
  <!-- 2026-12-07 田崎さん指示。刃とのコラボ商品だけを出すタブ。
       対象カードには data-sub-extra="collab" を付けている（data-sub は元のまま）。 -->
  <button class="sub-tab" data-sub="collab">コラボ商品</button>
@@ -10092,6 +10103,88 @@ body.is-member .product-card--organic .org-chk-lock {
  </div>
  <div class="product-buy"></div>
  </div>
+
+ <!-- ===== 内臓6品（P100〜P105）2026-12-22 田崎さん決裁 =====
+      12/23(水) 00:00 発売。12/23 18:30 と 12/27 17:30 の公式LINE配信で案内する。
+      🔴 .product-name は products の name と1文字も変えない（決済も在庫減算も名前で引く）。
+      🔴 これらのカードに reveal を付けない（付けると opacity:0 のまま残り見えなくなる）。
+      🔴 残数（個数）は出さない。data-limited-left は使わない。
+      🔴 scope（期間外にカードごと消す）と prestart（発売前のCOMING SOON）は必ず対で置く。
+         limitedSoldOutAt / limitedUntil を持たせていないので scope では消えない
+         ＝12/23 以降は終了日のない定番として残る（狙いどおり）。
+      🔴 取り消し線・「通常¥◯」・OFF率は出さない。内臓は通常価格で売った実績が無く、
+         比較対照にできる価格が存在しない（先行販売は非公開ページの特別価格）。
+      🔴 data-variants の p は products の price と必ず一致させる。食い違うと
+         「表示と請求が違う」事故になる。
+      🔴 id の採番は 5 + 開始MMDD + 価格5桁 + 商品番号3桁 + 連番（P093 と同じ規則）。
+      🔴 テールだけ 250g。100g単価は 250g 換算（¥640）。500g ¥2,800 は先行販売の仕様で、
+         現物は 250g。混ぜないこと。 -->
+ <div class="product-card" data-sub="offal" data-limited-scope="江田和牛タン" data-limited-prestart="江田和牛タン" data-variants='[{"id":51223032801001,"t":"1つ","p":3280}]'>
+ <div class="product-card-img" data-label="WAGYU TONGUE"></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Tongue</span><span class="product-price">&yen;3,280</span></div>
+ <p class="product-name"><a href="product.html?id=P100" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛タン</a></p>
+ <div class="product-stats">
+ <div class="product-stat-item">100g <strong>&yen;1,640</strong></div>
+ <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
+ </div>
+ <div class="product-buy"></div>
+ </div>
+
+ <div class="product-card" data-sub="offal" data-limited-scope="江田和牛ハラミ" data-limited-prestart="江田和牛ハラミ" data-variants='[{"id":51223029801011,"t":"1つ","p":2980}]'>
+ <div class="product-card-img" data-label="WAGYU HARAMI"></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Harami</span><span class="product-price">&yen;2,980</span></div>
+ <p class="product-name"><a href="product.html?id=P101" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛ハラミ</a></p>
+ <div class="product-stats">
+ <div class="product-stat-item">100g <strong>&yen;1,490</strong></div>
+ <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
+ </div>
+ <div class="product-buy"></div>
+ </div>
+
+ <div class="product-card" data-sub="offal" data-limited-scope="江田和牛サガリ" data-limited-prestart="江田和牛サガリ" data-variants='[{"id":51223027801021,"t":"1つ","p":2780}]'>
+ <div class="product-card-img" data-label="WAGYU SAGARI"></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Sagari</span><span class="product-price">&yen;2,780</span></div>
+ <p class="product-name"><a href="product.html?id=P102" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛サガリ</a></p>
+ <div class="product-stats">
+ <div class="product-stat-item">100g <strong>&yen;1,390</strong></div>
+ <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
+ </div>
+ <div class="product-buy"></div>
+ </div>
+
+ <div class="product-card" data-sub="offal" data-limited-scope="江田和牛ツラミ" data-limited-prestart="江田和牛ツラミ" data-variants='[{"id":51223021801031,"t":"1つ","p":2180}]'>
+ <div class="product-card-img" data-label="WAGYU TSURAMI"></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Tsurami</span><span class="product-price">&yen;2,180</span></div>
+ <p class="product-name"><a href="product.html?id=P103" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛ツラミ</a></p>
+ <div class="product-stats">
+ <div class="product-stat-item">100g <strong>&yen;1,090</strong></div>
+ <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
+ </div>
+ <div class="product-buy"></div>
+ </div>
+
+ <div class="product-card" data-sub="offal" data-limited-scope="江田和牛テール" data-limited-prestart="江田和牛テール" data-variants='[{"id":51223016001041,"t":"1つ","p":1600}]'>
+ <div class="product-card-img" data-label="WAGYU TAIL"></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Oxtail</span><span class="product-price">&yen;1,600</span></div>
+ <p class="product-name"><a href="product.html?id=P104" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛テール</a></p>
+ <div class="product-stats">
+ <div class="product-stat-item">100g <strong>&yen;640</strong></div>
+ <div class="product-stat-item">脱気 <strong>1袋 250g</strong></div>
+ </div>
+ <div class="product-buy"></div>
+ </div>
+
+ <div class="product-card" data-sub="offal" data-limited-scope="江田和牛マルチョウ" data-limited-prestart="江田和牛マルチョウ" data-variants='[{"id":51223012801051,"t":"1つ","p":1280}]'>
+ <div class="product-card-img" data-label="WAGYU MARUCHO"></div>
+ <div class="product-tag-row"><span class="product-tag">Wagyu &middot; Marucho</span><span class="product-price">&yen;1,280</span></div>
+ <p class="product-name"><a href="product.html?id=P105" style="color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px">江田和牛マルチョウ</a></p>
+ <div class="product-stats">
+ <div class="product-stat-item">100g <strong>&yen;640</strong></div>
+ <div class="product-stat-item">脱気 <strong>1袋 200g</strong></div>
+ </div>
+ <div class="product-buy"></div>
+ </div>
+
 
 
  <!-- ===== 訳ありステーキ 3枚セット 3本（2026-11-29 田崎さん価格決裁／P093・P094・P095）=====
@@ -14027,7 +14120,7 @@ function copyPopCoupon() {
   else init();
 })();
 </script>
-<script src="public/data/products-master.js?v=2026-12-16-535-p097-was-price" defer></script>
+<script src="public/data/products-master.js?v=2026-12-22-536-offal6" defer></script>
 <script src="public/js/products-loader.js?v=015" defer></script>
 <!-- 限定品カウント（products シートの limitedTotal/limitedUntil で制御。削除不要） -->
 <!-- カート確保（他のお客様が確保中の数を残数から引く / gas/cart_holds.gs と対） -->
