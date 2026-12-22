@@ -1729,6 +1729,105 @@
       description: '年末限定特別価格\n豪華スライス4種セット。\n以下の部位が同梱されています。\n・カタロース\n・リブロース\n・ソトモモ\n・ウデ',
       images: ['public/images/products/drive/slice4-set.jpg']
     },
+
+    /* ===== 内臓6品（P100〜P105）2026-12-22 田崎さん決裁 ====================
+       タン・ハラミ・サガリ・ツラミ・テール・マルチョウ。12/23(水) 00:00 発売。
+       🔴 これまで内臓は products に登録していなかった。先行販売(senkou.html /
+          senkou-line.html)では public/js/senkou-items.js に直書きし、
+          「内臓5品の特別価格が products に恒久的な価格として残らない」ようにしてあった。
+          2026-12-22 田崎さんの決裁で【通常商品として本登録】に切り替える＝ここに置く価格が
+          これ以降の通常価格になる。次に安く出すときの比較対照はこの金額。
+       🔴 価格は公式LINE向け（senkou-items.js の price.line）に合わせた。
+          タン3,280 / ハラミ2,980 / サガリ2,780 / ツラミ2,180。
+          12/10〜12/15に同じ公式LINEへ案内した金額と1円も変えていない。
+       🔴 テールだけ仕様が変わっている。先行は 500g ¥2,800、現物（12/22 山口精肉店で
+          加工・食品表示ラベル）は 250g。グラム単価をそろえて ¥1,600 にした
+          （2,800 ÷ 500 × 250 = 1,400 に、希少部位として+200）。
+          🔴 500g ¥2,800 は二度と出さないこと。出すなら内容量を必ず併記する。
+       🔴 マルチョウは P007「ホルモン」(150g ¥840) と同じ小腸だが別商品として登録する。
+          内容量も名前も違うため、P007 を書き換えると過去に ¥840 で買われた方と
+          同じ商品名のまま +52% の値上げになる。P007 は在庫0のまま published=FALSE に下げる
+          （シート側で実施。docs/2026-12-22-offal6-products-rows.md）。
+       🔴 limitedTotal は limited-stock.js を起動させるための条件として置くだけ。
+          limitedUntil / limitedSoldOutAt は持たせない＝終了日のない定番商品
+          （P097 と同じ「発売前ゲートだけ」の使い方）。総数バッジも締切の帯も出ない。
+       🔴 残数は出さない。data-limited-left は使わない（ECの方針）。
+       🔴 stock はシートが正。ここの数は GAS が落ちたときのフォールバック。
+       🔴 画像は先行販売で使った5枚をそのまま流用。マルチョウは offal-2026.jpg。
+       🔴 「特別販売」「超希少」のバッジは senkou 系ページだけのもの。通常商品には付けない。
+       ======================================================================= */
+    {
+      productId: 'P100', variantId: 'WAGYU-TONGUE', sku: 'EDA-TONGUE-200',
+      stripePriceId: '',
+      name: '江田和牛タン', variant: '1袋 200g',
+      price: 3280, weight: 200, stock: 3, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Tongue',
+      limitedTotal: 3,
+      limitedStartAt: '2026/12/23 00:00',
+      description: '黒毛和牛のタンです。厚めに切って塩で焼き、レモンを少し。1頭から少ししか取れないため、出せる数が限られます。1袋200g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/tongue-new.jpg']
+    },
+    {
+      productId: 'P101', variantId: 'WAGYU-HARAMI', sku: 'EDA-HARAMI-200',
+      stripePriceId: '',
+      name: '江田和牛ハラミ', variant: '1袋 200g',
+      price: 2980, weight: 200, stock: 5, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Harami',
+      limitedTotal: 5,
+      limitedStartAt: '2026/12/23 00:00',
+      description: '横隔膜の背中側です。赤身の味が濃く、やわらかい部位。焼肉でも、厚めに切ってステーキでも。1袋200g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/harami-new.jpg']
+    },
+    {
+      productId: 'P102', variantId: 'WAGYU-SAGARI', sku: 'EDA-SAGARI-200',
+      stripePriceId: '',
+      name: '江田和牛サガリ', variant: '1袋 200g',
+      price: 2780, weight: 200, stock: 2, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Sagari',
+      limitedTotal: 2,
+      limitedStartAt: '2026/12/23 00:00',
+      description: '同じ横隔膜でも、肋骨側の細い方をサガリと呼びます。ハラミより繊維が細かく、脂が軽い部位。焼肉に。1袋200g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/sagari-new.jpg']
+    },
+    {
+      productId: 'P103', variantId: 'WAGYU-TSURAMI', sku: 'EDA-TSURAMI-200',
+      stripePriceId: '',
+      name: '江田和牛ツラミ', variant: '1袋 200g',
+      price: 2180, weight: 200, stock: 2, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Tsurami',
+      limitedTotal: 2,
+      limitedStartAt: '2026/12/23 00:00',
+      description: 'よく動く頬の肉です。筋が多いぶん味が濃く、焼けば歯ごたえ、煮込めばほろりと崩れます。1袋200g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/tsurami-new.jpg']
+    },
+    {
+      productId: 'P104', variantId: 'WAGYU-TAIL', sku: 'EDA-TAIL-250',
+      stripePriceId: '',
+      name: '江田和牛テール', variant: '1袋 250g',
+      price: 1600, weight: 250, stock: 2, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Oxtail',
+      limitedTotal: 2,
+      limitedStartAt: '2026/12/23 00:00',
+      description: '骨付きの尾です。水から1〜2時間かけて煮ると、だしが出てスープになります。塩だけで十分な味が出ます。1袋250g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/tail-new.jpg']
+    },
+    {
+      productId: 'P105', variantId: 'WAGYU-MARUCHO', sku: 'EDA-MARUCHO-200',
+      stripePriceId: '',
+      name: '江田和牛マルチョウ', variant: '1袋 200g',
+      price: 1280, weight: 200, stock: 14, temp: '冷凍',
+      published: true,
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Marucho',
+      limitedTotal: 14,
+      limitedStartAt: '2026/12/23 00:00',
+      description: '小腸です。下処理済みで、袋から出してそのまま焼けます。もつ鍋にも。1袋200g・脱気包装。冷凍便でお届けします。',
+      images: ['public/images/products/drive/offal-2026.jpg']
+    },
     /* ===== 訳あり切り落とし（会員限定ページ line-members-wakeari.html の商品）=====
        🔴 訳あり・不揃い品は images の2枚目に必ず fusoroi-sample.jpg（実物の一例）を入れる。
           説明文と実物写真はカードではなく【この商品詳細ページ】に置く（2026-09-02 ryotaro指示）。
