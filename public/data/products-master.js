@@ -58,7 +58,7 @@
       name: '赤身スライス', variant: '1袋 200g',
       price: 2600, weight: 200, stock: 20, temp: '冷凍',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Slice',
-      description: '後脚の外側「ソトモモ」と前脚の付け根「ウデ」、この2つの部位を使用しています。どちらもよく動く部位で、薄く引くと赤身の味がまっすぐ出ます。しゃぶしゃぶ、すき焼きに。',
+      description: '後脚の外側「ソトモモ」と前脚の付け根「ウデ」、この2つの部位を使用しています。時期によってどちらかをお届けします。どちらもよく動く部位で、薄く引くと赤身の味がまっすぐ出ます。しゃぶしゃぶ、すき焼きに。',
       images: ['public/images/products/drive/wagyu-slice.jpg']
     },
     {
