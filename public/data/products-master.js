@@ -1763,6 +1763,10 @@
        🔴 stock はシートが正。ここの数は GAS が落ちたときのフォールバック。
        🔴 画像は先行販売で使った5枚をそのまま流用。マルチョウは offal-2026.jpg。
        🔴 「特別販売」「超希少」のバッジは senkou 系ページだけのもの。通常商品には付けない。
+       🔴 説明文に【カット形態と加熱の前提】を書き込まない。タン以外は現物のカット形態
+          （焼肉カットかブロックか）を確認していない。確定コピー(senkou-item-content.js)に
+          書いてある範囲だけを写す。「厚めに切って」はお客様が実行できない場合がある。
+       🔴 冷凍品なので「そのまま焼ける」と書くときは必ず「解凍して」を添える。
        ======================================================================= */
     {
       productId: 'P100', variantId: 'WAGYU-TONGUE', sku: 'EDA-TONGUE-200',
@@ -1785,7 +1789,7 @@
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Harami',
       limitedTotal: 5,
       limitedStartAt: '2026/12/23 00:00',
-      description: '横隔膜の背中側です。赤身の味が濃く、やわらかい部位。焼肉でも、厚めに切ってステーキでも。1袋200g・脱気包装。冷凍便でお届けします。',
+      description: '横隔膜の背中側です。内臓に分類されますが、赤身肉のような噛みごたえと脂のうまみを併せ持つ部位です。強火で表面を焼き、中心にうっすら赤みが残るところで。塩で。1袋200g・脱気包装。冷凍便でお届けします。',
       images: ['public/images/products/drive/harami-new.jpg']
     },
     {
@@ -1833,7 +1837,7 @@
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wagyu Marucho',
       limitedTotal: 14,
       limitedStartAt: '2026/12/23 00:00',
-      description: '小腸です。下処理済みで、袋から出してそのまま焼けます。もつ鍋にも。1袋200g・脱気包装。冷凍便でお届けします。',
+      description: '小腸です。下処理済みなので、解凍してそのまま焼けます。もつ鍋にも。1袋200g・脱気包装。冷凍便でお届けします。',
       images: ['public/images/products/drive/offal-2026.jpg']
     },
     /* ===== 訳あり切り落とし（会員限定ページ line-members-wakeari.html の商品）=====
