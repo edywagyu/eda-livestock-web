@@ -14189,7 +14189,13 @@ function copyPopCoupon() {
        ? '.sub-tab-row[data-parent-cat="' + cat + '"] .sub-tab[data-sub="' + sub + '"]'
        : '.sub-tab[data-sub="' + sub + '"]';
      var btn = document.querySelector(sel);
-     if (btn) btn.click();
+     /* 🔴 画面に出ているボタンのときだけ押す（2026-12-22 追加）。
+        発売前ゲート（data-limited-prestart）で隠れているタブでも click() は
+        発火してしまい、その部位の棚が全部 display:none ＝ 商品ゼロの白い棚に
+        着地する。「該当なし」の文言はキーワード検索専用なので何も出ない。
+        隠れている間は押さずに「すべての商品」のままにしておけば、通常の棚が出る。
+        offsetParent での可視判定は shop.html 14722行と同じ手法。 */
+     if (btn && btn.offsetParent !== null) btn.click();
    }
  }
 
