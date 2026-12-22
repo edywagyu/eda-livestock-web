@@ -10026,9 +10026,17 @@ body.is-member .product-card--organic .org-chk-lock {
         products.html の部位サブタブ「内臓」(data-sub="offal") へ直接飛ばす。
         🔴 リンクの ?cat=beef&sub=offal は products.html の applyUrlFilter が読む。
            sub だけ変えると牛肉タブが開かないので cat と対で持つこと。
-        🔴 写真は商品写真の流用（黒背景）。veil が上に乗るので文字は読める。 -->
-   <a class="gate-card gate-card--wide gate-card--dark-art" href="products.html?cat=beef&amp;sub=offal">
-    <img class="gate-card-img" src="public/images/products/drive/harami-new.jpg?v=20261222a" style="object-position:center 50%;" alt="" loading="lazy" decoding="async">
+        🔴 発売前ゲートをカード6枚と同じ対で掛ける（data-limited-scope / -prestart）。
+           これが無いとマージした瞬間に導線だけ出て、押しても内臓タブが空っぽになる。
+           基準にしているのは「江田和牛タン」1品だが、6品とも limitedStartAt は
+           2026/12/23 00:00 でそろえてあるので、6枚のカードと同時に出る。
+           🔴 実際に出るのは 00:01:00（parseUntil が秒を :59 に補うため。P097 と同じ）。
+        🔴 写真は横長の帯用に作った offal-banner-2880x400.jpg。
+           商品写真（800×800）をそのまま敷くと、cover で中央の帯だけが引き伸ばされて
+           何の肉か分からなくなる。他の横長カード（お歳暮 2880×400）と同じ比率にそろえた。
+           左45%は veil が濃いので肉は右側に寄せてある。 -->
+   <a class="gate-card gate-card--wide gate-card--dark-art" href="products.html?cat=beef&amp;sub=offal" data-limited-scope="江田和牛タン" data-limited-prestart="江田和牛タン">
+    <img class="gate-card-img" src="public/images/products/drive/offal-banner-2880x400.jpg?v=20261222a" style="object-position:center 50%;" alt="" loading="lazy" decoding="async">
     <span class="gate-card-veil"></span>
     <span class="gate-card-body">
      <span class="gate-tag">OFFAL</span>
