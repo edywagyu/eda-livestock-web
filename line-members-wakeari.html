@@ -758,44 +758,19 @@ body{
          カードには出さない（2026-09-02 ryotaro指示）。 */
       desc: ''
     },
-    {
-      /* 通常品と比べていくら安いかを出す。相手は productId で指すだけで、
-         金額・差額は products のライブ値から毎回計算する（手書きの数字は置かない）。
-         相手が在庫0・非公開・内容量ちがいのときは比較ごと出ない。 */
-      compareTo: 'P006',
-      productId: 'P086', variantId: 'WAKEARI-BARA-YAKINIKU',
-      detailId: 'P086',
-      name: '訳ありバラ焼肉',
-      variant: '1袋 200g',
-      /* 🔴 在庫は田崎さんの指示待ちで 0 のまま。カードは「完売しました」になり
-         カートに入らない＝これが意図した状態。数が決まったら
-         products シートに行を足して stock を入れること（ここは取得失敗時の控え）。
-         🔴 まとめ買いの設定は無い＝赤字の「◯つ以上買うとさらにお得」は出ない。 */
-      price: 1650, listPrice: 0, stock: 0, limitedTotal: 0,
-      img: 'public/images/products/drive/yakiniku-brisket-2026.jpg',
-      /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P086)に置く。
-         カードには出さない（2026-09-02 ryotaro指示）。 */
-      desc: ''
-    },
-    {
-      /* 通常品と比べていくら安いかを出す。相手は productId で指すだけで、
-         金額・差額は products のライブ値から毎回計算する（手書きの数字は置かない）。
-         相手が在庫0・非公開・内容量ちがいのときは比較ごと出ない。 */
-      compareTo: 'P025',
-      productId: 'P087', variantId: 'WAKEARI-AKAMI-YAKINIKU',
-      detailId: 'P087',
-      name: '訳あり赤身焼肉',
-      variant: '1袋 200g',
-      /* 🔴 在庫は田崎さんの指示待ちで 0 のまま。カードは「完売しました」になり
-         カートに入らない＝これが意図した状態。数が決まったら
-         products シートに行を足して stock を入れること（ここは取得失敗時の控え）。
-         🔴 まとめ買いの設定は無い＝赤字の「◯つ以上買うとさらにお得」は出ない。 */
-      price: 2180, listPrice: 0, stock: 0, limitedTotal: 0,
-      img: 'public/images/products/drive/akami-yakiniku.jpg',
-      /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P087)に置く。
-         カードには出さない（2026-09-02 ryotaro指示）。 */
-      desc: ''
-    },
+    /* ===== 訳ありバラ焼肉（P086）／訳あり赤身焼肉（P087）は取り下げ =====
+       2026-12-28 田崎さん判断。正規品からの値引きを揃える検討の中で、この2品は
+       肉の原価だけでも赤字になる（赤身焼肉 ▲232円／バラ焼肉 ▲58円）ため販売を止める。
+       本番DB products の行は残す＝published を FALSE に変更済み（stock は実棚が
+       あるので 0 にしない：P087=2 / P086=1）。
+       🔴 このページは public_catalog の published を見ない（applyCatalog は
+          price と stock しか反映しない）ので、シートの published=FALSE だけでは
+          カードが消えない。カードを消すにはここの ITEMS から外すしかない。
+       🔴 PDPの直リンクは product.html の ENDED_PRODUCT_IDS に P086 / P087 を
+          足して塞いである。
+       🔁 戻すときは git history からこの2件の ITEMS を復元し、ENDED_PRODUCT_IDS
+          から外し、products シートの published を TRUE に戻す。
+       （products-master.js の P086 / P087 のデータは触っていない＝復帰用に残す。） */
     /* ===== 訳あり霜降り焼肉（P096）2026-12-03 田崎さん価格決裁 ¥1,800 =====
        🔴 name は products シート(本番DB)と1文字も変えない。GAS の在庫減算
           (decrementStockAfterOrder) と決済前チェック(validateStockBeforeCheckout)が
