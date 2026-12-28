@@ -1024,7 +1024,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 3700, weight: 150, stock: 0, temp: '冷凍',
+      price: 3370, weight: 150, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Fillet Steak',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1060,7 +1060,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 3000, weight: 200, stock: 0, temp: '冷凍',
+      price: 2620, weight: 200, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Marbled Slice',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1093,7 +1093,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 2980, weight: 200, stock: 0, temp: '冷凍',
+      price: 2410, weight: 200, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Lean Steak',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1126,7 +1126,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 3000, weight: 200, stock: 0, temp: '冷凍',
+      price: 2550, weight: 200, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Sirloin Steak',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1159,7 +1159,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 3000, weight: 150, stock: 0, temp: '冷凍',
+      price: 2480, weight: 150, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Misuji Steak',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1192,7 +1192,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 2200, weight: 200, stock: 0, temp: '冷凍',
+      price: 1840, weight: 200, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Lean Slice',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1225,7 +1225,7 @@
          決済が通る仕様なので、これが無いと止まらない）。
          在庫が決まったら products シートに行を足し、stock を入れ、
          ここの noPreorder を外すこと。 */
-      price: 1680, weight: 200, stock: 0, temp: '冷凍',
+      price: 1270, weight: 200, stock: 0, temp: '冷凍',
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Steak Cubes',
       /* 説明文は 2026-11-15 にレビュー担当の指摘を反映した版。
@@ -1357,7 +1357,7 @@
       stripePriceId: '',
       name: '訳あり赤身ステーキ 3枚セット', variant: '赤身ステーキ200g×3 計600g',
       /* price / stock は GAS(products シート)のライブ値で上書きされる。ここはフォールバック */
-      price: 6590, weight: 600, stock: 5, temp: '冷凍',
+      price: 7240, weight: 600, stock: 5, temp: '冷凍',
       /* 🔴 構成品は訳あり単品（P081）。正規品 P002 ではない。
           訳あり品は正規品と別枠在庫という決め（2026-11-15）に合わせる。
           ⚠️ セット1つで訳あり単品の在庫が3枚減る。P081 の在庫が3枚未満だと
@@ -1381,7 +1381,7 @@
       productId: 'P094', variantId: 'WAKEARI-SIRLOIN3', sku: 'EDA-WAKEARI-SIRLOIN3-600',
       stripePriceId: '',
       name: '訳ありサーロインステーキ 3枚セット', variant: 'サーロインステーキ200g×3 計600g',
-      price: 7770, weight: 600, stock: 2, temp: '冷凍',
+      price: 7660, weight: 600, stock: 2, temp: '冷凍',
       /* ⚠️ セット1つで P082 の在庫が3枚減る。P082 の在庫は 2026-11-29 時点で 2 枚。 */
       components: [
         { name: '訳ありサーロインステーキ', qty: 3 }
@@ -1404,7 +1404,7 @@
       name: '訳ありミスジステーキ 3枚セット', variant: 'ミスジステーキ150g×3 計450g',
       /* 🔴 ミスジだけ 150g 規格。3枚で 450g（他の2本は 600g）。
           2026-11-29 田崎さん決裁で「450g のまま・4枚600gにはしない」。 */
-      price: 8400, weight: 450, stock: 2, temp: '冷凍',
+      price: 7450, weight: 450, stock: 2, temp: '冷凍',
       /* ⚠️ セット1つで P083 の在庫が3枚減る。P083 の在庫は 2026-11-29 時点で 2 枚。 */
       components: [
         { name: '訳ありミスジステーキ', qty: 3 }
@@ -1494,7 +1494,7 @@
       productId: 'P096', variantId: 'WAKEARI-SHIMOFURI-YAKINIKU', sku: 'EDA-WAKEARI-SHIMOYAKI-200',
       stripePriceId: '',
       name: '訳あり霜降り焼肉', variant: '1袋 200g',
-      price: 1800, weight: 200, stock: 7, temp: '冷凍',
+      price: 1840, weight: 200, stock: 7, temp: '冷凍',
       /* 🚫 予約注文を受けない（在庫0のまま予約が通ると売り越す）。 */
       noPreorder: 'TRUE',
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Marbled Yakiniku',
@@ -1787,7 +1787,7 @@
       productId: 'P041', variantId: 'WAKEARI-KIRI', sku: 'EDA-WAKEARI-KIRI-200',
       stripePriceId: '',
       name: '訳あり切り落とし', variant: '1袋 200g',
-      price: 1200, weight: 200, stock: 20, temp: '冷凍',
+      price: 1130, weight: 200, stock: 20, temp: '冷凍',
       /* ⛔ 2026/11/04〜11/30 は販売停止（2026-11-04 田崎さん指示）。
          期間限定の P076「訳あり切り落とし 期間限定」(50パック) は、この P041 と
          同じ現物を売る。両方開けておくと同じ肉を二重に売り、しかも同じものが
