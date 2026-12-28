@@ -1469,7 +1469,18 @@ details[open] .pdp-detail-summary::after { content: '−'; }
        ここに戻す作業は要らない。恒久的に下げるときだけ 'P064' を書き戻すこと。 */
     'P058', 'P059', 'P060', 'P063', 'P065',
     /* 2026-11-21 田崎さん指示で非表示。shop/products のカードも撤去済み。 */
-    'P075'
+    'P075',
+    /* 2026-12-28 田崎さん判断で取り下げ。正規品からの値引きを揃える検討の中で、
+       この2品は肉の原価だけでも赤字になる（P087 赤身焼肉 ▲232円／P086 バラ焼肉 ▲58円）。
+       ・P086 訳ありバラ焼肉 / P087 訳あり赤身焼肉
+         本番DB products の published は FALSE にしたが、product.html は published を
+         見ないのでそれだけでは止まらない。stock も実棚があるため 0 にしていない
+         （P087=2 / P086=1）＝在庫でも止まらない。会員限定ページ
+         line-members-wakeari.html のカードは撤去済みで、残る導線は過去の公式LINE配信に
+         ある PDP 直リンクだけなので、ここに並べて塞ぐ。
+       🔁 戻すときはこの2つを外し、products の published を TRUE に戻し、
+          line-members-wakeari.html の ITEMS を git history から復元する。 */
+    'P086', 'P087'
   ];
   const product = all.find(p => p.productId === productId) || null;
   if (!product || ENDED_PRODUCT_IDS.indexOf(product.productId) >= 0) {
