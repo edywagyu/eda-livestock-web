@@ -75,10 +75,32 @@ jobs:
           old_path = pathlib.Path('public/data/stock-snapshot.json')
           if old_path.exists():
               try:
-                  prev = json.loads(old_path.read_text(encoding='utf-8')).get('products') or []
-                  zero_prev = sum(1 for p in prev if stock_of(p) <= 0)
-                  if zero_now - zero_prev > 20:
-                      sys.exit('在庫0の点数が %d → %d と急に増えた。異常とみなして更新しない。' % (zero_prev, zero_now))
+                  prev_doc = json.loads(old_path.read_text(encoding='utf-8'))
+                  prev = prev_doc.get('products') or []
+                  # 🔴 この急増チェックは「前回ぶんがまだ現役のとき」だけ意味がある。
+                  #    前回が古いと、比べる相手が止まったままなので差は開く一方で、
+                  #    一度ひっかかると二度と更新されないデッドロックになる
+                  #    （2026-11-15 に止まり、2026-12-29 まで43日間ずっと
+                  #      「37 → 58 と急に増えた」で失敗し続けていた）。
+                  #    フロントは generatedAt が古いスナップショットを捨てるので、
+                  #    現役でないものを守る意味は無い。STALE_MS を過ぎていたら
+                  #    比較せずに作り直す。
+                  STALE_MS = 2 * 60 * 60  # 秒。フロントの45分より余裕を持たせる
+                  prev_at = prev_doc.get('generatedAt') or ''
+                  fresh = False
+                  try:
+                      t = datetime.datetime.fromisoformat(prev_at.replace('Z', '+00:00'))
+                      age = (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds()
+                      fresh = (0 <= age < STALE_MS)
+                      print('前回ぶんの古さ: %.1f 分（現役=%s）' % (age / 60, fresh))
+                  except Exception as e:
+                      print('前回ぶんの生成時刻が読めない（比較をスキップ）:', e)
+                  if fresh:
+                      zero_prev = sum(1 for p in prev if stock_of(p) <= 0)
+                      if zero_now - zero_prev > 20:
+                          sys.exit('在庫0の点数が %d → %d と急に増えた。異常とみなして更新しない。' % (zero_prev, zero_now))
+                  else:
+                      print('前回ぶんが古いので急増チェックはスキップして作り直す。')
               except SystemExit:
                   raise
               except Exception as e:
