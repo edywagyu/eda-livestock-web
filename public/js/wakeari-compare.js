@@ -194,8 +194,12 @@
           ここが取り消し線を引いてよい唯一の条件（2026-12-29 の追記を参照）。
        🔴 <s> を引くのは比較相手の価格だけ。訳あり品の売価には引かない。
        売価はページ側の価格表示が赤字・大きく出すので、ここでは出さない。 */
+    /* 🔴 率が出せないとき（1%未満の差）は比較ごと出さない。出すと
+          「名前つきの取り消し線だけ」が残り、値下げと読まれる（2026-12-29 レビュー指摘）。 */
+    var off = offHtml(rp, p);
+    if (!off) return '';
     return '<span class="wk-lbl">通常の' + esc(reg.name) + '（' + esc(reg.variant) + '）</span>'
-         + '<s class="wk-was">' + yen(rp) + '</s>' + offHtml(rp, p);
+         + '<s class="wk-was">' + yen(rp) + '</s>' + off;
   }
 
   /* 同じ単品を qty 枚ぶん買った場合との比較（3枚セット用・2026-12-28）。
@@ -235,9 +239,11 @@
     if (!(total > p)) return '';
     /* 🔴 取り消し線を引くのは合計額だけ。単価と枚数には引かない
           （何をいくつ足した額かが読めなくなる＝算出の基礎が消える）。 */
+    var off = offHtml(total, p);
+    if (!off) return '';                      /* 率が出せないなら比較ごと出さない（上と同じ理由） */
     return '<span class="wk-lbl">通常の' + esc(reg.name) + '（' + esc(reg.variant) + '）'
          + yen(unit) + '×' + n + esc(counter) + '</span>'
-         + '<s class="wk-was">' + yen(total) + '</s>' + offHtml(total, p);
+         + '<s class="wk-was">' + yen(total) + '</s>' + off;
   }
 
   window.edaWakeariCompare = {

@@ -165,11 +165,14 @@ body{
 .card-compare{font-size:12px;line-height:1.4;color:var(--muted);margin:0 0 2px;}
 /* 比較を出している品の売価は赤字（2026-11-15 田崎さん指示）。#C8102E はサイト共通の --color-red。 */
 .price-now-sale{color:#C8102E !important;}
-/* 「通常のヒレステーキ（1枚 150g） ¥4,750」を小さく1行で、売価のすぐ上に出す。
-   取り消し線は金額(.wk-was)にだけ引く。
+/* 「通常のヒレステーキ（1枚 150g） ¥4,750（取り消し線） 29％オフ」を小さく1行で、
+   売価（赤・大きく）のすぐ上に出す。取り消し線は金額(.wk-was)にだけ引く。
    🔴 比較相手の商品名と内容量(.wk-lbl)を消さないこと。消すと「この商品が
       値下げされた」と読め、別商品との比較なので二重価格表示（有利誤認）になる。 */
-.card-compare .wk-lbl{color:var(--muted);margin-right:5px;}
+/* 🔴 .wk-lbl は取り消し線を合法にしている唯一の要素（どの商品の価格に線を引いたか）。
+      行の中でいちばん弱い見た目にすると、別商品の比較という打消しが働かず
+      同一商品の値下げと読まれる。本文色＋600 で保つこと（2026-12-29 レビュー指摘）。 */
+.card-compare .wk-lbl{color:var(--ink);font-weight:600;margin-right:5px;}
 /* 取り消し線つきの定価。
    ⚠️ 2026-12-28 は「取り消し線を使わない」方針だったが、**2026-12-29 田崎さん指示に
       より上書き**。商品名＋内容量を必ず添えることを条件に、取り消し線つき定価＋
@@ -475,7 +478,7 @@ body{
 <script src="public/js/member-gate.js" defer></script>
 <script src="public/data/pdp-content.js?v=2026-12-22-536-p004-cut"></script>
 <script src="public/js/member-extras.js?v=005"></script>
-<script src="public/js/wakeari-compare.js?v=006"></script>
+<script src="public/js/wakeari-compare.js?v=007"></script>
 <script>
 (function () {
   'use strict';
