@@ -433,6 +433,29 @@
 
       if (!info) { if (ribbon) ribbon.remove(); return; }
 
+      /* 🔴 2026-12-29 田崎さん指示: 在庫0で売り切れているカードでは、右上の
+         「完売しました」ピルを出さない。左上の赤い「在庫切れ」バッジ
+         (stockBadgeInit が stock===0 のときに付ける .stock-badge-overlay) と
+         ボタンの「在庫切れ」で既に伝わっており、同じことを3箇所に出していた。
+
+         消すのはこの1ケースだけ。次は巻き込まないこと＝必ず残す:
+           ・info.upcoming      … 「◯/◯発売」の予告（左上バッジは出ない）
+           ・info.stock > 0     … 「ただいま他のお客様が確保中」（30分で戻る／完売ではない）
+           ・info.closed        … 販売停止。下の closed 分岐で左上バッジを外して
+                                  右上だけ残す作りなので、ここで消すと無表示になる
+         ＝「左上の在庫切れバッジが出ている場面」でだけ右上を省く。
+         判定は DOM の有無ではなく stockBadgeInit と同じ stock===0 のデータで行う
+         （どちらが先に走っても結果が変わらないようにするため）。 */
+      if (!info.upcoming && !info.closed && info.stock <= 0) {
+        if (ribbon) ribbon.remove();
+        setCountdownEl(card.querySelector('.product-card-img') || card, null);
+        /* 発売前から在庫0に変わった場合に予告の見せ方が残らないよう後始末だけはする */
+        card.classList.remove('limited-upcoming');
+        var buy0 = card.querySelector('.product-buy');
+        if (buy0) buy0.removeAttribute('data-upcoming-label');
+        return;
+      }
+
       if (!ribbon) {
         var host = card.querySelector('.product-card-img') || card;
         host.style.position = host.style.position || 'relative';
