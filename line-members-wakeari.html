@@ -573,12 +573,18 @@ body{
           2026-12-29 時点の構成品在庫 20袋 → 6セット。
        🔴 「残り◯セット」は出さない（2026-08-31 / 2026-10-11 田崎さん決裁）。
           showLeft は付けない。出るのは締切の日時だけ。
-       🔴 variants の t は '1セット'。GAS の variantUnits_ は variant の文字列しか
-          見ないので 1口として数え、そこから BOM が構成品を3袋引く。
-          ⚠️ 商品名のほうに「3つ」が入っているが、口数の判定は variant だけを
-             見るので二重に引かれることはない（gas/Code.gs 2695行 variantUnits_）。
+       🔴 variants は持たせない（訳あり7品と同じ既定に乗せる）。currentVariant が
+          { t: it.variant, p: it.price, n: 1 } を返すので、価格は public_catalog の
+          ライブ値がそのまま使われ、カート行の variant は商品詳細ページから入れた
+          ときと同じ '切り落とし200g×3 計600g' になる＝カート行が割れない。
+          ⚠️ 商品名に「3つ」が入っているが、口数の判定 variantUnits_
+             （gas/Code.gs 2695行）は variant の文字列しか見ないので1口のまま。
+             variant 側にも「3つセット」「3つ」は入っていない（×3 は読まれない）。
              この前提が崩れると1セットで9袋引かれるので、name と variant の
              どちらを読むかを変えないこと。
+       🔴 内容量（3袋・600g）は baseNote で商品名の下に出す。このページは
+          it.variant を一覧に出さない仕様なので、baseNote が無いと「通常価格
+          ¥4,800（＝¥1,600×3袋）」と比べている前提が画面に1文字も出ない。
        🧮 比較は「通常の切り落とし（P005 ¥1,600）3袋ぶん」との対比。
           compareToQty は必ず書く（wakeari-compare.js は既定値を持たない）。
           相手が在庫0・非公開なら比較ごと出ない。 */
@@ -603,14 +609,14 @@ body{
       detailId: 'P100',
       name: '訳あり切り落とし 3つセット',
       variant: '切り落とし200g×3 計600g',
+      baseNote: '切り落とし200g×3 計600g',
       /* price / stock は public_catalog のライブ値で上書きされる（ここは控え）。
          stock の控えは 2026-12-29 時点で作れるセット数（構成品20袋 ÷ 3）。 */
       price: 3400, listPrice: 0, stock: 6, limitedTotal: 0,
       img: 'public/images/products/drive/kiriotoshi-2026.jpg',
       /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P100)に置く
          （2026-09-02 ryotaro指示。カードには出さない）。 */
-      desc: '',
-      variants: [ { t: '1セット', p: 3400, n: 1 } ]
+      desc: ''
     },
     {
       /* 通常品と比べていくら安いかを出す。相手は productId で指すだけで、
