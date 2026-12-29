@@ -2497,7 +2497,7 @@ function sauceAddonHtml() {
   '</div>' +
  '</div>';
 }
-/* 📅 予約注文（売り切れ商品）。public/js/preorder.js が出す
+/* 📅 お届け日の床（products シートの shipFrom）。public/js/preorder.js が出す
    { items:[{title,label,iso,date}], date, iso, label }。無ければ date:null。
    これが入っているとお届け希望日の下限が 予約日 まで上がり、注意書きが出る。 */
 var gPreorder = { items: [], date: null, iso: '', label: '' };
@@ -3087,15 +3087,17 @@ async function checkCartStock() {
    const t = it.title || '';
    need[t] = (need[t] || 0) + _variantUnits(it.variant) * (it.qty || 1);
   });
-  /* 📅 在庫0の品は「買えない」ではなく「予約」として通す（2026-09-07 田崎さん決定）。
-     在庫が1以上あるのに数が足りないケース（残り1点に2点）は従来どおり止める。 */
+  /* 📅 お届け日に床がある商品（products シートの shipFrom）をカートから拾う。
+     🔴 在庫0の予約受付は 2026-12-29 田崎さん指示で廃止した。preorder.js の
+        dateFor() が在庫0に null を返すので forCart の結果にも入らず、
+        下の gStockBlocked に積まれて注文ボタンが止まる＝売り切れ扱いになる。 */
   gPreorder = (window.EDA_PREORDER)
     ? window.EDA_PREORDER.forCart(cartItems, list)
     : { items: [], date: null, iso: '', label: '' };
   var preTitles = {};
   gPreorder.items.forEach(function (b) { preTitles[b.title] = true; });
   gStockBlocked = Object.keys(need).filter(function (t) {
-   if (preTitles[t]) return false;                                  // 予約で受けるので止めない
+   if (preTitles[t]) return false;                                  // shipFrom の床だけの商品（在庫はある）
    return (t in stock) && !isNaN(stock[t]) && stock[t] < need[t];   // 台帳に無い商品は判定しない
   }).map(function (t) { return { title: t, need: need[t], stock: stock[t] }; });
   var _closedTitles = {};
@@ -5215,7 +5217,7 @@ try { scheduleRepeatShipCheck(); } catch (e) {}
 </script>
 
 <script src="public/js/sale-close.js?v=009"></script>
-<script src="public/js/preorder.js?v=008"></script>
+<script src="public/js/preorder.js?v=009"></script>
 <script src="public/js/reward-count.js?v=001" defer></script>
 <script src="public/js/gift-notice.js?v=20261210b" defer></script>
 <script src="public/js/analytics.js?v=006" defer></script>

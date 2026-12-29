@@ -9689,7 +9689,7 @@ body.is-member .product-card--organic .org-chk-lock {
 <link rel="stylesheet" href="public/css/mobile-modern.css?v=20260812k">
 <link rel="stylesheet" href="public/css/go-checkout.css?v=20261210a">
 <script src="public/js/sale-close.js?v=009"></script>
-<script src="public/js/preorder.js?v=008"></script>
+<script src="public/js/preorder.js?v=009"></script>
 <script src="public/js/geo-restrict.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11753,11 +11753,9 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  const stock = getStockForTitle(title);
  const addUnits = variantUnits(variant) * qtyToAdd;
  const currentUnits = currentCartUnits(title);
- /* 📅 在庫0でも「次回最短お届け日」を出せる品は予約として通す（2026-09-07 田崎さん決定）。
-    残り1点しかない品の「上限」は従来どおり効かせる＝ここで抜くのは在庫0のときだけ。 */
- const _pre = (stock <= 0 && window.EDA_PREORDER)
-   ? window.EDA_PREORDER.dateFor(getProductByTitle(title)) : null;
- if (!_pre && currentUnits + addUnits > stock) {
+ /* 🔴 2026-12-29 予約受付を廃止。在庫0の抜け道（予約として通す）は外した。
+    在庫の上限は在庫0でも残り1点でも、同じようにここで効く。 */
+ if (currentUnits + addUnits > stock) {
  const remaining = Math.max(0, stock - currentUnits);
  if (remaining === 0) {
  alert(`「${title}」は在庫切れです。\n再入荷をお待ちください。`);
@@ -12507,27 +12505,15 @@ body:not(.is-member) .product-card--organic-wagyu .organic-wagyu-price {
  card.querySelectorAll('.stock-badge-overlay').forEach(el => el.remove());
 
  if (stock === 0) {
- /* 📅 売り切れ。予約が受けられる（＝次回最短お届け日が出せる）なら、
-    カードは消さず後ろに下げたまま日付だけ出して、ボタンは生かす。
-    日付が出せないときだけ従来どおり「在庫切れ」で止める。 */
- const preLabel = window.EDA_PREORDER
-   ? window.EDA_PREORDER.labelFor(masterByTitle[title] || { stock: 0 }) : '';
+ /* 🔴 売り切れ。カードは後ろに下げたまま「在庫切れ」でボタンを止める。
+    2026-12-29 田崎さん指示で在庫0の予約受付を廃止したため、ここで
+    「◯月◯日〜お届け／予約可」を出してボタンを生かす分岐は取り除いた。 */
  const b = document.createElement('div');
- b.className = 'stock-badge-overlay ' + (preLabel ? 'stock-preorder' : 'stock-out');
- b.textContent = preLabel ? (preLabel.replace(/（.）$/, '') + '〜お届け／予約可') : '在庫切れ';
+ b.className = 'stock-badge-overlay stock-out';
+ b.textContent = '在庫切れ';
  card.appendChild(b);
  const btn = card.querySelector('.btn-add-cart');
- if (btn && preLabel) {
- /* 予約可＝通常商品とまったく同じボタン。止めていたなら戻す */
- if (btn.dataset.stockDisabled === '1') {
- btn.disabled = false;
- btn.style.opacity = '';
- btn.style.cursor = '';
- delete btn.dataset.stockDisabled;
- if (typeof btn._edaRefreshLabel === 'function') btn._edaRefreshLabel();
- else if (btn.textContent.trim() === '在庫切れ') btn.textContent = 'カートに追加';
- }
- } else if (btn) {
+ if (btn) {
  btn.disabled = true;
  btn.textContent = '在庫切れ';
  btn.style.opacity = '0.5';
