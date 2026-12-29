@@ -1881,11 +1881,24 @@
             ここの値を引き継ぐので、シート操作なしで効く。
          🔴 会員限定ページ 2枚（line-members.html / line-members-wakeari.html）は
             limited-stock.js を読み込まないので別口。各カードの endAt で閉じてある。
-         ⏪ 12/1 以降の後片付け（売れ行きには影響しないが、やっておくと綺麗）:
-            下の limitedTotal / limitedStartAt の2行と、会員ページ2枚の endAt 行を削除。
-            2行を残したままだと P041 の商品詳細ページに限定品の残数バナーが出る。 */
-      limitedTotal: 30,
-      limitedStartAt: '2026/12/01 00:00',
+         ✅ 2026-12-29 に後片付け済み（下の「限定枠を外した」コメントを参照）。 */
+      /* 🧹 2026-12-29 limitedTotal / limitedStartAt の2行を外した。理由は2つ。
+         ① 在庫を 0 → 20 に戻した（P100「訳あり切り落とし 3つセット」の構成品に
+            するため）。limitedTotal が生きていると limited-stock.js が対象に拾い、
+            product.html?id=P041 に「残り20袋」の残数バナーが出てしまう。
+         ② 「残り◯個」「◯個限定」は出さないのが田崎さんの決裁
+            （2026-08-31 / 2026-10-11）。訳あり単品 P079〜P085 も limitedTotal: 0 で
+            残り表示を出さない形にそろえてあり、P041 だけ出るのは決裁違反になる。
+         🔴 limitedStartAt '2026/12/01 00:00' は P076 と二重販売しないための
+            発売前ゲートで、会期はとうに過ぎている（今日は 2026-12-29）。
+            残しても効かないが、limitedTotal を外すと limited-stock.js の対象から
+            外れて期間制御そのものが働かなくなるので、誤解を残さないよう一緒に外した。
+         🔴 limitedSoldOutAt / limitedUntil はもともと入っていない（確認済み）。
+         🔴 本番 products シートの P041（published TRUE / stock 20）は触っていない。
+         ⏪ 再び期間限定で売るときは limitedTotal を 1 以上にして
+            limitedStartAt / limitedSoldOutAt / limitedUntil を入れ直すこと。
+            ただし limitedTotal > 0 にすると残数バナーが出るので、出さない決裁が
+            生きているあいだは data-limited-left を使わない形にすること。 */
       category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Kiriotoshi',
       description: '江田和牛の切り落としを200gずつ脱気包装にしました。冷凍する過程で表面の色が濃くなった部分が混ざるため、通常の切り落とし 200g ¥1,600 より1袋400円お安くしています。中身は同じ江田和牛です。煮込み、炒め、丼にそのまま使えます。2枚目が実際の商品の一例です。',
       images: [
