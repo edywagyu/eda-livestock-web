@@ -474,8 +474,15 @@
   /* ④' 締切後の商品詳細ページ＝購入導線ごと閉じる。
      一覧やバナーから消えても product.html?id=… の直リンク（LINE配信・SNS・履歴）は生きているので、
      ここを塞がないと翌日以降も「限定」品が普通に買えてしまう。 */
+  /* 🔴 '#pdpWakeariCompare' を含めること（2026-12-28 レビュー指摘）。
+     訳あり品の「通常の◯◯ ¥◯ より ◯%お安く」は、買えない商品に出すと
+     「買えないものを安いと宣伝する」ことになる。product.html 側にも
+     #limitedEndedNote を見て出さないガードがあるが、あちらは
+     pdpApplyWakeariCompare() がこの関数より後に走ることが前提＝順序依存。
+     ここで要素ごと隠せば、どちらが先でも結果が変わらない。 */
   var PDP_HIDE = ['#variantSection', '.pdp-qty-section', '.pdp-cta-section',
-                  '#pdpStockNote', '#pdpSubscriptionUpsell', '#pdpGiftOption', '#stickyCta'];
+                  '#pdpStockNote', '#pdpSubscriptionUpsell', '#pdpGiftOption', '#stickyCta',
+                  '#pdpWakeariCompare'];
 
   function closePdpSales(state) {
     if (document.getElementById('limitedEndedNote')) return;   /* 二重実行しない */
