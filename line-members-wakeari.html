@@ -169,7 +169,14 @@ body{
    🔴 比較相手の商品名と内容量(.wk-lbl)を消さないこと。消すと「この商品が
       値下げされた」と読め、別商品との比較なので二重価格表示（有利誤認）になる。 */
 .card-compare .wk-lbl{color:var(--muted);margin-right:5px;}
+/* ⚠️ .wk-was は 2026-12-28 以降 wakeari-compare.js が出力しない（取り消し線をやめた）。
+   入れ替えの途中で古いJSがキャッシュから動いたときのために残してある。 */
 .card-compare .wk-was{color:var(--muted);text-decoration:line-through;}
+/* 「◯%お安く」（2026-12-28 田崎さん決裁）。既存の .price-off と同じ赤を使うが、
+   バッジにはしない＝比較相手の商品名・内容量・価格と地続きの1行に見せるため
+   （率だけが独り歩きすると算出の基礎を欠く。wakeari-compare.js 冒頭の根拠を参照）。
+   🔴 この要素だけを別の場所へ動かさないこと。 */
+.card-compare .wk-off{color:#C0392B;font-weight:700;margin-left:4px;white-space:nowrap;}
     .card-detail{display:inline-block;font-size:13px;color:var(--forest);text-decoration:underline;text-underline-offset:2px;margin:0 0 14px;}
 .price-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
 .price-was{font-size:14px;color:var(--muted);text-decoration:line-through;}
@@ -462,7 +469,7 @@ body{
 <script src="public/js/member-gate.js" defer></script>
 <script src="public/data/pdp-content.js?v=2026-12-22-536-p004-cut"></script>
 <script src="public/js/member-extras.js?v=005"></script>
-<script src="public/js/wakeari-compare.js?v=004"></script>
+<script src="public/js/wakeari-compare.js?v=005"></script>
 <script>
 (function () {
   'use strict';
@@ -512,6 +519,13 @@ body{
     {
       anchor: 'wakeari-misuji-steak3',
       productId: 'P095', variantId: 'WAKEARI-MISUJI3',
+      /* 🧮 比較は「通常の単品ステーキ◯枚分」との対比で出す（2026-12-28 田崎さん決裁）。
+         同じ部位の「3枚セット」の通常品はシートに無いので、単品×枚数の合計と比べる。
+         compareToQty は必ず書くこと（wakeari-compare.js は既定値を持たず、
+         無ければ比較ごと出さない）。中身の枚数と違う数を書くと嘘になる。
+         相手が在庫0・非公開のときは比較ごと出ない＝今は3品とも出ない
+         （P023/P001/P002 の在庫が0のため）。在庫が入れば自動で出る。 */
+      compareTo: 'P023', compareToQty: 3,
       detailId: 'P095',
       name: '訳ありミスジステーキ 3枚セット',
       variant: 'ミスジステーキ150g×3 計450g',
@@ -533,6 +547,13 @@ body{
     {
       anchor: 'wakeari-sirloin-steak3',
       productId: 'P094', variantId: 'WAKEARI-SIRLOIN3',
+      /* 🧮 比較は「通常の単品ステーキ◯枚分」との対比で出す（2026-12-28 田崎さん決裁）。
+         同じ部位の「3枚セット」の通常品はシートに無いので、単品×枚数の合計と比べる。
+         compareToQty は必ず書くこと（wakeari-compare.js は既定値を持たず、
+         無ければ比較ごと出さない）。中身の枚数と違う数を書くと嘘になる。
+         相手が在庫0・非公開のときは比較ごと出ない＝今は3品とも出ない
+         （P023/P001/P002 の在庫が0のため）。在庫が入れば自動で出る。 */
+      compareTo: 'P001', compareToQty: 3,
       detailId: 'P094',
       name: '訳ありサーロインステーキ 3枚セット',
       variant: 'サーロインステーキ200g×3 計600g',
@@ -549,6 +570,13 @@ body{
     {
       anchor: 'wakeari-akami-steak3',
       productId: 'P093', variantId: 'WAKEARI-AKAMI-STEAK3',
+      /* 🧮 比較は「通常の単品ステーキ◯枚分」との対比で出す（2026-12-28 田崎さん決裁）。
+         同じ部位の「3枚セット」の通常品はシートに無いので、単品×枚数の合計と比べる。
+         compareToQty は必ず書くこと（wakeari-compare.js は既定値を持たず、
+         無ければ比較ごと出さない）。中身の枚数と違う数を書くと嘘になる。
+         相手が在庫0・非公開のときは比較ごと出ない＝今は3品とも出ない
+         （P023/P001/P002 の在庫が0のため）。在庫が入れば自動で出る。 */
+      compareTo: 'P002', compareToQty: 3,
       detailId: 'P093',
       name: '訳あり赤身ステーキ 3枚セット',
       variant: '赤身ステーキ200g×3 計600g',
@@ -1057,7 +1085,12 @@ body{
           基準の口数ぶんの金額なので、1口の内容量と並べると比較が食い違う。 */
     var baseN = baseVar ? (Number(baseVar.n) || 1) : 1;
     if (it.compareTo && window.edaWakeariCompare && !ended && !upcoming && baseN === 1) {
-      cmpHtml = window.edaWakeariCompare.html(LIVE_BY_PID[it.compareTo], showPrice, it.variant);
+      /* 🧮 compareToQty を持つ品（3枚セット）は「単品×枚数の合計」と比べる
+         （2026-12-28 田崎さん決裁）。持たない品は従来どおり内容量の一致で比べる。
+         どちらも相手が在庫0・非公開なら比較ごと出ない。 */
+      cmpHtml = (Number(it.compareToQty) > 1)
+        ? window.edaWakeariCompare.htmlMultiple(LIVE_BY_PID[it.compareTo], showPrice, it.compareToQty)
+        : window.edaWakeariCompare.html(LIVE_BY_PID[it.compareTo], showPrice, it.variant);
     }
     /* 比較が出る品は売価を赤字にする（2026-11-15 田崎さん指示）。 */
     var cmpOn = !!cmpHtml;

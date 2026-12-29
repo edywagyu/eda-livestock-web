@@ -19,9 +19,60 @@
      比較相手が何かを示すこの部分ではない。
    ・「→」のような値下げを思わせる記号は使わない（同じ商品が値下げされたと読める）。
    ・「通常価格」「定価」「◯%OFF」は使わない（P074 / P076 の書き方に合わせる）。
+     ⚠️ 2026-12-28 田崎さん決裁で、この行のうち「オフ率を出さない」部分だけ上書きされた。
+        下の【2026-12-28 追記】を参照。「通常価格」「定価」を使わないことと、
+        取り消し線・「→」を使わないことは、これまでどおり生きている。
    ・金額は products のライブ値から毎回計算する。手書きの数字は置かない。
    ・税込であることはページ側で明示する（一覧は冒頭の「表示価格はすべて税込です。」、
      商品ページは価格直下の「表示価格はすべて税込 / 別途 送料…」）。ここには書かない。
+
+   ============================================================
+   【2026-12-28 田崎さん決裁】訳あり品に「通常品と比べて何%安いか」を出す
+   ------------------------------------------------------------
+   これまでは「◯%OFF」を一切出さない運用だった（上の行）。2026-12-28 に
+   田崎さんの判断で、オフ率を出す方針へ変更した。既存の記述は消さず残してある。
+
+   🔴 ただし「29%OFF」を裸で置くことは引き続きしない。オフ率は必ず
+      「何と比べて安いのか」＝比較相手の商品名・内容量・現在価格と
+      同じ1行の中に置く。根拠は消費者庁「不当な価格表示についての
+      景品表示法上の考え方」:
+        ・第4-1(1)ア なお書き … 実際に販売している2つの異なる商品の
+          現在価格どうしの比較は、それが明確なら問題ない。
+          ＝だから比較相手の商品名と内容量は絶対に落とさない（上の行と同じ）。
+        ・第5-1(1) … 算出の基礎を明らかにしない、あいまいな有利さの表示は
+          不当表示になる。＝「29%お安く」だけを単独で置かない。
+          相手の価格を同じ場所に出し、割る数が読み取れる形にする。
+
+   🔴 変更点は2つだけ。
+      ① 取り消し線（<s class="wk-was">）をやめた。別商品の価格に線を引くと
+         「この商品が値下げされた」と読める＝ここは残す線だった（上の行）。
+         相手の価格は線を引かずにそのまま出す。
+         ⚠️ CSS の .wk-was は消していない。入れ替えの途中で古い
+            wakeari-compare.js がキャッシュから動いても崩れないようにするため。
+      ② 末尾に「◯%お安く」を足した。率は必ず切り捨て（Math.floor）＝
+         実際より大きい数字を出さない。1%未満になるときは率を出さない。
+
+   🔴 「◯%OFF」ではなく「◯%お安く」と書く。OFF の語は同一商品の値下げを
+      指す言い回しとして定着していて、別商品との比較で使うと誤読されるため。
+   🔴 税込であることはページ側の既存表記で担保する（一覧＝冒頭の
+      「表示価格はすべて税込です。」／商品ページ＝価格直下の「表示価格はすべて税込」）。
+      ここに（税込）を足すと、カード本体の価格が税抜と読まれかねない
+      （2026-11-15 レビュー指摘。line-members-wakeari.html の tax-note のコメント）。
+   🔴 訳あり品の売価そのものはここでは出さない（従来どおり）。すぐ下に
+      ページ側が赤字で大きく出しているので、同じ金額を2回書かない。
+      ＝画面上は「比較の1行（小さい）／売価（大きい赤字）」の2段になる。
+
+   🧮 3枚セット（P093/P094/P095）の比較 — htmlMultiple()
+      同じ部位の「3枚セット」に対応する通常品はシートに無い。比較できるのは
+      通常の単品ステーキ3枚ぶんの合計。構成が「同じ単品×3」で、単品が
+      いま実際に買える（在庫あり・公開中）ときに限り、計算過程を画面に出す:
+        通常のミスジステーキ（1枚 150g）¥3,500 の3枚分 ¥10,500 より 29%お安く
+      単価・枚数・合計の3つを出すので第5-1(1)の「算出の基礎」を満たす。
+      単品が買えないときは比較ごと出さない（下の出さない条件は全部そのまま効く）。
+      🔴 内容量の同値チェックだけは単純一致にできない（セットは '◯g×3 計◯g'）。
+         代わりに「単品の内容量 × 枚数」を文章に書き出して読み手に示す。
+         だから qty は呼び出し側が明示すること。既定値で勝手に3にしない。
+   ============================================================
 
    🔴 出さない条件（どれか1つでも当たれば比較ごと出さない）
    ・ライブ値がまだ来ていない ＝ 同梱マスターの古い価格・在庫で書かない
@@ -64,25 +115,82 @@
     return !!(m && typeof m.version === 'string' && m.version.indexOf('gas-') === 0);
   }
 
+  /* 比較相手として使ってよい通常品か。冒頭の「出さない条件」をまとめたもの。
+     🔴 ここは景表法の要件そのもの（実際に販売している商品の現在価格でないと
+        比較対象にできない）。ゆるめないこと。 */
+  function usable(reg) {
+    if (!reg) return false;
+    var pub = reg.published;
+    if (!(pub === true || String(pub).trim().toUpperCase() === 'TRUE')) return false;
+    if (reg.comingSoon === true || String(reg.comingSoon).trim().toUpperCase() === 'TRUE') return false;
+    if (limitedClosed(reg)) return false;
+    if (!(Number(reg.stock) > 0)) return false;          /* いま買えない＝比較しない */
+    return true;
+  }
+
+  /* オフ率。切り捨て＝実際より大きい数字を出さない。1%未満なら出さない。 */
+  function offPct(regTotal, price) {
+    var pct = Math.floor((1 - (Number(price) || 0) / (Number(regTotal) || 0)) * 100);
+    return (isFinite(pct) && pct >= 1) ? pct : 0;
+  }
+
+  /* 「◯%お安く」。率が出せないときは空文字（＝比較相手の価格だけ出る）。 */
+  function offHtml(regTotal, price) {
+    var pct = offPct(regTotal, price);
+    return pct ? '<span class="wk-off">' + pct + '%お安く</span>' : '';
+  }
+
   /* reg     … 比較する通常品のライブ行（name / variant / price / stock / published）
      price   … 訳あり品のいまの売価（1口ぶん）
-     variant … 訳あり品の内容量（reg.variant と一致しなければ出さない） */
+     variant … 訳あり品の内容量（reg.variant と一致しなければ出さない）
+
+     出る形（2026-12-28 田崎さん決裁）:
+       通常の霜降スライス（1袋 200g）¥3,700 より 29%お安く */
   function html(reg, price, variant) {
-    if (!reg) return '';
-    var pub = reg.published;
-    if (!(pub === true || String(pub).trim().toUpperCase() === 'TRUE')) return '';
-    if (reg.comingSoon === true || String(reg.comingSoon).trim().toUpperCase() === 'TRUE') return '';
-    if (limitedClosed(reg)) return '';
-    if (!(Number(reg.stock) > 0)) return '';
+    if (!usable(reg)) return '';
     var rp = Number(reg.price) || 0;
     var p  = Number(price) || 0;
     if (!(rp > p)) return '';
     if (String(reg.variant || '').trim() !== String(variant || '').trim()) return '';
     /* 🔴 商品名と内容量は絶対に消さないこと（冒頭の注意書きのとおり）。
-       取り消し線は金額にだけ引く。売価はページ側の価格表示が赤字で出す。 */
-    return '<span class="wk-lbl">通常の' + esc(reg.name) + '（' + esc(reg.variant) + '）</span>'
-         + '<s class="wk-was">' + yen(rp) + '</s>';
+       🔴 取り消し線は引かない（2026-12-28）。別商品の価格に線を引くと
+          「この商品が値下げされた」と読める。
+       売価はページ側の価格表示が赤字で出すので、ここでは出さない。 */
+    return '<span class="wk-lbl">通常の' + esc(reg.name) + '（' + esc(reg.variant) + '）'
+         + yen(rp) + ' より</span>' + offHtml(rp, p);
   }
 
-  window.edaWakeariCompare = { html: html, liveReady: liveReady };
+  /* 同じ単品を qty 枚ぶん買った場合との比較（3枚セット用・2026-12-28）。
+     reg   … 通常品の単品のライブ行
+     price … セットのいまの売価
+     qty   … セットに入っている枚数。呼び出し側が明示すること（既定値を持たない）
+
+     出る形:
+       通常のミスジステーキ（1枚 150g）¥3,500 の3枚分 ¥10,500 より 29%お安く
+
+     🔴 単価・枚数・合計を全部出すのは、消費者庁の考え方 第5-1(1)が求める
+        「算出の基礎」を画面上で読み取れるようにするため。どれか1つでも
+        省いたら、この関数は使ってはいけない。
+     🔴 内容量の一致チェックは単純比較ができない（セット側は '◯g×3 計◯g'）。
+        代わりに単品の内容量と枚数を文章に出して読み手に判断させる。
+        ＝ qty がセットの実際の枚数と違うと嘘になる。呼び出し側の責任。 */
+  function htmlMultiple(reg, price, qty) {
+    var n = Number(qty);
+    if (!isFinite(n) || n < 2) return '';     /* 既定で3にしない＝明示が無ければ出さない */
+    if (!usable(reg)) return '';
+    var unit  = Number(reg.price) || 0;
+    var total = unit * n;
+    var p     = Number(price) || 0;
+    if (!(total > p)) return '';
+    if (!reg.variant) return '';              /* 内容量が書けないなら出さない */
+    return '<span class="wk-lbl">通常の' + esc(reg.name) + '（' + esc(reg.variant) + '）'
+         + yen(unit) + ' の' + n + '枚分 ' + yen(total) + ' より</span>'
+         + offHtml(total, p);
+  }
+
+  window.edaWakeariCompare = {
+    html: html,
+    htmlMultiple: htmlMultiple,
+    liveReady: liveReady
+  };
 })();

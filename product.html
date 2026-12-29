@@ -240,7 +240,13 @@ h1, h2, h3, h4 { font-weight: 500; margin: 0; }
   margin: 0 0 2px;
 }
 .pdp-wakeari-compare .wk-lbl { color: var(--color-ink-muted); margin-right: 6px; }
+/* ⚠️ .wk-was は 2026-12-28 以降 wakeari-compare.js が出力しない（取り消し線をやめた）。
+   入れ替えの途中で古いJSがキャッシュから動いたときのために残してある。 */
 .pdp-wakeari-compare .wk-was { color: var(--color-ink-muted); text-decoration: line-through; }
+/* 「◯%お安く」（2026-12-28 田崎さん決裁）。比較相手の商品名・内容量・価格と
+   同じ1行に置くこと。率だけを切り離すと算出の基礎を欠く
+   （根拠は public/js/wakeari-compare.js 冒頭）。 */
+.pdp-wakeari-compare .wk-off { color: var(--color-red); font-weight: 700; margin-left: 4px; white-space: nowrap; }
 /* 比較を出している訳あり品は売価を赤字にする（2026-11-15 田崎さん指示）。 */
 .pdp-price.pdp-price-sale { color: var(--color-red); }
 
@@ -1402,7 +1408,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 <script src="public/data/products-master.js?v=2026-12-22-536-p004-cut"></script>
 <script src="public/data/pdp-content.js?v=2026-12-22-536-p004-cut"></script>
 <script src="public/js/cut-map.js?v=2026-12-22a"></script>
-<script src="public/js/wakeari-compare.js?v=004"></script>
+<script src="public/js/wakeari-compare.js?v=005"></script>
 <script>
 /* ============================================================
    Product Detail Page — 動的レンダリング
@@ -2532,6 +2538,13 @@ function pdpApplyWakeariCompare() {
   el.innerHTML = '';
   paint(false);
   if (!cur || !cur.compareToId || !window.edaWakeariCompare) return;
+  /* 🔴 もう買えない品には比較も「◯%お安く」も出さない（2026-12-28）。
+     limited-stock.js の closePdpSales が購入導線を閉じた商品ページで
+     「29%お安く」だけが残ると、買えないものを安いと宣伝することになる。
+     印は closePdpSales が挿す #limitedEndedNote。こちらは limited-stock.js の
+     あとにも products-loader.js から呼び直されるので、ここで毎回見る。
+     ⚠️ ENDED_PRODUCT_IDS で伏せた商品はそもそも価格ごと非表示なので対象外。 */
+  if (document.getElementById('limitedEndedNote')) return;
   /* 🔴 ライブ値が来るまでは出さない（2026-11-15 レビュー指摘）。同梱マスターの
      通常品は価格も在庫も古く、在庫0の品を「通常 ¥◯」と書いてしまうため。
      products-loader.js が値を入れたあと pdpApplyStock() から呼び直される。 */
@@ -2540,7 +2553,11 @@ function pdpApplyWakeariCompare() {
   const reg = all.find(p => p.productId === cur.compareToId);
   /* 訳あり品側の売価・内容量もライブ値を優先する（同梱マスターはフォールバック）。 */
   const self = all.find(p => p.productId === cur.productId) || cur;
-  const html = window.edaWakeariCompare.html(reg, self.price || cur.price, self.variant || cur.variant);
+  /* 🧮 compareToQty を持つ品（3枚セット）は「通常の単品×枚数の合計」と比べる
+     （2026-12-28 田崎さん決裁）。持たない品は従来どおり内容量の一致で比べる。 */
+  const html = (Number(cur.compareToQty) > 1)
+    ? window.edaWakeariCompare.htmlMultiple(reg, self.price || cur.price, cur.compareToQty)
+    : window.edaWakeariCompare.html(reg, self.price || cur.price, self.variant || cur.variant);
   if (!html) return;
   el.innerHTML = html;
   el.hidden = false;
