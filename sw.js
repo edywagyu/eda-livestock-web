@@ -3,7 +3,7 @@
    - Strategy: network-first for HTML/JS/CSS, cache-first for images & fonts
    - Version bump invalidates old cache
    ============================================================ */
-const CACHE_VERSION = 'eda-v2026-12-28-542-wakeari-off-rate-fix';
+const CACHE_VERSION = 'eda-v2026-12-28-543-wakeari-close-1231';
 const CORE_ASSETS = [
   './',
   'index.html',
