@@ -440,15 +440,21 @@
 
          消すのはこの1ケースだけ。次は巻き込まないこと＝必ず残す:
            ・info.upcoming      … 「◯/◯発売」の予告（左上バッジは出ない）
-           ・info.stock > 0     … 「ただいま他のお客様が確保中」（30分で戻る／完売ではない）
+           ・info.stock !== 0   … 在庫あり＝「ただいま他のお客様が確保中」（30分で戻る／完売ではない）。
+                                  マイナス在庫も含む。stockBadgeInit は stock===0 のときしか
+                                  左上バッジもボタン無効化も付けないので、マイナスで右上まで
+                                  消すと売り切れ表示が1つも無くなる（staff画面の手入力でなり得る）
            ・info.closed        … 販売停止。下の closed 分岐で左上バッジを外して
                                   右上だけ残す作りなので、ここで消すと無表示になる
          ＝「左上の在庫切れバッジが出ている場面」でだけ右上を省く。
          判定は DOM の有無ではなく stockBadgeInit と同じ stock===0 のデータで行う
          （どちらが先に走っても結果が変わらないようにするため）。 */
-      if (!info.upcoming && !info.closed && info.stock <= 0) {
+      if (!info.upcoming && !info.closed && info.stock === 0) {
         if (ribbon) ribbon.remove();
-        setCountdownEl(card.querySelector('.product-card-img') || card, null);
+        /* 「残り◯日」チップ(.limited-countdown-eda)は今回の対象外。会期が残っていれば
+           在庫0でも出す＝変更前と同じ（この分岐は !closed && !upcoming が確定しているので
+           下の行の三項演算と同じ結果になる）。 */
+        setCountdownEl(card.querySelector('.product-card-img') || card, info.soldOutAt);
         /* 発売前から在庫0に変わった場合に予告の見せ方が残らないよう後始末だけはする */
         card.classList.remove('limited-upcoming');
         var buy0 = card.querySelector('.product-buy');
