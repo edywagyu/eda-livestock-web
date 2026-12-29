@@ -33,6 +33,9 @@ on:
 
 permissions:
   contents: write
+  # main は保護ブランチ（PR必須）なので直 push できない。
+  # ブランチを切って PR を作り、squash マージする（2026-12-29）。
+  pull-requests: write
 
 concurrency:
   group: stock-snapshot
@@ -157,4 +160,17 @@ jobs:
           git config user.email 'actions@github.com'
           git add public/data/stock-snapshot.json
           git commit -m "在庫スナップショットを更新"
-          git push
+          # main は保護ブランチ（PR必須）＝直 push は GH006 で必ず弾かれる。
+          # 2026-11-15 に保護が入ってから 2026-12-29 まで、ここで失敗し続けて
+          # 控えが43日間古いままになっていた。ブランチ→PR→squash マージに変える。
+          BR="snapshot/$(date -u +%Y%m%d-%H%M%S)"
+          git branch -M "$BR"
+          git push -u origin "$BR"
+          gh pr create --base main --head "$BR" \
+            --title "在庫スナップショットを更新" \
+            --body "10分おきの自動更新（.github/workflows/stock-snapshot.yml）。public/data/stock-snapshot.json のみ。"
+          gh pr merge "$BR" --squash --delete-branch \
+            || gh pr merge "$BR" --squash --auto --delete-branch \
+            || echo '自動マージできなかった。PR を残すので手でマージすること。'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
