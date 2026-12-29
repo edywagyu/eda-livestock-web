@@ -1512,7 +1512,18 @@ details[open] .pdp-detail-summary::after { content: '−'; }
          会期で購入導線は閉じるが、カードを撤去した以上 PDP も伏せておく。
        🔁 戻すときはここから外し、line-members-wakeari.html の ITEMS を
           git history から復元する。products-master.js のデータは触っていない。 */
-    'P096', 'P093', 'P094', 'P095'
+    'P096', 'P093', 'P094', 'P095',
+    /* 2026-12-29 田崎さん指示「特大ハンバーグ非表示にしていいよ」。
+       ・P044 特大ハンバーグ（1個 250g）… 在庫0（soldOutAt 2026-12-23）。
+         本番DB products の published も FALSE にしたが、このページは published を
+         見ないので明示的に伏せる。公式LINE・SNSに残る
+         product.html?id=P044 の直リンクを塞ぐにはここに並べるしかない。
+         products.html のカードと、shop/products の「今週のごはん」の紐付けは撤去済み。
+       ※ 130g の「ハンバーグ」(P008) は引き続き販売中。伏せたのは特大(250g)だけ。
+       🔁 戻すときはここから 'P044' を外し、products の published を TRUE に戻し、
+          products.html のカードを git history から復元する。
+          products-master.js のデータは触っていない。 */
+    'P044'
   ];
   const product = all.find(p => p.productId === productId) || null;
   if (!product || ENDED_PRODUCT_IDS.indexOf(product.productId) >= 0) {
