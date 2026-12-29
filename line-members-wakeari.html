@@ -161,7 +161,10 @@ body{
    🔴 比較相手の商品名と内容量を消さないこと（別商品との比較なので、どの商品の
       価格かを書かないと二重価格表示になる）。
    中身は public/js/wakeari-compare.js がライブ値から組み立てる。 */
-.card-compare{font-size:12px;line-height:1.4;color:var(--muted);margin:0 0 2px;}
+/* 🔴 line-height は率を大きくしても行箱が伸びない高さに固定してある（2026-12-28）。
+   .card-compare は比較が無い品にも card-ph として同じクラスで空き枠を出すので、
+   比較のある品だけ行が高くなると隣のカードと価格・数量の高さがずれる。 */
+.card-compare{font-size:12px;line-height:1.75;color:var(--muted);margin:0 0 2px;}
 /* 比較を出している品の売価は赤字（2026-11-15 田崎さん指示）。#C8102E はサイト共通の --color-red。 */
 .price-now-sale{color:#C8102E !important;}
 /* 「通常のヒレステーキ（1枚 150g） ¥4,750」を小さく1行で、売価のすぐ上に出す。
@@ -177,6 +180,22 @@ body{
    （率だけが独り歩きすると算出の基礎を欠く。wakeari-compare.js 冒頭の根拠を参照）。
    🔴 この要素だけを別の場所へ動かさないこと。 */
 .card-compare .wk-off{color:#C0392B;font-weight:700;margin-left:4px;white-space:nowrap;}
+/* 「29%」を大きく出す（2026-12-28 田崎さん指示「29%オフを目立たせたい」）。
+   🔴 大きくするのは数字と % だけ。直前の「通常の◯◯（内容量）¥◯ より」は
+      もとの大きさ・もとの色のまま残すこと。率だけが目に入って何からのオフか
+      読まれない状態にすると、消費者庁の考え方 第5-1(1)（算出の基礎を示さない
+      あいまいな有利さの表示）に当たる。
+   🔴 .wk-off は inline のまま・white-space:nowrap のまま。バッジにしたり
+      position で動かしたりして算出の基礎から切り離さないこと。
+   🔴 色は既存の #C0392B（.price-off と同じ赤）。金 #cea009 は白地での
+      コントラストが 2.3:1 しか出ず、本文サイズの訴求文字には使えない。
+      目立たせるのは大きさと太さで行う。
+   line-height:1 は、字を大きくしても .card-compare の行箱（1.75em）を
+   はみ出させないため＝比較の有無でカードの高さが変わらない。 */
+.card-compare .wk-off-num{
+  font-size:1.45em; font-weight:800; line-height:1;
+  letter-spacing:.01em; vertical-align:-.04em; margin-right:1px;
+}
     .card-detail{display:inline-block;font-size:13px;color:var(--forest);text-decoration:underline;text-underline-offset:2px;margin:0 0 14px;}
 .price-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
 .price-was{font-size:14px;color:var(--muted);text-decoration:line-through;}
@@ -269,7 +288,7 @@ body{
 #cards .card-variant{font-size:11px;margin:0 0 8px;}
 #cards .card-desc{font-size:11.5px;line-height:1.6;margin:0 0 8px;}
 #cards .card-bulk{font-size:11px;margin:0 0 6px;}
-#cards .card-compare{font-size:11px;line-height:1.4;margin:0 0 2px;}
+#cards .card-compare{font-size:11px;line-height:1.75;margin:0 0 2px;}
 #cards .card-detail{font-size:11.5px;margin:0 0 10px;}
 #cards .price-row{gap:6px;}
 #cards .price-was{font-size:11.5px;}
@@ -469,7 +488,7 @@ body{
 <script src="public/js/member-gate.js" defer></script>
 <script src="public/data/pdp-content.js?v=2026-12-22-536-p004-cut"></script>
 <script src="public/js/member-extras.js?v=005"></script>
-<script src="public/js/wakeari-compare.js?v=005"></script>
+<script src="public/js/wakeari-compare.js?v=006"></script>
 <script>
 (function () {
   'use strict';

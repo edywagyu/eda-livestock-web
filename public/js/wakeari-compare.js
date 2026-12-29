@@ -140,10 +140,20 @@
     return (isFinite(pct) && pct >= 1) ? pct : 0;
   }
 
-  /* 「◯%お安く」。率が出せないときは空文字（＝比較相手の価格だけ出る）。 */
+  /* 「◯%お安く」。率が出せないときは空文字（＝比較相手の価格だけ出る）。
+     🔴 数字だけを .wk-off-num で包むのは、率を大きく見せるため（2026-12-28
+        田崎さん指示「29%オフを目立たせたい」）。大きくするのは数字と % の部分
+        だけで、「お安く」と、その前にある比較相手の商品名・内容量・価格は
+        もとの大きさのまま残す。
+     🔴 .wk-off ごと切り出して別の場所に置かないこと。率は必ず算出の基礎
+        （通常の◯◯（内容量）¥◯ より）と同じ1行の中に置く。切り離すと
+        消費者庁の考え方 第5-1(1)（算出の基礎を示さないあいまいな有利さの表示）
+        に当たる。CSS 側にも同じ注意を書いてある。 */
   function offHtml(regTotal, price) {
     var pct = offPct(regTotal, price);
-    return pct ? '<span class="wk-off">' + pct + '%お安く</span>' : '';
+    return pct
+      ? '<span class="wk-off"><b class="wk-off-num">' + pct + '%</b>お安く</span>'
+      : '';
   }
 
   /* reg     … 比較する通常品のライブ行（name / variant / price / stock / published）

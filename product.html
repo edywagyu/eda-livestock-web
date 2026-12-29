@@ -235,7 +235,8 @@ h1, h2, h3, h4 { font-weight: 500; margin: 0; }
    中身を組み立てるのは public/js/wakeari-compare.js。 */
 .pdp-wakeari-compare {
   font-size: 14px;
-  line-height: 1.4;
+  /* 率を大きくしても行箱が伸びないよう 1.75（2026-12-28）。 */
+  line-height: 1.75;
   color: var(--color-ink-muted);
   margin: 0 0 2px;
 }
@@ -247,6 +248,15 @@ h1, h2, h3, h4 { font-weight: 500; margin: 0; }
    同じ1行に置くこと。率だけを切り離すと算出の基礎を欠く
    （根拠は public/js/wakeari-compare.js 冒頭）。 */
 .pdp-wakeari-compare .wk-off { color: var(--color-red); font-weight: 700; margin-left: 4px; white-space: nowrap; }
+/* 「29%」を大きく出す（2026-12-28 田崎さん指示）。大きくするのは数字と % だけで、
+   直前の「通常の◯◯（内容量）¥◯ より」はもとの大きさのまま残す。
+   🔴 .wk-off を切り出して別の場所に置かないこと。率は算出の基礎と同じ1行に置く
+      （根拠は public/js/wakeari-compare.js 冒頭）。
+   🔴 色は既存の --color-red。金は白地でコントラストが足りず本文サイズに使えない。 */
+.pdp-wakeari-compare .wk-off-num {
+  font-size: 1.45em; font-weight: 800; line-height: 1;
+  letter-spacing: .01em; vertical-align: -.04em; margin-right: 1px;
+}
 /* 比較を出している訳あり品は売価を赤字にする（2026-11-15 田崎さん指示）。 */
 .pdp-price.pdp-price-sale { color: var(--color-red); }
 
@@ -1408,7 +1418,7 @@ details[open] .pdp-detail-summary::after { content: '−'; }
 <script src="public/data/products-master.js?v=2026-12-28-541-wakeari-off-rate"></script>
 <script src="public/data/pdp-content.js?v=2026-12-22-536-p004-cut"></script>
 <script src="public/js/cut-map.js?v=2026-12-22a"></script>
-<script src="public/js/wakeari-compare.js?v=005"></script>
+<script src="public/js/wakeari-compare.js?v=006"></script>
 <script>
 /* ============================================================
    Product Detail Page — 動的レンダリング
