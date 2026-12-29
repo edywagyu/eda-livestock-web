@@ -524,6 +524,20 @@
   /* ④ 商品詳細ページの帯（P027 のようなベタ書きを不要にする） */
   function applyPdp(active, ended, upcoming) {
     var cur = window.__pdpProduct;
+    /* ⏰ 販売終了時刻（public/js/sale-close.js）を過ぎた商品は、商品ページの
+       購入導線ごと閉じる（2026-12-28 田崎さん決裁）。
+       🔴 limitedTotal を持たない品（訳あり単品8品）はこの下の限定枠の判定に
+          一切かからない。sale-close.js だけだと pdpPushToCart がアラートで
+          弾くものの、購入ボタンも価格も出たままで「買えるように見える」。
+          過去の公式LINE配信に product.html?id=… の直リンクが残っているので、
+          ここで閉じる。
+       🔴 会期の正本は sale-close.js の CLOSE_AT ひとつ。ここに日付を書かない。
+       閉じたときの文面は closePdpSales の hidden 側＝
+       「この商品の販売は終了しました」。 */
+    if (cur && cur.name && window.EDA_SALE_CLOSE
+        && window.EDA_SALE_CLOSE.isClosed(cur.name)) {
+      closePdpSales({ hidden: true });
+    }
     /* 🔴 products シートにまだ行が無い商品は、GAS のライブ取得が届いた時点で
        products-loader.js の `EDA_PRODUCTS_MASTER.products = normalized` に
        まるごと差し替えられて配列から消える。すると upcomingLimited() /
