@@ -72,6 +72,12 @@
       🔴 内容量の同値チェックだけは単純一致にできない（セットは '◯g×3 計◯g'）。
          代わりに「単品の内容量 × 枚数」を文章に書き出して読み手に示す。
          だから qty は呼び出し側が明示すること。既定値で勝手に3にしない。
+      🔴 助数詞（枚／袋／セット）は単品の variant の先頭から取る（2026-12-28
+         レビュー指摘）。'枚' をベタ書きにすると、スライスや焼肉のような袋物に
+         compareToQty を足した瞬間「3枚分」と出て嘘になる。
+         '1枚 150g' → 枚 ／ '1袋 200g' → 袋 ／ '1セット' → セット。
+         先頭が「1＋助数詞」の形で書かれていない variant は助数詞を決められない
+         ので、比較ごと出さない（間違った単位を出すより出さないほうが安全）。
    ============================================================
 
    🔴 出さない条件（どれか1つでも当たれば比較ごと出さない）
@@ -174,17 +180,29 @@
      🔴 内容量の一致チェックは単純比較ができない（セット側は '◯g×3 計◯g'）。
         代わりに単品の内容量と枚数を文章に出して読み手に判断させる。
         ＝ qty がセットの実際の枚数と違うと嘘になる。呼び出し側の責任。 */
+  /* 単品の内容量の先頭から助数詞を取る。'1枚 150g'→'枚' / '1袋 200g'→'袋' /
+     '1セット'→'セット'。決められなければ null（＝呼び出し側は比較を出さない）。
+     🔴 ここで '枚' を既定値にしないこと。袋物に「3枚分」と書いてしまう。 */
+  function counterOf(variant) {
+    var m = String(variant || '').trim().match(/^1\s*([^\s0-9０-９]+)/);
+    if (!m) return null;
+    var c = m[1].trim();
+    return c ? c : null;
+  }
+
   function htmlMultiple(reg, price, qty) {
     var n = Number(qty);
     if (!isFinite(n) || n < 2) return '';     /* 既定で3にしない＝明示が無ければ出さない */
     if (!usable(reg)) return '';
+    if (!reg.variant) return '';              /* 内容量が書けないなら出さない */
+    var counter = counterOf(reg.variant);
+    if (!counter) return '';                  /* 助数詞が決まらないなら出さない */
     var unit  = Number(reg.price) || 0;
     var total = unit * n;
     var p     = Number(price) || 0;
     if (!(total > p)) return '';
-    if (!reg.variant) return '';              /* 内容量が書けないなら出さない */
     return '<span class="wk-lbl">通常の' + esc(reg.name) + '（' + esc(reg.variant) + '）'
-         + yen(unit) + ' の' + n + '枚分 ' + yen(total) + ' より</span>'
+         + yen(unit) + ' の' + n + esc(counter) + '分 ' + yen(total) + ' より</span>'
          + offHtml(total, p);
   }
 

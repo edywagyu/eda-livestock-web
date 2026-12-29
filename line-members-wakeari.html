@@ -1077,14 +1077,31 @@ body{
           価格かを書かないと二重価格表示になる）。
        🔴 出す／出さないの条件は public/js/wakeari-compare.js が持っている
           （相手が在庫0・非公開・comingSoon・限定枠の期間外・内容量ちがい・
-            安くない・ライブ値未取得 ＝ 出さない）。
+            安くない ＝ 出さない）。
+       🔴「ライブ値が届いているか」はこのページ側で見る（下の liveOK）。
+          wakeari-compare.js の liveReady() はこのページでは使えない。理由は下。
        🔴 無いときも空き枠を出す。出さないと隣のカードと行がずれる。 */
     var cmpHtml = '';
     /* 🔴 販売終了・発売前の品には出さない（2026-11-15 レビュー指摘）。
        🔴 基準が1口でない品（P042 のような2袋基準）にも出さない。showPrice は
           基準の口数ぶんの金額なので、1口の内容量と並べると比較が食い違う。 */
     var baseN = baseVar ? (Number(baseVar.n) || 1) : 1;
-    if (it.compareTo && window.edaWakeariCompare && !ended && !upcoming && baseN === 1) {
+    /* 🔴 GASの正本(live)が届いているときだけ比較を出す（2026-12-28 レビュー指摘）。
+       比較が合法な根拠は「相手の通常品がいま実際に買えること」なので、
+       相手の在庫が古いと根拠ごと崩れる。実害: P024 ヒレ・P001・P002・P023 は
+       いま在庫0。前日のキャッシュを持つお客様には、完売品を相手に
+       「¥4,750 より 29%お安く」が出てしまう。
+       ・stockSource が 'local' ＝ 端末の控え。LOCAL_MAX_AGE_MS で最大24時間前まで通る
+       ・stockSource が 'snapshot' ＝ 同一ドメインの控え。最長45分ぶん古い
+       ・stockFailed ＝ GAS取得に失敗。その訪問のあいだ直らない
+       どれも「いま買えるか」を保証しないので、'live' 以外では出さない。
+       ⚠️ product.html と同じ edaWakeariCompare.liveReady() は、このページでは使えない。
+          liveReady() は window.EDA_PRODUCTS_MASTER の version を見るが、このページは
+          products-master.js も products-loader.js も読み込んでおらず常に false になり、
+          比較が永久に出なくなる。このページで同じ意味を持つのは stockSource。
+          （在庫の取り込みは applyCatalog が LIVE_BY_PID に直接入れている） */
+    var liveOK = (stockSource === 'live') && !stockFailed;
+    if (it.compareTo && window.edaWakeariCompare && liveOK && !ended && !upcoming && baseN === 1) {
       /* 🧮 compareToQty を持つ品（3枚セット）は「単品×枚数の合計」と比べる
          （2026-12-28 田崎さん決裁）。持たない品は従来どおり内容量の一致で比べる。
          どちらも相手が在庫0・非公開なら比較ごと出ない。 */
