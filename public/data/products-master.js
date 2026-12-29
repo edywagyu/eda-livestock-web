@@ -1451,6 +1451,54 @@
         'public/images/products/drive/fusoroi-sample.jpg'
       ]
     },
+    /* ===== 訳あり切り落とし 3つセット（P100）2026-12-29 田崎さん価格・在庫決裁 =====
+       売価 ¥3,400（税込）。通常の切り落とし P005 ¥1,600 × 3袋 = ¥4,800 の 29% オフ
+       （¥3,408 → 10円切り捨てで ¥3,400／実オフ率 29.17%）。既存の3枚セット
+       （P093〜P095）と同じ算出方法。
+       掲載先は会員限定ページ line-members-wakeari.html の1枚だけ。
+       shop.html / products.html / index.html には出さない（カードを足していない）。
+
+       🔴 名前は products シート(本番DB)の name と1文字も変えない。
+          decrementStockAfterOrder / validateStockBeforeCheckout は
+          商品名の完全一致でしか動かない。
+       🔴 構成品は訳あり単品（P041 訳あり切り落とし）×3。正規品 P005 ではない。
+          訳あり品は正規品と別枠在庫という決め（2026-11-15）に合わせる。
+          ⚠️ セット1つで P041 の在庫が3袋減る。P041 が3袋未満だとセットは買えない
+             （validateStockBeforeCheckout で止まる）。
+       🔴 セットの stock は products-loader.js の applyBomStock が構成品から
+          作り直して上書きする＝セット側の stock 欄は画面では使われない。
+          実際に買える数は floor(P041 の在庫 ÷ 3)。2026-12-29 時点で 20 ÷ 3 = 6セット。
+       🔴 limitedTotal / limitedStartAt / limitedSoldOutAt は入れない。
+          limitedTotal > 0 にすると「残り◯セット」が出る（出さない決裁がある）。
+          12/31 23:59 の締切は会員限定ページの endAt と public/js/sale-close.js が持つ。
+       🔴 listPrice は入れない。product.html の renderPrice は listPrice > price のとき
+          「商品名の無い取り消し線」を出すだけで、訳あり品はその価格で売られたことが
+          一度も無いため二重価格表示になる。比較は compareToId / compareToQty で出す。
+       🖼 写真は P041 と同じ kiriotoshi-2026.jpg（実物の肉写真は無い）。
+          2枚目の fusoroi-sample.jpg は外さないこと（P041 / P079〜P087 と同じ運用）。
+       📝 説明文は P041 訳あり切り落としの既存の文を正本にして、3袋まとめの分だけ
+          書き足したもの。価格の数字は本文に入れていない（P041 の本文にある
+          「1袋400円お安く」はセットでは金額が変わるため持ち込まない）。 */
+    {
+      /* 🧮 比較は「通常の切り落とし 3袋ぶん」との対比。compareToQty は必ず書く
+         （wakeari-compare.js は既定値を持たない）。相手が在庫0・非公開なら出ない。
+         🔴 判定に使うのは本番シートのライブ値であって、このファイルの stock ではない。 */
+      compareToId: 'P005', compareToQty: 3,
+      productId: 'P100', variantId: 'WAKEARI-KIRI3', sku: 'EDA-WAKEARI-KIRI3-600',
+      stripePriceId: '',
+      name: '訳あり切り落とし 3つセット', variant: '切り落とし200g×3 計600g',
+      /* price / stock は GAS(products シート)のライブ値で上書きされる。ここはフォールバック */
+      price: 3400, weight: 600, stock: 6, temp: '冷凍',
+      components: [
+        { name: '訳あり切り落とし', qty: 3 }
+      ],
+      category: 'beef', categoryLabel: '牛肉', tagEn: 'Wakeari Kiriotoshi Trio',
+      description: 'ウデ・肩ロース・ソトモモから取れる切り落としを、200gずつ脱気包装にして3袋にまとめました。冷凍する過程で表面の色が濃くなった部分が混ざる訳あり品で、中身は通常の切り落としと同じ江田和牛です。煮込み、炒め、丼にそのまま使えます。2枚目の写真は、色が変わった状態の見本です。冷凍便でお届けします。',
+      images: [
+        'public/images/products/drive/kiriotoshi-2026.jpg',
+        'public/images/products/drive/fusoroi-sample.jpg'
+      ]
+    },
     /* ===== 訳あり霜降り焼肉（P096）2026-12-03 田崎さん価格決裁 =====
        掲載先は会員限定ページ line-members-wakeari.html の1枚だけ。
        shop.html / products.html / index.html には出さない（カードを足していない）。

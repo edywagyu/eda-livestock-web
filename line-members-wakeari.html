@@ -560,6 +560,58 @@ body{
           シートに行が無いあいだは、決済後の在庫減算も決済前の在庫チェックも効かない。
        🔴 正規品とは別商品・別枠在庫。売れても通常品の在庫は減らない。
        🔴 掲載はこのページだけ。shop / products / index には出さない。 */
+    /* ===== 訳あり切り落とし 3つセット（P100）2026-12-29 田崎さん価格・在庫決裁 =====
+       構成品は P041「訳あり切り落とし」×3。単品は 2026-11-15 からこのページに
+       出していない（P076 と同じ現物を二重に売らないため）ので、お客様に見えるのは
+       このセットだけになる。
+       🔴 name は products シート(本番DB)の name と1文字も変えない。GAS の在庫減算
+          (decrementStockAfterOrder) と決済前チェック(validateStockBeforeCheckout)は
+          商品名の完全一致でしか動かない。
+       🔴 在庫はセット行ではなく構成品から出る。applyCatalog の bomStock が
+          public_catalog の components から floor(訳あり切り落としの在庫 ÷ 3) を
+          毎回出し直す＝セット行の stock 欄は画面では使わない（ここは取得失敗時の控え）。
+          2026-12-29 時点の構成品在庫 20袋 → 6セット。
+       🔴 「残り◯セット」は出さない（2026-08-31 / 2026-10-11 田崎さん決裁）。
+          showLeft は付けない。出るのは締切の日時だけ。
+       🔴 variants の t は '1セット'。GAS の variantUnits_ は variant の文字列しか
+          見ないので 1口として数え、そこから BOM が構成品を3袋引く。
+          ⚠️ 商品名のほうに「3つ」が入っているが、口数の判定は variant だけを
+             見るので二重に引かれることはない（gas/Code.gs 2695行 variantUnits_）。
+             この前提が崩れると1セットで9袋引かれるので、name と variant の
+             どちらを読むかを変えないこと。
+       🧮 比較は「通常の切り落とし（P005 ¥1,600）3袋ぶん」との対比。
+          compareToQty は必ず書く（wakeari-compare.js は既定値を持たない）。
+          相手が在庫0・非公開なら比較ごと出ない。 */
+    {
+      compareTo: 'P005', compareToQty: 3,
+      anchor: 'wakeari-kiri-3set',
+      productId: 'P100', variantId: 'WAKEARI-KIRI3',
+      /* ⏰ 12/31(木)23:59 で販売終了。他の訳あり7品と同じ締切にそろえてある。
+         🔴 endAt は「閉じる瞬間」を書く＝翌日00:00。isEnded は now >= endAt で
+            終了判定なので、2027-01-01T00:00:00+09:00 と書くと 12/31 23:59:59.999
+            まで買えて 1/1 00:00 ちょうどに閉じる。
+            （秒を :59 に補うのは products-master.js の limitedSoldOutAt だけ。
+              こちらとカート側の sale-close.js は補わない。取り違えないこと。）
+         🔴 limitedSoldOutAt は使わない。あちらは limitedTotal>0 が必須で、
+            入れると「残り◯個」が出てしまう（出さない決裁がある）。
+         🔴 カートに入れたままの分は public/js/sale-close.js が止める。
+         🔴 endNoQtyLimit を立てて「／ 数量限定」を出さない。構成品を単品と
+            共有するセットは総数が決まらないため（他の訳あり7品と同じ）。 */
+      endAt: '2027-01-01T00:00:00+09:00',
+      endLabel: '12月31日（木）23:59',
+      endNoQtyLimit: true,
+      detailId: 'P100',
+      name: '訳あり切り落とし 3つセット',
+      variant: '切り落とし200g×3 計600g',
+      /* price / stock は public_catalog のライブ値で上書きされる（ここは控え）。
+         stock の控えは 2026-12-29 時点で作れるセット数（構成品20袋 ÷ 3）。 */
+      price: 3400, listPrice: 0, stock: 6, limitedTotal: 0,
+      img: 'public/images/products/drive/kiriotoshi-2026.jpg',
+      /* 訳ありの説明と実物写真は商品詳細ページ(product.html?id=P100)に置く
+         （2026-09-02 ryotaro指示。カードには出さない）。 */
+      desc: '',
+      variants: [ { t: '1セット', p: 3400, n: 1 } ]
+    },
     {
       /* 通常品と比べていくら安いかを出す。相手は productId で指すだけで、
          金額・差額は products のライブ値から毎回計算する（手書きの数字は置かない）。
