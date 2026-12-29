@@ -1,31 +1,37 @@
 /* ============================================================
-   予約注文 — 売り切れ商品の「次回最短お届け日」
+   お届け日の床（shipFrom） — 売り切れ商品の「予約受付」は廃止
    ------------------------------------------------------------
-   2026-09-07 田崎さん決定の仕様をここ1か所に集約する。
-   商品ページ / 商品一覧 / チェックアウトの3画面が全部これを読むので、
-   日数や文言を変えるときはこのファイルだけを直せばよい。
+   2026-12-29 田崎さん指示で【在庫0の予約受付を全面的にやめた】。
+   在庫が0になったら、従来どおり「売り切れ」でボタンが止まる。
 
-   仕様:
-     ・在庫が 0 になったら「次回最短お届け日」を出し、そのままカートに入れて買える
-     ・表示日 = 在庫が0になった日 + LEAD_DAYS(9日)
-         内訳 … ミートクレストの加工7日(暦日・2026年5〜8月の実測7ロットから決定)
-                 ＋ 出荷準備 ＋ 配送
-     ・全国どこでも同じ日付を出す（東西で出し分けない）
-     ・ご入金は注文時（＝通常商品とまったく同じ決済フロー）
-     ・在庫が1以上に戻ったら、日付も指定日の下限も注意書きも全部消える
+   🔴 このファイルは消せない。予約とは別の機能が同居している:
+      ・shipFrom … products シートの shipFrom 列に 'YYYY-MM-DD' を入れると、
+        在庫があってもその日より前の着日を選べなくなる（原料の入荷待ち）。
+        商品ページ / 一覧 / カート / 決済ページの床が、ここ1か所で決まる。
+      ・末尾 ! の「ちょうどこの日」指定、日曜スキップ、floorFor/forCart の
+        「注文単位でいちばん遅い床を採る」規則も、すべて shipFrom のために残す。
 
-   🔴 過去日は絶対に表示しない。
-      「在庫が0になった日」(products シートの soldOutAt) が未記録だったり、
-      記録があっても発注をかけないまま9日を過ぎている場合は、
-      その日付を出すと「昨日お届け予定」の商品が店頭に並ぶ。
-      そのときは「今日 + LEAD_DAYS」に読み替える。
+   予約オフの入れ方（2026-12-29）:
+     ・PREORDER_ENABLED = false …… isPreorder() が常に false を返す
+     ・dateFor() は在庫0の商品に対して必ず null を返す
+       → 各画面の labelFor() が空になり、もともと用意してある
+         「売り切れ／在庫切れ」の分岐にそのまま落ちる
+     ・noPreorder（商品ごとの停止スイッチ）は列ごと残すが、既定がオフに
+       なったので実質の出番は無い。再開するときは PREORDER_ENABLED を
+       true に戻し、各HTMLの売り切れ分岐を戻すこと。
 
-   🔴 日曜着はスキップして月曜。配送バー(products.html shipCountdownInit)と同じ規則。
-      例外は shipFrom の値の末尾に ! を付けたとき（'2026-11-29!'）だけ。
-      その商品はスキップせず、入れた日付ちょうどが最短着日になる。
+   🔴 バックエンドにも同じスイッチがある。
+      gas/Code.gs の Script Property PREORDER_ENABLED を 'false' にしないと、
+      GAS 側(validateStockBeforeCheckout)は在庫0を通し続ける。
+      フロントだけ止めても実害は出ない（カートに入らないので届かない）が、
+      片方だけ直した状態にはしない。
    ============================================================ */
 (function () {
   'use strict';
+
+  /* 🚫 在庫0の予約受付（2026-12-29 田崎さん指示で停止）。
+     true に戻すと従来の「在庫が0になった日 + LEAD_DAYS」の予約計算が復活する。 */
+  var PREORDER_ENABLED = false;
 
   var LEAD_DAYS = 9;
   var WDAY = ['日', '月', '火', '水', '木', '金', '土'];
@@ -125,15 +131,23 @@
     return String(v == null ? '' : v).trim().toUpperCase() === 'TRUE';
   }
 
-  /* 在庫が無い＝予約受付の対象か */
+  /* 在庫が無い＝予約受付の対象か。
+     🚫 2026-12-29 以降は PREORDER_ENABLED = false なので常に false。 */
   function isPreorder(product) {
+    if (!PREORDER_ENABLED) return false;
     if (noPreorder(product)) return false;
     var s = stockOf(product);
     return s !== null && s <= 0;
   }
 
-  /* 「次回最短お届け日」。在庫があり shipFrom も無いなら null（＝何も出さない） */
+  /* 「お届け日の床」。在庫があって shipFrom も無いなら null（＝何も出さない）。
+     🔴 在庫0の商品は【必ず null】を返す（2026-12-29 予約廃止）。
+        ここで shipFrom を返してしまうと、売り切れた商品のカードに
+        「◯月◯日〜お届け」が出て購入ボタンが生き返る。床は「在庫はあるが
+        早い着日を約束できない」ための仕組みで、売り切れの代わりではない。 */
   function dateFor(product) {
+    var s = stockOf(product);
+    if (s !== null && s <= 0) return null;    /* 売り切れ＝買えない。日付は出さない */
     var sf = shipFromOf(product);
     if (!isPreorder(product)) return sf;      /* 在庫あり → shipFrom があればそれだけ効く */
     var base = parseDate(product.soldOutAt || product.soldoutAt || product.sold_out_at);
@@ -156,7 +170,7 @@
     return map;
   }
 
-  /* カートの中身から「予約になる商品」と「注文全体の最短お届け日」を出す。
+  /* カートの中身から「お届け日に床がある商品」と「注文全体の最短お届け日」を出す。
      items … [{title, variant, qty}]  catalog … public_catalog の products 配列
      返り値 { items:[{title, label, iso, date}], date, iso, label }（無ければ date:null） */
   function forCart(items, catalog) {
@@ -166,8 +180,8 @@
     (items || []).forEach(function (it) {
       var t = (it && (it.title || it.name)) || '';
       var p = byName[t];
-      /* 在庫切れ(予約)だけでなく、shipFrom で着日を後ろに寄せている商品も拾う。
-         dateFor が null を返す＝どちらの制約も無い商品なので、そこで落ちる。 */
+      /* shipFrom で着日を後ろに寄せている商品だけを拾う（2026-12-29 予約廃止で
+         在庫切れの商品は dateFor が null を返す＝ここで落ちる）。 */
       if (!p) return;
       if (found.some(function (f) { return f.title === t; })) return;
       var d = dateFor(p);
@@ -201,6 +215,7 @@
   }
 
   window.EDA_PREORDER = {
+    PREORDER_ENABLED: PREORDER_ENABLED,
     LEAD_DAYS: LEAD_DAYS,
     floorFor: floorFor,
     noPreorder: noPreorder,

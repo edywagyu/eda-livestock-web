@@ -4141,8 +4141,8 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 
 /* ============================================================
    在庫バッジ（商品一覧 products.html と同じ見せ方に揃える）
-   ・在庫0で予約が受けられる → 深緑の帯に「◯月◯日〜お届け／予約可」
-   ・予約日が出せない       → 赤い帯で「売り切れ」、ボタンは押せない
+   ・在庫0 → 赤い帯で「売り切れ」、ボタンは押せない
+     （在庫0の予約受付は 2026-12-29 田崎さん指示で廃止）
    ・products の published が FALSE → カードごと出さない
    ============================================================ */
 .gift-stock-badge {
@@ -4634,10 +4634,9 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 
    やること — 商品一覧(products.html)とまったく同じ規則に揃える:
      ・published が FALSE → カードごと出さない
-     ・在庫0で予約日が出せる → 「◯月◯日〜お届け／予約可」を出し、
-       そのまま買える（決済側 validateStockBeforeCheckout も
-       PREORDER_ENABLED=true で在庫0を予約として通している）
-     ・在庫0で予約日が出せない → 「売り切れ」でボタンを止める
+     ・在庫0 → 「売り切れ」でボタンを止める
+       （2026-12-29 田崎さん指示で在庫0の予約受付を廃止。
+        それまでは「◯月◯日〜お届け／予約可」でそのまま買えた）
      ・在庫が戻れば全部自動で消える
 
    ⚠ 突合キーは data-product-name ＝ products シートの name と完全一致。
@@ -4702,19 +4701,15 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
      const stock = Number(p.stock);
      if (isNaN(stock) || stock > 0) return;   /* 在庫あり → 通常表示 */
 
-     const label = (window.EDA_PREORDER && window.EDA_PREORDER.labelFor(p)) || '';
+     /* 🔴 在庫0＝売り切れ。ボタンを止める（2026-12-29 田崎さん指示で予約受付を廃止）。
+        以前は「◯月◯日〜お届け」の帯とご予約の注意書きを出してそのまま買えたが、
+        在庫0のものは売らない方針に戻した。 */
      const badge = document.createElement('div');
-     badge.className = 'gift-stock-badge ' + (label ? 'is-preorder' : 'is-out');
-     badge.textContent = label ? (label.replace(/（.）$/, '') + '〜お届け') : '売り切れ';
+     badge.className = 'gift-stock-badge is-out';
+     badge.textContent = '売り切れ';
      if (img) img.appendChild(badge);
 
-     if (label) {
-       /* 予約として受ける。贈答なので「いつ届くか」を本文にも必ず書く */
-       const note = document.createElement('p');
-       note.className = 'gift-preorder-note';
-       note.textContent = 'ただいま在庫を切らしております。ご予約として承り、次回最短 ' + label + ' 以降のお届けとなります。';
-       if (btn && btn.parentNode) btn.parentNode.insertBefore(note, btn);
-     } else if (btn) {
+     if (btn) {
        btn.disabled = true;
        btn.textContent = '売り切れ';
        card.dataset.giftBuyable = '0';
@@ -5351,7 +5346,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 400; }
  })();
 </script>
 
-<script src="public/js/preorder.js?v=008"></script>
+<script src="public/js/preorder.js?v=009"></script>
 <script src="public/data/products-master.js?v=2026-12-22-536-p004-cut" defer></script>
 <script src="public/js/products-loader.js?v=015" defer></script>
 <script src="public/js/analytics.js?v=006" defer></script>
