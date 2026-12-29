@@ -1504,7 +1504,15 @@ details[open] .pdp-detail-summary::after { content: '−'; }
          ある PDP 直リンクだけなので、ここに並べて塞ぐ。
        🔁 戻すときはこの2つを外し、products の published を TRUE に戻し、
           line-members-wakeari.html の ITEMS を git history から復元する。 */
-    'P086', 'P087'
+    'P086', 'P087',
+    /* 2026-12-29 田崎さん指示「売り切れの商品を非表示にしてほしい」。
+       ・P096 訳あり霜降り焼肉 … 在庫0。本番DB products の published も FALSE に
+         したが、このページは published を見ないので明示的に伏せる。
+       ・P093 / P094 / P095 訳ありステーキ3枚セット … 会期（2026-12-07）切れ。
+         会期で購入導線は閉じるが、カードを撤去した以上 PDP も伏せておく。
+       🔁 戻すときはここから外し、line-members-wakeari.html の ITEMS を
+          git history から復元する。products-master.js のデータは触っていない。 */
+    'P096', 'P093', 'P094', 'P095'
   ];
   const product = all.find(p => p.productId === productId) || null;
   if (!product || ENDED_PRODUCT_IDS.indexOf(product.productId) >= 0) {
