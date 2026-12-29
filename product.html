@@ -232,31 +232,32 @@ h1, h2, h3, h4 { font-weight: 500; margin: 0; }
       「◯◯との比較です」の説明文は外したが、外してよいのは説明文だけで、
       商品名と内容量は景表法上ここが最後の線（レビュー判定）。
    🔴「通常価格」「定価」「◯%OFF」は使わない。矢印「→」も使わない（値下げに見える）。
+   ⚠️ **2026-12-29 田崎さん指示により上書き**。商品名＋内容量を必ず添えることを
+      条件に、取り消し線つき定価＋「◯％オフ」＋今回価格（赤・大きく）の形に変更した。
+      🔴 商品名＋内容量を外すと二重価格表示になる。この条件を崩さないこと。
+      「通常価格」「定価」という語と矢印「→」を使わないことは、これまでどおり生きている。
    中身を組み立てるのは public/js/wakeari-compare.js。 */
 .pdp-wakeari-compare {
   font-size: 14px;
-  /* 率を大きくしても行箱が伸びないよう 1.75（2026-12-28）。 */
-  line-height: 1.75;
+  line-height: 1.4;
   color: var(--color-ink-muted);
   margin: 0 0 2px;
 }
 .pdp-wakeari-compare .wk-lbl { color: var(--color-ink-muted); margin-right: 6px; }
-/* ⚠️ .wk-was は 2026-12-28 以降 wakeari-compare.js が出力しない（取り消し線をやめた）。
-   入れ替えの途中で古いJSがキャッシュから動いたときのために残してある。 */
+/* 取り消し線つきの定価。
+   ⚠️ 2026-12-28 は「取り消し線を使わない」方針だったが、**2026-12-29 田崎さん指示に
+      より上書き**。商品名＋内容量を必ず添えることを条件に、取り消し線つき定価＋
+      29％オフ＋今回価格（赤・大きく）の形に変更した。
+   🔴 商品名＋内容量を外すと二重価格表示になる。線を引いてよいのは
+      「通常の◯◯（内容量）」が直前に付いている価格だけ。
+   🔴 算出の基礎なので、消えかかった灰色にしないこと。 */
 .pdp-wakeari-compare .wk-was { color: var(--color-ink-muted); text-decoration: line-through; }
 /* 「◯%お安く」（2026-12-28 田崎さん決裁）。比較相手の商品名・内容量・価格と
    同じ1行に置くこと。率だけを切り離すと算出の基礎を欠く
    （根拠は public/js/wakeari-compare.js 冒頭）。 */
-.pdp-wakeari-compare .wk-off { color: var(--color-red); font-weight: 700; margin-left: 4px; white-space: nowrap; }
-/* 「29%」を大きく出す（2026-12-28 田崎さん指示）。大きくするのは数字と % だけで、
-   直前の「通常の◯◯（内容量）¥◯ より」はもとの大きさのまま残す。
-   🔴 .wk-off を切り出して別の場所に置かないこと。率は算出の基礎と同じ1行に置く
-      （根拠は public/js/wakeari-compare.js 冒頭）。
-   🔴 色は既存の --color-red。金は白地でコントラストが足りず本文サイズに使えない。 */
-.pdp-wakeari-compare .wk-off-num {
-  font-size: 1.45em; font-weight: 800; line-height: 1;
-  letter-spacing: .01em; vertical-align: -.04em; margin-right: 1px;
-}
+/* 「◯％オフ」（2026-12-29 田崎さん指示）。
+   🔴 取り消し線つきの定価と同じ1行・同じ視界に置くこと。離すと算出の基礎が切れる。 */
+.pdp-wakeari-compare .wk-off { color: var(--color-red); font-weight: 700; margin-left: 6px; white-space: nowrap; }
 /* 比較を出している訳あり品は売価を赤字にする（2026-11-15 田崎さん指示）。 */
 .pdp-price.pdp-price-sale { color: var(--color-red); }
 
